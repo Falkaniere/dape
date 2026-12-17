@@ -1,0 +1,208 @@
+{
+ "descricao": "Golden 01: empréstimo no boleto (9 parcelas de R$ 310,00, vencimento dia 10) com renda fixa e compromissos mensais",
+ "hoje": "2027-01-01",
+ "parametros": {
+  "gastoDiario": 5000,
+  "estrategiaSobra": "avalanche"
+ },
+ "snapshot": {
+  "contas": [
+   {
+    "id": "cc",
+    "nome": "Conta Itaú",
+    "tipo": "corrente",
+    "entraNoCaixa": true,
+    "entraNaPosicao": true
+   }
+  ],
+  "saldosInformados": [
+   {
+    "contaId": "cc",
+    "dividaId": null,
+    "data": "2026-12-31",
+    "valor": 50000
+   }
+  ],
+  "cartoes": [],
+  "faturas": [],
+  "lancamentos": [
+   {
+    "id": "emprestimo",
+    "tipo": "despesa",
+    "valor": 279000,
+    "valorTotal": 279000,
+    "data": "2027-01-01",
+    "contaId": "cc",
+    "cartaoId": null,
+    "contaDestinoId": null,
+    "faturaId": null,
+    "dividaId": null,
+    "compromissoId": null,
+    "competencia": null,
+    "rendaId": null,
+    "aReceberId": null,
+    "estornaId": null,
+    "nParcelas": 9,
+    "origem": "manual",
+    "idExterno": null,
+    "descricao": "emprestimo"
+   }
+  ],
+  "parcelas": [
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 1,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-01-10",
+    "competencia": "2027-01"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 2,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-02-10",
+    "competencia": "2027-02"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 3,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-03-10",
+    "competencia": "2027-03"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 4,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-04-10",
+    "competencia": "2027-04"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 5,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-05-10",
+    "competencia": "2027-05"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 6,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-06-10",
+    "competencia": "2027-06"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 7,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-07-10",
+    "competencia": "2027-07"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 8,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-08-10",
+    "competencia": "2027-08"
+   },
+   {
+    "lancamentoId": "emprestimo",
+    "numero": 9,
+    "total": 9,
+    "valor": 31000,
+    "faturaId": null,
+    "venceEm": "2027-09-10",
+    "competencia": "2027-09"
+   }
+  ],
+  "compromissos": [
+   {
+    "id": "aluguel",
+    "descricao": "aluguel",
+    "valor": 140000,
+    "recorrencia": "mensal",
+    "diaVencimento": 5,
+    "mesVencimento": null,
+    "inicio": "2027-01-01",
+    "fim": null
+   },
+   {
+    "id": "luz-condominio",
+    "descricao": "luz-condominio",
+    "valor": 31000,
+    "recorrencia": "mensal",
+    "diaVencimento": 18,
+    "mesVencimento": null,
+    "inicio": "2027-01-01",
+    "fim": null
+   },
+   {
+    "id": "internet",
+    "descricao": "internet",
+    "valor": 10000,
+    "recorrencia": "mensal",
+    "diaVencimento": 21,
+    "mesVencimento": null,
+    "inicio": "2027-01-01",
+    "fim": null
+   },
+   {
+    "id": "escola",
+    "descricao": "escola",
+    "valor": 64000,
+    "recorrencia": "mensal",
+    "diaVencimento": 28,
+    "mesVencimento": null,
+    "inicio": "2027-01-01",
+    "fim": null
+   }
+  ],
+  "rendas": [
+   {
+    "id": "salario",
+    "tipo": "fixa",
+    "valor": 520000,
+    "piso": null,
+    "dia": 5,
+    "competencia": null,
+    "inicio": "2027-01-01",
+    "fim": null
+   }
+  ],
+  "aReceber": [],
+  "dividas": []
+ },
+ "esperado": {
+  "mesSaida": "2027-02",
+  "degraus": [
+   {
+    "competencia": "2027-01",
+    "caixaFimMes": 139000,
+    "posicaoFimMes": -109000,
+    "explicacao": "caixa = 50000 + 520000 − 245000 (compromissos) − 31×5000 (gasto) − 31000 (parcela do dia 10) = 139000; posição = 139000 − 8×31000 (parcelas futuras) = −109000"
+   },
+   {
+    "competencia": "2027-02",
+    "caixaFimMes": 243000,
+    "posicaoFimMes": 26000,
+    "explicacao": "caixa = 139000 + 520000 − 245000 − 28×5000 − 31000 = 243000; posição = 243000 − 7×31000 = 26000; primeiro mês com posição ≥ 0"
+   }
+  ]
+ }
+}

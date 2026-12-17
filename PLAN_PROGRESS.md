@@ -23,7 +23,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T15 | gastoDiarioParaData e simularCompra | DONE |
 | T16 | detectarDuplicatas e conciliarFatura | DONE |
 | T17 | resumoParaIA e numerosCanonicos | DONE |
-| T18 | Goldens sintéticos | PENDING |
+| T18 | Goldens sintéticos | DONE |
 | T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
 | T20 | Postgres local, shim, pgTAP | PENDING |
 | T21 | Migration 0001 | PENDING |
@@ -169,3 +169,11 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** `numerosCanonicos('mercado 84,90')` → valor 8490; `R$ 84,90` ≡ `84,90`; `sobram R$ 1.300` → 130000; `10x`, `2%`, `12/03`, `maio de 2027`; propriedade "todo número do texto de `resumoProjecao` reaparece em `numerosCanonicos(texto)`" (300 execuções, snapshots aleatórios).
 - **Arquivos:** `src/ia/{numeros-canonicos,resumo-para-ia}.ts`; testes em `test/ia/`.
 - **Decisões:** (1) `mesmoNumero` aceita só um cruzamento: inteiro n ≡ valor n×100 (número solto sem "R$"); (2) o sinal é ignorado (compara módulos); (3) `resumoSimulacao` ganhou o 2º parâmetro `hoje` (aditivo, necessário para ler datas dd/mm); (4) `numeros` é definido como `numerosCanonicos(texto)`, garantindo "exatamente os números do texto"; (5) o limite diário de `resumoSimulacao` é o do cenário DEPOIS mirando o mês de saída ANTES.
+
+### T18 — DONE
+- **DoD:** os dois goldens sintéticos passam; `git status`/`git check-ignore` confirmam que `golden-reais/` é ignorada, exceto o README.
+- **Arquivos:** `packages/core/test/golden/{golden.test.ts,formato.ts,sinteticos/01-emprestimo-boleto.json,sinteticos/02-cartao-ipva-rotativo.json}`, `golden-reais/README.md`; `zod` como devDependency do core (só testes).
+- **Nota:** o `snapshot` dos JSONs foi serializado a partir das fixtures TS (dados de entrada); os valores de `esperado` foram digitados à mão a partir das contas do plano (com a explicação em cada degrau), nunca gerados pelo código. O runner compara só os campos presentes e lê também `golden-reais/*.json` quando existir.
+
+### T19 — PENDING (HUMANO)
+- Goldens com meses reais do Itaú (pasta `golden-reais/`, fora do git): precisa de uma pessoa. Não é bloqueio.
