@@ -11,7 +11,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T03 | Calendário civil puro | DONE |
 | T04 | Feriados e dia útil | DONE |
 | T05 | lerValorBR e formatarBR | DONE |
-| T06 | dividirEmParcelas | PENDING |
+| T06 | dividirEmParcelas | DONE |
 | T07 | Juros, Price, gerarParcelas, leitores | PENDING |
 | T08 | evolucaoDivida | PENDING |
 | T09 | lerDataTexto | PENDING |
@@ -91,3 +91,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** tabela inteira da §4 + propriedade `lerValorBR(formatarBR(c)) = c` (2000 execuções) verdes.
 - **Arquivos:** `src/dinheiro/{ler-valor-br,formatar-br}.ts`; testes `test/dinheiro/*.test.ts`, `test/propriedades/valor.prop.test.ts`.
 - **Premissas:** `"mil"` aceita até 2 casas decimais (`1,25 mil`); `"1 800"` (espaço interno) é `invalido`; ponto com 3 dígitos só é milhar em grupos `\d{1,3}(\.\d{3})+`.
+
+### T06 — DONE
+- **DoD:** casos 10000/3, 10000/7, 180000/10 e propriedade (1000 execuções) verdes.
+- **Arquivos:** `src/dinheiro/dividir-em-parcelas.ts`; teste `test/dinheiro/dividir-em-parcelas.test.ts`.
+- 🔶 Resto na 1ª parcela, a confirmar no golden real (T19, HUMANO).
