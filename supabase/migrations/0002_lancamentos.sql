@@ -204,6 +204,8 @@ begin
 end
 $$;
 
+revoke all on function app.checar_soma_parcelas() from public;
+
 create constraint trigger parcelas_soma
   after insert or update on app.parcelas
   deferrable initially deferred
@@ -219,6 +221,7 @@ begin
 end
 $$;
 alter function app.incrementar_versao_dados() owner to app_privilegiado;
+revoke all on function app.incrementar_versao_dados() from public;
 
 do $$
 declare

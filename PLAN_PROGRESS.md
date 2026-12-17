@@ -29,7 +29,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T21 | Migration 0001 | DONE |
 | T22 | Migration 0002 | DONE |
 | T23 | Migration 0003 | DONE |
-| T24 | pgTAP catálogo/A×B/imutabilidade | PENDING |
+| T24 | pgTAP catálogo/A×B/imutabilidade | DONE |
 | T25 | Infra do servidor | PENDING |
 | T26 | Drizzle e repositório de snapshot | PENDING |
 | T27 | Sessão JWT e login OTP | PENDING |
@@ -201,3 +201,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** pgTAP `030-ia-operacao.sql` verde (17 asserts): limite 1000 e reservas de 600 → 2ª devolve `false`; `authenticated` não insere em `uso_ia` nem atualiza `uso_ia_mensal`; `expurgar_expirados` apaga mensagem de 91 dias e mantém a de 89 (só `service_role` executa); mesmo `sha256` duas vezes → unique violation (e permitido para outro usuário); idempotência devolve a linha existente.
 - **Arquivos:** `supabase/migrations/0003_ia_operacao.sql`, `supabase/tests/030-ia-operacao.sql`.
 - **Decisões:** `expurgar_expirados` devolve `jsonb` com as contagens; o bucket `documentos` e as policies de `storage.objects` (select/insert pelo prefixo `{user_id}/`) estão na migration, mas só são testadas no projeto real (T28); `service_role` recebe select/update(status, apagado_em) em `documentos` para o expurgo de arquivos (T44).
+
+### T24 — DONE
+- **DoD:** `090-catalogo.sql` (9 asserts), `091-isolamento-a-b.sql` (iteração sobre todas as tabelas: select vazio, update 0 linhas ou sem grant, delete negado, insert com `user_id` de A negado, insert de filho de B apontando para pai de A → FK composta 23503) e `092-imutabilidade.sql` (toda coluna sem grant de update → permission denied) verdes; suíte inteira: 320 asserts.
+- **Verificação de sensibilidade (feita uma vez e revertida):** com uma migration temporária criando `app.tmp_sem_rls` sem RLS, o catálogo falhou (`toda tabela de app tem RLS habilitada E forçada` e `... policy de select`). Arquivo removido.
+- **Achado real corrigido:** o catálogo pegou que as funções de trigger (`criar_usuario`, `incrementar_versao_dados`, `checar_soma_parcelas`) estavam executáveis por `anon` via `PUBLIC`; as migrations 0001/0002 agora fazem `revoke all ... from public` explícito (o `alter default privileges ... in schema` não remove o EXECUTE padrão do PUBLIC).
+- **Garantia contra esquecimento:** o teste 091 exige uma entrada em `teste.inserts` para cada tabela nova de `app`.

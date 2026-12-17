@@ -187,6 +187,7 @@ begin
 end
 $$;
 alter function app.criar_usuario() owner to app_privilegiado;
+revoke all on function app.criar_usuario() from public;
 
 create trigger criar_usuario_apos_insert_em_auth_users
   after insert on auth.users
