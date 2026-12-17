@@ -4,6 +4,7 @@ import { criarClienteAnthropic } from './adaptadores/ia/cliente-anthropic';
 import type { DependenciasDoPortaoDoChat } from './casos-de-uso/ia/tratar-chat';
 import { dependenciasDoMapa, dependenciasDoPortao, dependenciasDoPortaoDePropostas } from './composicao';
 import { criarLogger } from './infra/logger-allowlist';
+import { criarLimiteDeMensagens } from './infra/rate-limit';
 import { ErroIa } from './portas/cliente-ia';
 import type { ClienteIa } from './portas/cliente-ia';
 
@@ -29,6 +30,7 @@ export function dependenciasDoChat(): DependenciasDoPortaoDoChat {
   const propostas = dependenciasDoPortaoDePropostas();
   dependenciasDoChatUnicas = {
     verificador: base.verificador,
+    limite: criarLimiteDeMensagens({ executor: base.executor, uso: new RepositorioUsoIaSql() }),
     chat: {
       executor: base.executor,
       ia: clienteDeIa(),

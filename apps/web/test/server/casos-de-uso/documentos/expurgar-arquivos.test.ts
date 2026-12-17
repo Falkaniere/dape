@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expurgarArquivos } from '@/server/casos-de-uso/documentos/expurgar-arquivos';
+import { expurgarArquivos, rodarExpurgoDiario } from '@/server/casos-de-uso/documentos/expurgar-arquivos';
 
 const agora = new Date('2027-03-10T00:00:00Z');
 
@@ -12,6 +12,7 @@ function montar(falhaNoStorage = false) {
       expurgo: {
         vencidos: async () => [{ id: 'd1', caminho: 'u1/d1' }, { id: 'd2', caminho: 'u2/d2' }],
         marcarApagados: async (ids: readonly string[]) => void marcados.push(...ids),
+        expurgarRegistros: async () => ({ mensagens: 3, propostas: 1 }),
       },
       armazenamento: {
         apagar: async (c: readonly string[]) => { if (falhaNoStorage) throw new Error('storage_500'); apagadosNoStorage.push(...c); },
@@ -40,5 +41,10 @@ describe('expurgarArquivos', () => {
     m.dep.expurgo.vencidos = async () => [];
     expect(await expurgarArquivos(m.dep, agora)).toEqual({ apagados: 0 });
     expect(m.apagadosNoStorage).toEqual([]);
+  });
+
+  it('rotina diária: arquivos vencidos + retenção das tabelas', async () => {
+    const m = montar();
+    expect(await rodarExpurgoDiario(m.dep, agora)).toEqual({ apagados: 2, registros: { mensagens: 3, propostas: 1 } });
   });
 });

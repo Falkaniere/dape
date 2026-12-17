@@ -14,3 +14,9 @@ export async function expurgarArquivos(dep: DependenciasDoExpurgo, agora: Date):
   await dep.expurgo.marcarApagados(vencidos.map((d) => d.id), agora);
   return { apagados: vencidos.length };
 }
+
+/** Rotina diária: arquivos vencidos (Storage + `apagado_em`) e a retenção das tabelas. */
+export async function rodarExpurgoDiario(dep: DependenciasDoExpurgo, agora: Date): Promise<{ apagados: number; registros: Record<string, number> }> {
+  const { apagados } = await expurgarArquivos(dep, agora);
+  return { apagados, registros: await dep.expurgo.expurgarRegistros() };
+}

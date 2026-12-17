@@ -65,3 +65,19 @@ describe('expurgo de arquivos (integração)', () => {
     expect(await executor.comTransacaoDoUsuario(claimsA, (tx) => docs.inserir(tx, { ...novo, id: 'd9999999-0000-4000-8000-0000000000ab' }), { escrita: true })).toBe(false);
   });
 });
+
+describe('retenção e contagem de uso (integração)', () => {
+  it('expurgarRegistros roda como service_role e devolve os contadores', async () => {
+    const r = await new RepositorioExpurgoSql(admin).expurgarRegistros();
+    expect(Object.keys(r).sort()).toEqual(['idempotencia', 'mensagens', 'propostas', 'uso_ia']);
+  });
+
+  it('usosNoUltimoMinuto conta só as linhas recentes do usuário', async () => {
+    const C = 'c9999999-9999-4999-8999-999999999999';
+    await admin`insert into auth.users (id, email) values (${C}, 'c9@teste.dev')`;
+    await admin`insert into app.uso_ia (user_id, rota, modelo, criado_em) values (${C}, 'chat', 'm', now()), (${C}, 'chat', 'm', now() - interval '5 minutes')`;
+    const executor = new ExecutorTransacionalPostgres(criarConexao(process.env['DATABASE_URL_TESTE'] as string, 2));
+    const { RepositorioUsoIaSql } = await import('@/server/adaptadores/db/repositorio-uso-ia-sql');
+    expect(await executor.comTransacaoDoUsuario({ sub: C, role: 'authenticated' }, (tx) => new RepositorioUsoIaSql().usosNoUltimoMinuto(tx))).toBe(1);
+  });
+});

@@ -5,11 +5,13 @@ import type { RespostaHttp } from '../cadastros/tratar-cadastro';
 import { conversar } from '../../ia/orquestrador';
 import type { DependenciasDoChat } from '../../ia/orquestrador';
 import type { ClaimsUsuario } from '../../portas/executor-transacional';
+import type { LimiteDeTaxa } from '../../portas/limite-de-taxa';
 import type { VerificadorSessao } from '../../portas/verificador-sessao';
 
 export interface DependenciasDoPortaoDoChat {
   chat: DependenciasDoChat;
   verificador: VerificadorSessao;
+  limite: LimiteDeTaxa;
 }
 
 export const TAMANHO_MAXIMO_DA_MENSAGEM = 2000;
@@ -21,7 +23,7 @@ export type EntradaDoChat =
 
 /** Sessão verificada e corpo validado. Separado da execução para a rota poder responder 401/422 antes de abrir o fluxo. */
 export async function validarEntradaDoChat(
-  dep: Pick<DependenciasDoPortaoDoChat, 'verificador'>,
+  dep: Pick<DependenciasDoPortaoDoChat, 'verificador' | 'limite'>,
   req: { corpo: unknown; credenciais: CredenciaisDaRequisicao },
 ): Promise<EntradaDoChat> {
   const claims = await obterUsuarioDaRequisicao(req.credenciais, dep.verificador);
@@ -29,6 +31,9 @@ export async function validarEntradaDoChat(
   const corpo = esquema.safeParse(req.corpo);
   if (!corpo.success) {
     return { ok: false, resposta: { status: 422, corpo: { erro: { campo: 'texto', mensagem: 'Escreva uma mensagem de até 2.000 caracteres.' } } } };
+  }
+  if (!(await dep.limite.permitir(claims))) {
+    return { ok: false, resposta: { status: 429, corpo: { erro: { campo: 'limite', mensagem: 'Calma: são no máximo 10 mensagens por minuto. Tente de novo daqui a pouco.' } } } };
   }
   return { ok: true, claims, texto: corpo.data.texto };
 }

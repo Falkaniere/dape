@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tratarChat } from '@/server/casos-de-uso/ia/tratar-chat';
 import type { DependenciasDoPortaoDoChat } from '@/server/casos-de-uso/ia/tratar-chat';
 
-function montar(autenticado = true) {
+function montar(autenticado = true, permitir = true) {
   const chamadas: string[] = [];
   const dep = {
     verificador: {
@@ -11,6 +11,7 @@ function montar(autenticado = true) {
         return { sub: 'u1', role: 'authenticated' as const };
       },
     },
+    limite: { permitir: async () => permitir },
     chat: {
       executor: { comTransacaoDoUsuario: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       uso: {
@@ -36,6 +37,14 @@ describe('tratarChat', () => {
     for (const corpo of [{ texto: '  ' }, { texto: 'a'.repeat(2001) }, { texto: 'oi', user_id: 'x' }, null]) {
       expect((await tratarChat(m.dep, { corpo, credenciais: cred })).status).toBe(422);
     }
+    expect(m.chamadas).toEqual([]);
+  });
+
+  it('limite de mensagens por minuto estourado → 429, sem passar pelo portão da IA', async () => {
+    const m = montar(true, false);
+    const r = await tratarChat(m.dep, { corpo: { texto: 'oi' }, credenciais: cred });
+    expect(r.status).toBe(429);
+    expect(JSON.stringify(r.corpo)).toContain('10 mensagens por minuto');
     expect(m.chamadas).toEqual([]);
   });
 

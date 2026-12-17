@@ -26,4 +26,12 @@ export class RepositorioExpurgoSql implements RepositorioExpurgo {
       await sql`update app.documentos set status = 'apagado', apagado_em = ${agora.toISOString()}::timestamptz where id = any(${ids as string[]}::uuid[]) and apagado_em is null`;
     });
   }
+
+  async expurgarRegistros(): Promise<Record<string, number>> {
+    return this.conexao.begin(async (sql) => {
+      await sql`set local role service_role`;
+      const [r] = await sql<{ r: Record<string, number> }[]>`select app.expurgar_expirados() as r`;
+      return r?.r ?? {};
+    }) as Promise<Record<string, number>>;
+  }
 }
