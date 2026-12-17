@@ -27,7 +27,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
 | T20 | Postgres local, shim, pgTAP | DONE |
 | T21 | Migration 0001 | DONE |
-| T22 | Migration 0002 | PENDING |
+| T22 | Migration 0002 | DONE |
 | T23 | Migration 0003 | PENDING |
 | T24 | pgTAP catálogo/A×B/imutabilidade | PENDING |
 | T25 | Infra do servidor | PENDING |
@@ -191,3 +191,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
   - `limite_ia_mensal_microusd` **não** é editável pelo usuário (grant de update só em `estrategia_sobra`, `gasto_diario_centavos`, `data_alvo`): desvio do "preferencias(*)" do plano, para o usuário não poder subir o próprio limite de custo (risco 8).
   - Funções `security definer` pertencem a `app_privilegiado` e escrevem por policies `to app_privilegiado` (o `postgres` do Supabase não é superusuário, não pode dar BYPASSRLS).
   - `saldos_informados.valor_centavos` aceita negativo e zero (cheque especial); a FK de `divida_id` é criada na 0002.
+
+### T22 — DONE
+- **DoD:** pgTAP `020-lancamentos.sql` verde (13 asserts): parcelas que não somam o total falham (antecipado com `SET CONSTRAINTS ... IMMEDIATE`), estorno sem `estorna_id`, despesa com conta e cartão, transferência para a mesma conta, valor total < valor, valor zero, id externo duplicado, ocorrência de compromisso paga duas vezes (unique), renda variável sem piso, `versao_dados` incrementa (+1 por insert), `update valor_centavos` → permission denied.
+- **Arquivos:** `supabase/migrations/0002_lancamentos.sql`, `supabase/tests/020-lancamentos.sql`.
+- **Decisões:** coluna `lancamentos.parcelas` (nome da spec) guarda o nº de parcelas; `parcelas.competencia` (extra) guarda a competência da fatura/parcela que o core precisa; `rendas.descricao` e `rendas.arquivada_em` extras; check de coerência `compromisso_id|renda_id ⇔ competencia`; FKs de `documento_id` e `proposta_id` ficam para a 0003; `versao_dados` sobe por linha (trigger `after insert or update for each row`).
