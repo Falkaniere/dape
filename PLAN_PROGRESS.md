@@ -34,7 +34,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T26 | Drizzle e repositório de snapshot | DONE |
 | T27 | Sessão JWT e login OTP | DONE |
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
-| T29 | App Next, visual, PWA | PENDING |
+| T29 | App Next, visual, PWA | DONE |
 | T30 | Cadastros | PENDING |
 | T31 | criarProposta | PENDING |
 | T32 | confirmarProposta e desfazer | PENDING |
@@ -229,3 +229,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 ### T28 — PENDING (HUMANO)
 - Projeto Supabase real (sa-east-1, exposed schemas, template OTP, migrations, variáveis, Storage, OTP no celular). Não é bloqueio.
+
+### T29 — DONE
+- **DoD:** unit (navegação marca a aba atual com `aria-current`, 4 abas na ordem, alvos ≥ 44px; Botão; CartaoValor; Começo com os textos da tela; manifest; regras do SW; registro do SW) e e2e Playwright (`/comeco` → "Montar meu mapa" → `/entrar`; sem sessão `/mapa` → `/entrar`; `/api/mapa` → 401; manifest e `sw.js` servidos) verdes; `pnpm build` passa (Next 16.5, Turbopack).
+- **Lighthouse/PWA "installable":** o Lighthouse atual removeu a categoria PWA; a verificação equivalente foi feita no Chromium via CDP (`Page.getInstallabilityErrors` sem erros, exceto `in-incognito`, esperado no contexto anônimo do Playwright) com o service worker ativo.
+- **Arquivos:** `src/app/{layout.tsx,globals.css,manifest.ts,sw.ts,comeco/page.tsx,(app)/layout.tsx,(app)/{mapa,conversa,contas,reserva}/page.tsx}`, `src/componentes/{navegacao-inferior,botao,cartao-valor,registrar-service-worker}.tsx`, `src/sw/regras-de-cache.ts`, `scripts-sw.mjs`, `next.config.ts`, `postcss.config.mjs`, `playwright.config.ts`, `e2e/navegacao.spec.ts`, ícones PNG.
+- **Desvios/decisões:** Serwist é usado como biblioteca (`serwist` + esbuild gera `public/sw.js`, ignorado pelo git/ESLint) em vez do plugin `@serwist/next`, para não depender de webpack no Next 16; páginas `(app)/*` são placeholders até T33/T34/T36/T41; ícones gerados por script (provisórios).
+- **Justificativa:** `layout.tsx`, `globals.css`, `next.config.ts` e `postcss.config.mjs` são declarativos (cobertos pelo build e pelo e2e).

@@ -31,7 +31,7 @@ const restritosNoCore = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'golden-reais/**', '**/playwright-report/**'] },
+  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'golden-reais/**', '**/playwright-report/**', '**/test-results/**', 'apps/web/public/sw.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
