@@ -41,7 +41,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T33 | Tela Contas e formulário manual | DONE |
 | T34 | Tela Reserva | DONE |
 | T35 | obterMapa e GET /api/mapa | DONE |
-| T36 | Tela Mapa | PENDING |
+| T36 | Tela Mapa | DONE |
 | T37 | Consentimento e limite de IA | PENDING |
 | T38 | Adaptador Anthropic | PENDING |
 | T39 | Tools | PENDING |
@@ -267,3 +267,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** unit e integração verdes: mesma versão e mesmos parâmetros → 304 (sem carregar o snapshot nem rodar o core, verificado por contador); depois de confirmar um lançamento → 200 com ETag novo; preferência nova também muda o ETag; modo `data` com alvo 2027-02 devolve 5440 (de `gastoDiarioParaData`) e alvo impossível é sinalizado; `incompleta` → 200 com pendências; `Cache-Control: private, no-store`.
 - **Arquivos:** `server/casos-de-uso/{obter-mapa,portao-mapa,salvar-preferencias-do-mapa}.ts`, `server/portas/repositorio-preferencias.ts`, `server/adaptadores/db/repositorio-preferencias-drizzle.ts`, rotas `api/mapa/route.ts` e `api/mapa/preferencias/route.ts`; `RepositorioSnapshot` ganhou `versaoDados` (e `LeitorDeSnapshot` separa o `carregar`, ISP).
 - **Decisões:** ETag = `W/"<versao_dados>-<hash(modo, gasto, alvo, estratégia, hoje)>"` (preferências e "hoje" entram no hash porque mudam o resultado sem mexer em `versao_dados`); `gastoDiario` na query é em centavos inteiros; o golden 01 JSON é reutilizado como fixture nos testes do web.
+
+### T36 — DONE
+- **DoD:** unit + e2e verdes. Com o golden 01: cabeçalho "Você sai do buraco em fevereiro de 2027" e gráfico com 2+ degraus (e2e e unit); `divida_cresce` mostra "Com esse ritmo a dívida cresce. Vamos ver o que muda isso." com link para a Conversa e nenhum mês de saída; alerta `caixa_negativo` no mês certo; mover o controle deslizante recalcula no navegador e **não faz requisição de escrita** (verificado por espião de `fetch` e por interceptação de requests no e2e).
+- **Arquivos:** `componentes/mapa/{grafico-degraus,cabecalho-saida,gasto-por-dia,alertas-mes,tabela-meses,controle-modo,escolha-sobra,painel-do-mapa}.tsx`, `app/(app)/mapa/page.tsx`; testes `test/componentes/mapa/*`, e2e `e2e/mapa.spec.ts`.
+- **Decisões/desvios:** o servidor entrega o snapshot do próprio usuário à página e o `PainelDoMapa` roda `@dape/core` no navegador (leitura); `/api/mapa` (T35) fica disponível para a Conversa/ferramentas. A escolha "ordem manual" usa a `prioridade` já cadastrada na dívida: **o arrastar para reordenar não foi implementado** (🔶 pendência de UX registrada; a regra do core está completa e testada). No desktop (≥1024px) a tabela mensal fica ao lado do gráfico; a Conversa lateral entra com a T41 (hoje há o link "Abrir a conversa").
