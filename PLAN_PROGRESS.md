@@ -40,7 +40,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T32 | confirmarProposta e desfazer | DONE |
 | T33 | Tela Contas e formulário manual | DONE |
 | T34 | Tela Reserva | DONE |
-| T35 | obterMapa e GET /api/mapa | PENDING |
+| T35 | obterMapa e GET /api/mapa | DONE |
 | T36 | Tela Mapa | PENDING |
 | T37 | Consentimento e limite de IA | PENDING |
 | T38 | Adaptador Anthropic | PENDING |
@@ -262,3 +262,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** informar 100000 de reserva aumenta `posicaoAtual` em 100000 e não muda `caixaAtual` (caso de uso + core); lista "onde está o dinheiro" com saldos do core; metas de 1/2/3 meses de contas; texto fixo "O app acompanha o que você tem e quanto rendeu. Ele não indica onde investir." presente; "Lançar investimento" desabilitado com "em breve".
 - **Arquivos:** `server/casos-de-uso/obter-reserva.ts`, `componentes/reserva/{onde-esta-o-dinheiro,informar-saldo}.tsx`, `app/(app)/reserva/page.tsx`; testes `obter-reserva.test.ts`, `reserva.test.tsx`.
 - **Decisões:** conta tipo `reserva` nasce com `entra_no_caixa=false` e `entra_na_posicao=true` (padrão do cadastro); o saldo é informado como nova âncora via `/api/cadastros/saldos` (aceita zero e negativo); metas usam só compromissos mensais (anuais ficam fora, 🔶 simplificação v1); o resumo "quando a reserva começa" das telas desenhadas depende do Mapa e fica fora desta task.
+
+### T35 — DONE
+- **DoD:** unit e integração verdes: mesma versão e mesmos parâmetros → 304 (sem carregar o snapshot nem rodar o core, verificado por contador); depois de confirmar um lançamento → 200 com ETag novo; preferência nova também muda o ETag; modo `data` com alvo 2027-02 devolve 5440 (de `gastoDiarioParaData`) e alvo impossível é sinalizado; `incompleta` → 200 com pendências; `Cache-Control: private, no-store`.
+- **Arquivos:** `server/casos-de-uso/{obter-mapa,portao-mapa,salvar-preferencias-do-mapa}.ts`, `server/portas/repositorio-preferencias.ts`, `server/adaptadores/db/repositorio-preferencias-drizzle.ts`, rotas `api/mapa/route.ts` e `api/mapa/preferencias/route.ts`; `RepositorioSnapshot` ganhou `versaoDados` (e `LeitorDeSnapshot` separa o `carregar`, ISP).
+- **Decisões:** ETag = `W/"<versao_dados>-<hash(modo, gasto, alvo, estratégia, hoje)>"` (preferências e "hoje" entram no hash porque mudam o resultado sem mexer em `versao_dados`); `gastoDiario` na query é em centavos inteiros; o golden 01 JSON é reutilizado como fixture nos testes do web.

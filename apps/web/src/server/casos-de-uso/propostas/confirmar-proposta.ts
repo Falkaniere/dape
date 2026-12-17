@@ -7,14 +7,14 @@ import type { Tx } from '../../portas/executor-transacional';
 import type { NovaFatura, NovaParcela, NovoLancamento, RepositorioLancamentos } from '../../portas/repositorio-lancamentos';
 import type { RepositorioPropostas } from '../../portas/repositorio-propostas';
 import type { Relogio } from '../../portas/relogio';
-import type { RepositorioSnapshot } from '../../portas/repositorio-snapshot';
+import type { LeitorDeSnapshot } from '../../portas/repositorio-snapshot';
 import { esquemaDadosProposta } from '../../validacao/entrada-lancamento';
 import type { DadosProposta } from '../../validacao/entrada-lancamento';
 
 export interface DependenciasDeConfirmacao {
   propostas: RepositorioPropostas;
   lancamentos: RepositorioLancamentos;
-  snapshot: RepositorioSnapshot;
+  snapshot: LeitorDeSnapshot;
   relogio: Relogio;
   ids: () => string;
 }

@@ -7,6 +7,9 @@ import type { DependenciasDoPortao } from './casos-de-uso/cadastros/tratar-cadas
 import type { DependenciasDoPortaoDePropostas } from './casos-de-uso/propostas/portao-propostas';
 import { RepositorioLancamentosDrizzle } from './adaptadores/db/repositorio-lancamentos-drizzle';
 import { RepositorioPropostasDrizzle } from './adaptadores/db/repositorio-propostas-drizzle';
+import { RepositorioPreferenciasDrizzle } from './adaptadores/db/repositorio-preferencias-drizzle';
+import type { DependenciasDasPreferencias } from './casos-de-uso/salvar-preferencias-do-mapa';
+import type { DependenciasDoPortaoDoMapa } from './casos-de-uso/portao-mapa';
 import { RepositorioSnapshotDrizzle } from './adaptadores/db/repositorio-snapshot-drizzle';
 import { novoId } from './infra/ids';
 import { RelogioSaoPaulo } from './infra/relogio-sao-paulo';
@@ -40,4 +43,21 @@ export function dependenciasDoPortaoDePropostas(): DependenciasDoPortaoDePropost
     propostas: new RepositorioPropostasDrizzle(), lancamentos: new RepositorioLancamentosDrizzle(), snapshot: new RepositorioSnapshotDrizzle(),
   };
   return dependenciasDePropostas;
+}
+
+let dependenciasDeMapa: DependenciasDoPortaoDoMapa | undefined;
+
+export function dependenciasDoMapa(): DependenciasDoPortaoDoMapa {
+  if (dependenciasDeMapa) return dependenciasDeMapa;
+  const base = dependenciasDoPortao();
+  dependenciasDeMapa = {
+    executor: base.executor, verificador: base.verificador, relogio: base.relogio,
+    snapshot: new RepositorioSnapshotDrizzle(), preferencias: new RepositorioPreferenciasDrizzle(),
+  };
+  return dependenciasDeMapa;
+}
+
+export function dependenciasDasPreferencias(): DependenciasDasPreferencias {
+  const base = dependenciasDoPortao();
+  return { executor: base.executor, verificador: base.verificador, operacao: base.operacao, preferencias: dependenciasDoMapa().preferencias };
 }

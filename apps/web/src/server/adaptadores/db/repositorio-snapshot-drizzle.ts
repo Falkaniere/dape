@@ -10,6 +10,11 @@ import * as t from './schema';
 
 /** Lê o snapshot completo do usuário da transação. A RLS garante o escopo; só lançamentos vigentes e cadastros ativos. */
 export class RepositorioSnapshotDrizzle implements RepositorioSnapshot {
+  async versaoDados(tx: Tx): Promise<number> {
+    const [u] = await drizzleDe(tx).select({ versao: t.usuarios.versaoDados }).from(t.usuarios);
+    return u?.versao ?? 0;
+  }
+
   async carregar(tx: Tx): Promise<{ snapshot: Snapshot; versaoDados: number }> {
     const db = drizzleDe(tx);
 
