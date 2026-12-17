@@ -41,4 +41,15 @@ export default tseslint.config(
   { files: ['packages/core/src/**/*.ts'], rules: restritosNoCore },
   // Servidor: nada de console.log (dado financeiro vazaria). Só o logger com allowlist.
   { files: ['apps/web/src/server/**/*.ts'], rules: { 'no-console': 'error' } },
+  // service_role: só o expurgo de arquivos e a exclusão de conta (e o próprio diretório `privilegiado`) podem importá-lo.
+  {
+    files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/server/privilegiado/**', 'apps/web/src/app/api/tarefas/expurgo/**', 'apps/web/src/app/api/conta/excluir/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/privilegiado', '**/privilegiado/*'], message: 'O cliente service_role só pode ser importado pelo expurgo de arquivos e pela exclusão de conta.' }] },
+      ],
+    },
+  },
 );
