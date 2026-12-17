@@ -3,7 +3,8 @@ import { ErroIa, type BlocoEntradaIa, type BlocoSaidaIa, type ClienteIa, type Me
 import type { Logger } from '../../portas/logger';
 import { calcularCustoMicroUsd } from './custo';
 import { ferramentasOrdenadas } from './prefixo';
-import { rotearModelo, type EsforcoPorRota } from './roteador-modelo';
+import type { ModeloIa } from './precos';
+import { rotearModelo, type Esforco, type EsforcoPorRota } from './roteador-modelo';
 
 type Opcoes = {
   apiKey: string;
@@ -11,6 +12,8 @@ type Opcoes = {
   fetch?: typeof fetch;
   baseURL?: string;
   esforco?: EsforcoPorRota;
+  /** Só para a avaliação (T42/T43): fixa o modelo e/ou o esforço, ignorando o roteador. */
+  forcar?: { modelo?: ModeloIa; effort?: Esforco };
   tentativas?: number;
   agora?: () => number;
 };
@@ -63,7 +66,7 @@ export function criarClienteAnthropic(opcoes: Opcoes): ClienteIa {
 
   return {
     async conversar(pedido: PedidoIa): Promise<RespostaIa> {
-      const rota = rotearModelo(pedido.rota, opcoes.esforco);
+      const rota = { ...rotearModelo(pedido.rota, opcoes.esforco), ...opcoes.forcar };
       const inicio = agora();
       const registrar = (status: number, tokens?: number): void => {
         const evento = { rota: `ia:${pedido.rota}`, status, duracao_ms: agora() - inicio };

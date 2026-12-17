@@ -1,0 +1,46 @@
+{
+  "totalCentavos": 70432,
+  "vencimento": "10/04/2027",
+  "linhas": [
+    {
+      "data": "06/03",
+      "descricao": "SUPERMERCADO ALFA",
+      "centavos": 7124
+    },
+    {
+      "data": "17/03",
+      "descricao": "POSTO BETA",
+      "centavos": 13364
+    },
+    {
+      "data": "06/03",
+      "descricao": "FARMACIA GAMA",
+      "centavos": 4148
+    },
+    {
+      "data": "07/03",
+      "descricao": "RESTAURANTE DELTA",
+      "centavos": 6884
+    },
+    {
+      "data": "27/03",
+      "descricao": "APP DE TRANSPORTE",
+      "centavos": 25732
+    },
+    {
+      "data": "06/03",
+      "descricao": "STREAMING EPSILON",
+      "centavos": 6772
+    },
+    {
+      "data": "06/03",
+      "descricao": "LIVRARIA ZETA",
+      "centavos": 4260
+    },
+    {
+      "data": "16/03",
+      "descricao": "PADARIA ETA",
+      "centavos": 2148
+    }
+  ]
+}

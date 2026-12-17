@@ -1,0 +1,48 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 457 >>
+stream
+BT
+/F1 10 Tf
+12 TL
+40 800 Td
+(Nu - Fatura do cartao) Tj T*
+(Data de vencimento 10/04/2027) Tj T*
+(Valor total R$ 704,32) Tj T*
+(Transacoes) Tj T*
+(06/03 SUPERMERCADO ALFA R$ 71,24) Tj T*
+(17/03 POSTO BETA R$ 133,64) Tj T*
+(06/03 FARMACIA GAMA R$ 41,48) Tj T*
+(07/03 RESTAURANTE DELTA R$ 68,84) Tj T*
+(27/03 APP DE TRANSPORTE R$ 257,32) Tj T*
+(06/03 STREAMING EPSILON R$ 67,72) Tj T*
+(06/03 LIVRARIA ZETA R$ 42,60) Tj T*
+(16/03 PADARIA ETA R$ 21,48) Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+846
+%%EOF

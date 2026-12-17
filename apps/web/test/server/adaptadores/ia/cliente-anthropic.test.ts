@@ -80,6 +80,15 @@ describe('criarClienteAnthropic', () => {
     expect(c.corpo['output_config']).toEqual({ effort: 'medium' });
   });
 
+  it('forcar (só avaliação) troca modelo e effort sem mexer no resto', async () => {
+    const capturas: Capturada[] = [];
+    const { logger } = loggerEspiao();
+    const cliente = criarClienteAnthropic({ apiKey: CHAVE, fetch: fetchFalso(mensagem({ model: 'claude-sonnet-5-5' }), 200, capturas), logger, forcar: { modelo: 'claude-sonnet-5-5', effort: 'high' } });
+    await cliente.conversar(pedido);
+    expect(capturas[0]!.corpo['model']).toBe('claude-sonnet-5-5');
+    expect(capturas[0]!.corpo['output_config']).toEqual({ effort: 'high' });
+  });
+
   it('marca o prefixo (system) com cache_control e envia as tools em ordem canônica e strict', async () => {
     const capturas: Capturada[] = [];
     const { logger } = loggerEspiao();

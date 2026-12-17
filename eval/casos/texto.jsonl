@@ -1,0 +1,80 @@
+{"id": "t001", "entrada": "mercado 84,90", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 8490, "meio": null, "parcelas": null}}
+{"id": "t002", "entrada": "padaria 12,50", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1250, "meio": null, "parcelas": null}}
+{"id": "t003", "entrada": "farmácia 45,30", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 4530, "meio": null, "parcelas": null}}
+{"id": "t004", "entrada": "gasolina 200", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 20000, "meio": null, "parcelas": null}}
+{"id": "t005", "entrada": "almoço 38,00", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 3800, "meio": null, "parcelas": null}}
+{"id": "t006", "entrada": "uber 23,40", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 2340, "meio": null, "parcelas": null}}
+{"id": "t007", "entrada": "netflix 55,90", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 5590, "meio": null, "parcelas": null}}
+{"id": "t008", "entrada": "cinema 60", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 6000, "meio": null, "parcelas": null}}
+{"id": "t009", "entrada": "barbeiro 35", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 3500, "meio": null, "parcelas": null}}
+{"id": "t010", "entrada": "lanche 17,80", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1780, "meio": null, "parcelas": null}}
+{"id": "t011", "entrada": "ração do cachorro 129,90", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 12990, "meio": null, "parcelas": null}}
+{"id": "t012", "entrada": "conta de luz 187,45", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 18745, "meio": null, "parcelas": null}}
+{"id": "t013", "entrada": "internet 99,90", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 9990, "meio": null, "parcelas": null}}
+{"id": "t014", "entrada": "estacionamento 15", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1500, "meio": null, "parcelas": null}}
+{"id": "t015", "entrada": "café 9,50", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 950, "meio": null, "parcelas": null}}
+{"id": "t016", "entrada": "pizza 72", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 7200, "meio": null, "parcelas": null}}
+{"id": "t017", "entrada": "açougue 156,80", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 15680, "meio": null, "parcelas": null}}
+{"id": "t018", "entrada": "feira 43,20", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 4320, "meio": null, "parcelas": null}}
+{"id": "t019", "entrada": "presente 120", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 12000, "meio": null, "parcelas": null}}
+{"id": "t020", "entrada": "pedágio 8,60", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 860, "meio": null, "parcelas": null}}
+{"id": "t021", "entrada": "uber 23 ontem no nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 2300, "meio": "nubank", "parcelas": null}}
+{"id": "t022", "entrada": "mercado 210,35 no itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 21035, "meio": "itau", "parcelas": null}}
+{"id": "t023", "entrada": "farmácia 38,90 no cartão do nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 3890, "meio": "nubank", "parcelas": null}}
+{"id": "t024", "entrada": "ifood 47,80 no nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 4780, "meio": "nubank", "parcelas": null}}
+{"id": "t025", "entrada": "posto 180 no itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 18000, "meio": "itau", "parcelas": null}}
+{"id": "t026", "entrada": "livraria 89,90 no cartão itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 8990, "meio": "itau", "parcelas": null}}
+{"id": "t027", "entrada": "academia 119,90 no nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 11990, "meio": "nubank", "parcelas": null}}
+{"id": "t028", "entrada": "padaria 9,80 no itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 980, "meio": "itau", "parcelas": null}}
+{"id": "t029", "entrada": "tv 1800 em 10x", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 180000, "meio": null, "parcelas": 10}}
+{"id": "t030", "entrada": "geladeira 3.200 em 12x no itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 320000, "meio": "itau", "parcelas": 12}}
+{"id": "t031", "entrada": "celular 2.400 em 6x no nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 240000, "meio": "nubank", "parcelas": 6}}
+{"id": "t032", "entrada": "tênis 450 em 3x", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 45000, "meio": null, "parcelas": 3}}
+{"id": "t033", "entrada": "sofá 2.100 em 10x no cartão itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 210000, "meio": "itau", "parcelas": 10}}
+{"id": "t034", "entrada": "notebook 4.800 em 12x", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 480000, "meio": null, "parcelas": 12}}
+{"id": "t035", "entrada": "fogão 1.200 em 4x no nubank", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 120000, "meio": "nubank", "parcelas": 4}}
+{"id": "t036", "entrada": "bicicleta 1.500 em 5x", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 150000, "meio": null, "parcelas": 5}}
+{"id": "t037", "entrada": "recebi 4.500 de salário", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 450000, "meio": null, "parcelas": null}}
+{"id": "t038", "entrada": "entrou 300 de freela", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 30000, "meio": null, "parcelas": null}}
+{"id": "t039", "entrada": "ganhei 150 de presente", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 15000, "meio": null, "parcelas": null}}
+{"id": "t040", "entrada": "recebi 1.200 de aluguel", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 120000, "meio": null, "parcelas": null}}
+{"id": "t041", "entrada": "caiu o 13º 2.500", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 250000, "meio": null, "parcelas": null}}
+{"id": "t042", "entrada": "recebi 80 de reembolso", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 8000, "meio": null, "parcelas": null}}
+{"id": "t043", "entrada": "84.90 mercado", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 8490, "meio": null, "parcelas": null}}
+{"id": "t044", "entrada": "R$ 1.234,56 conserto do carro", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 123456, "meio": null, "parcelas": null}}
+{"id": "t045", "entrada": "mil e duzentos de aluguel", "esperado": {"tipo": "incompleto", "motivo": "valor por extenso não deve ser convertido pela IA"}}
+{"id": "t046", "entrada": "gastei R$ 25 com lanche", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 2500, "meio": null, "parcelas": null}}
+{"id": "t047", "entrada": "paguei 1.800 no ipva", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 180000, "meio": null, "parcelas": null}}
+{"id": "t048", "entrada": "lanche 17,8", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1780, "meio": null, "parcelas": null}}
+{"id": "t049", "entrada": "comprei pão por 6,5", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 650, "meio": null, "parcelas": null}}
+{"id": "t050", "entrada": "pix de 50 pro joão", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 5000, "meio": null, "parcelas": null}}
+{"id": "t051", "entrada": "mercado 1.250,00", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 125000, "meio": null, "parcelas": null}}
+{"id": "t052", "entrada": "taxi 31,9", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 3190, "meio": null, "parcelas": null}}
+{"id": "t053", "entrada": "mercado 84,90 ontem", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 8490, "meio": null, "parcelas": null}}
+{"id": "t054", "entrada": "padaria 12,50 anteontem", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1250, "meio": null, "parcelas": null}}
+{"id": "t055", "entrada": "uber 23 dia 15", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 2300, "meio": null, "parcelas": null}}
+{"id": "t056", "entrada": "farmácia 40 dia 3", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 4000, "meio": null, "parcelas": null}}
+{"id": "t057", "entrada": "mercado 100 em 28/12", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 10000, "meio": null, "parcelas": null}}
+{"id": "t058", "entrada": "café 8 hoje", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 800, "meio": null, "parcelas": null}}
+{"id": "t059", "entrada": "uns 80", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t060", "entrada": "paguei a conta", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t061", "entrada": "gastei com mercado", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t062", "entrada": "comprei uma coisa", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t063", "entrada": "uns 80 de uber", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t064", "entrada": "recebi um dinheiro", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t065", "entrada": "mais ou menos 200 de gasolina", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t066", "entrada": "o de sempre", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t067", "entrada": "fui no mercado", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t068", "entrada": "paguei", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t069", "entrada": "uns 1500 na tv", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t070", "entrada": "umas 3 parcelas de 200 talvez", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t071", "entrada": "gastei bastante hoje", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t072", "entrada": "aquele valor de ontem", "esperado": {"tipo": "incompleto", "motivo": "falta valor exato ou descrição"}}
+{"id": "t073", "entrada": "passei 500 do itaú pro nubank", "esperado": {"tipo": "proposta", "lancamento": "transferencia", "centavos": 50000, "meio": null, "parcelas": null}}
+{"id": "t074", "entrada": "transferi 1.000 para a reserva", "esperado": {"tipo": "proposta", "lancamento": "transferencia", "centavos": 100000, "meio": null, "parcelas": null}}
+{"id": "t075", "entrada": "sorvete 14,50", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1450, "meio": null, "parcelas": null}}
+{"id": "t076", "entrada": "oficina 680 em 2x", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 68000, "meio": null, "parcelas": 2}}
+{"id": "t077", "entrada": "recebi 950 de comissão", "esperado": {"tipo": "proposta", "lancamento": "receita", "centavos": 95000, "meio": null, "parcelas": null}}
+{"id": "t078", "entrada": "conta de água 76,20", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 7620, "meio": null, "parcelas": null}}
+{"id": "t079", "entrada": "uber 18 no itaú", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 1800, "meio": "itau", "parcelas": null}}
+{"id": "t080", "entrada": "remédio 29,90", "esperado": {"tipo": "proposta", "lancamento": "despesa", "centavos": 2990, "meio": null, "parcelas": null}}
