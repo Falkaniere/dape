@@ -28,7 +28,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T20 | Postgres local, shim, pgTAP | DONE |
 | T21 | Migration 0001 | DONE |
 | T22 | Migration 0002 | DONE |
-| T23 | Migration 0003 | PENDING |
+| T23 | Migration 0003 | DONE |
 | T24 | pgTAP catálogo/A×B/imutabilidade | PENDING |
 | T25 | Infra do servidor | PENDING |
 | T26 | Drizzle e repositório de snapshot | PENDING |
@@ -196,3 +196,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** pgTAP `020-lancamentos.sql` verde (13 asserts): parcelas que não somam o total falham (antecipado com `SET CONSTRAINTS ... IMMEDIATE`), estorno sem `estorna_id`, despesa com conta e cartão, transferência para a mesma conta, valor total < valor, valor zero, id externo duplicado, ocorrência de compromisso paga duas vezes (unique), renda variável sem piso, `versao_dados` incrementa (+1 por insert), `update valor_centavos` → permission denied.
 - **Arquivos:** `supabase/migrations/0002_lancamentos.sql`, `supabase/tests/020-lancamentos.sql`.
 - **Decisões:** coluna `lancamentos.parcelas` (nome da spec) guarda o nº de parcelas; `parcelas.competencia` (extra) guarda a competência da fatura/parcela que o core precisa; `rendas.descricao` e `rendas.arquivada_em` extras; check de coerência `compromisso_id|renda_id ⇔ competencia`; FKs de `documento_id` e `proposta_id` ficam para a 0003; `versao_dados` sobe por linha (trigger `after insert or update for each row`).
+
+### T23 — DONE
+- **DoD:** pgTAP `030-ia-operacao.sql` verde (17 asserts): limite 1000 e reservas de 600 → 2ª devolve `false`; `authenticated` não insere em `uso_ia` nem atualiza `uso_ia_mensal`; `expurgar_expirados` apaga mensagem de 91 dias e mantém a de 89 (só `service_role` executa); mesmo `sha256` duas vezes → unique violation (e permitido para outro usuário); idempotência devolve a linha existente.
+- **Arquivos:** `supabase/migrations/0003_ia_operacao.sql`, `supabase/tests/030-ia-operacao.sql`.
+- **Decisões:** `expurgar_expirados` devolve `jsonb` com as contagens; o bucket `documentos` e as policies de `storage.objects` (select/insert pelo prefixo `{user_id}/`) estão na migration, mas só são testadas no projeto real (T28); `service_role` recebe select/update(status, apagado_em) em `documentos` para o expurgo de arquivos (T44).
