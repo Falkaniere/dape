@@ -41,3 +41,18 @@ jobs:
           SAIDA="$(sudo scripts/pg-temp.sh start)"
           echo "DATABASE_URL_TESTE=$(sed -n 's/^DATABASE_URL_TESTE=//p' <<<"$SAIDA")" >> "$GITHUB_ENV"
       - run: pnpm test:int
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+      - run: pnpm --filter @dape/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @dape/web build
+      # O config do Playwright sobe o Postgres descartável (precisa de root para o initdb como `postgres`).
+      - run: sudo -E env "PATH=$PATH" pnpm --filter @dape/web e2e

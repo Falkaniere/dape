@@ -21,7 +21,8 @@ export function dependenciasDoPortao(): DependenciasDoPortao {
   dependencias = {
     executor: new ExecutorTransacionalPostgres(criarConexao(url)),
     verificador: criarVerificadorDoAmbiente(),
-    relogio: new RelogioSaoPaulo(),
+    // DAPE_RELOGIO_FIXO (aaaa-mm-ddThh:mm:ssZ) existe só para os testes e2e determinísticos; em produção fica indefinido.
+    relogio: new RelogioSaoPaulo(process.env['DAPE_RELOGIO_FIXO'] ? () => new Date(process.env['DAPE_RELOGIO_FIXO'] as string) : undefined),
     ids: novoId,
     repo: new RepositorioCadastrosDrizzle(),
     operacao: new RepositorioOperacaoSql(),
