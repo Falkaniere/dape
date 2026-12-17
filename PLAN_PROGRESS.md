@@ -17,7 +17,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T09 | lerDataTexto | DONE |
 | T10 | faturaDaCompra | DONE |
 | T11 | Ocorrências | DONE |
-| T12 | Snapshot, efeitos, saldos | PENDING |
+| T12 | Snapshot, efeitos, saldos | DONE |
 | T13 | projetar parte 1 | PENDING |
 | T14 | projetar parte 2 | PENDING |
 | T15 | gastoDiarioParaData e simularCompra | PENDING |
@@ -121,3 +121,14 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** IPVA anual (só 2027-03, vence 22/03), aluguel com fim, paga; rendas fixa/recebida (divergência −20000)/pontual/variável piso 0; a receber ignorando sem data/quitado — verdes.
 - **Arquivos:** `src/ocorrencias/{compromissos,rendas,a-receber}.ts`; testes em `test/ocorrencias/`.
 - **Premissas:** (1) início/fim de compromissos valem pela data nominal do vencimento; de rendas, pelo mês; (2) renda sem `dia` (pontual/variável) entra no último dia do mês (conservador); (3) compromisso `unica` ocorre no mês do `inicio`; (4) renda variável com recebimento conta o valor recebido (`divergencia` = recebido − piso).
+
+### T12 — DONE
+- **DoD:** saldo 561510; fatura 40000 em 2027-03-10; 10x → 10 débitos de 18000 (2027-03..12); `pagamento_fatura` substitui o débito previsto; estorno credita a fatura do estorno; conta sem âncora → `sem_ancora`; regras documentadas no topo de `efeitos.ts`.
+- **Arquivos:** `src/projecao/{snapshot,efeitos,saldos}.ts`; testes `test/projecao/{efeitos,saldos}.test.ts` + `test/projecao/helpers.ts`. `snapshot.ts` só tem tipos (sem teste próprio — justificado).
+- **Decisões/premissas:**
+  - O efeito no caixa usa `valorTotal` (valor pago, com juros); `valor` é o principal.
+  - `Movimento` ganhou o campo `categoria` (`fatura | pagamento_divida | parcela_conta | outro`) para o `projetar` classificar entradas/saídas.
+  - Faturas negativas (créditos de estorno acima das compras) são tratadas como crédito simétrico (movimento positivo no vencimento).
+  - Estorno sem lançamento original vigente é ignorado. Estorno de compra parcelada em conta não cancela parcelas futuras (usar "desfazer").
+  - `totalInformado` da fatura NÃO altera o caixa (só a conciliação, T16); o caixa usa a soma das parcelas, como na spec.
+  - `faturasCalculadas()` exportada para reuso por `conciliarFatura` (T16).
