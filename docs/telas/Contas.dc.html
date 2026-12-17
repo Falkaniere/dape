@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Contas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Gabarito:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3A1D28}a:hover{color:#1B6B4A}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #FFC02E;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; color: #3A1D28; background: #F3F8FC">
+<div style="flex: 1; min-height: 0; padding: 54px 24px 16px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 26px; font-weight: 700">Contas a pagar</h1>
+<section><h2 style="margin: 0 0 8px; display: flex; justify-content: space-between; font-size: 17px; font-weight: 700"><span>Até 31 de dezembro</span><span>R$ 1.050</span></h2><label for="c1" style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: 1px solid #C9D9E5">
+<span style="width: 34px; flex: none; text-align: center; line-height: 1.1"><span style="display: block; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700">18</span><span style="font-size: 13px; color: #69525C">sex</span></span>
+<span style="flex: 1; font-size: 17px; line-height: 1.25">Luz e condomínio</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">R$ 310</span>
+<input id="c1" type="checkbox" aria-label="Marcar Luz e condomínio como paga" style="width: 24px; height: 24px; margin: 0; accent-color: #1B6B4A">
+</label><label for="c2" style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: 1px solid #C9D9E5">
+<span style="width: 34px; flex: none; text-align: center; line-height: 1.1"><span style="display: block; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700">21</span><span style="font-size: 13px; color: #69525C">seg</span></span>
+<span style="flex: 1; font-size: 17px; line-height: 1.25">Internet</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">R$ 100</span>
+<input id="c2" type="checkbox" aria-label="Marcar Internet como paga" style="width: 24px; height: 24px; margin: 0; accent-color: #1B6B4A">
+</label><label for="c3" style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: 1px solid #C9D9E5">
+<span style="width: 34px; flex: none; text-align: center; line-height: 1.1"><span style="display: block; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700">28</span><span style="font-size: 13px; color: #69525C">seg</span></span>
+<span style="flex: 1; font-size: 17px; line-height: 1.25">Escola</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">R$ 640</span>
+<input id="c3" type="checkbox" aria-label="Marcar Escola como paga" style="width: 24px; height: 24px; margin: 0; accent-color: #1B6B4A">
+</label></section>
+<section><h2 style="margin: 0 0 8px; display: flex; justify-content: space-between; font-size: 17px; font-weight: 700"><span>Começo de janeiro</span><span>R$ 2.140</span></h2><label for="c4" style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: 1px solid #C9D9E5">
+<span style="width: 34px; flex: none; text-align: center; line-height: 1.1"><span style="display: block; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700">5</span><span style="font-size: 13px; color: #69525C">ter</span></span>
+<span style="flex: 1; font-size: 17px; line-height: 1.25">Aluguel</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">R$ 1.400</span>
+<input id="c4" type="checkbox" aria-label="Marcar Aluguel como paga" style="width: 24px; height: 24px; margin: 0; accent-color: #1B6B4A">
+</label><label for="c5" style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: 1px solid #C9D9E5">
+<span style="width: 34px; flex: none; text-align: center; line-height: 1.1"><span style="display: block; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700">11</span><span style="font-size: 13px; color: #69525C">seg</span></span>
+<span style="flex: 1; font-size: 17px; line-height: 1.25">Parcelas<span style="display: block; font-size: 14px; color: #69525C">Celular e mais duas</span></span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">R$ 740</span>
+<input id="c5" type="checkbox" aria-label="Marcar Parcelas como paga" style="width: 24px; height: 24px; margin: 0; accent-color: #1B6B4A">
+</label></section>
+<section style="margin-top: auto; background: #CFE4F4; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0 0 4px; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.2">Em outubro não sobra nenhuma parcela</h2>
+<div style="display: flex; align-items: center; gap: 10px; height: 34px"><span style="width: 88px; flex: none; font-size: 15px">Celular</span><div style="flex: 1; position: relative; height: 30px"><div style="width: 33.33%; height: 30px; box-sizing: border-box; border-radius: 6px; background: #3A1D28; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px">R$ 190</div></div></div><div style="display: flex; align-items: center; gap: 10px; height: 34px"><span style="width: 88px; flex: none; font-size: 15px">Geladeira</span><div style="flex: 1; position: relative; height: 30px"><div style="width: 55.56%; height: 30px; box-sizing: border-box; border-radius: 6px; background: #3A1D28; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px">R$ 240</div></div></div><div style="display: flex; align-items: center; gap: 10px; height: 34px"><span style="width: 88px; flex: none; font-size: 15px">Empréstimo</span><div style="flex: 1; position: relative; height: 30px"><div style="width: 100.00%; height: 30px; box-sizing: border-box; border-radius: 6px; background: #3A1D28; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px">R$ 310</div></div></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin-left: 98px; font-size: 12px"><span style="text-align: center">Jan</span><span style="text-align: center">Fev</span><span style="text-align: center">Mar</span><span style="text-align: center">Abr</span><span style="text-align: center">Mai</span><span style="text-align: center">Jun</span><span style="text-align: center">Jul</span><span style="text-align: center">Ago</span><span style="text-align: center">Set</span></div>
+<div style="font-size: 15px; line-height: 1.4; margin-top: 4px">São R$ 740 por mês que voltam para você.</div>
+</section>
+</div>
+<nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 72px; flex: none; background: #F3F8FC; border-top: 1px solid #C9D9E5"><a href="Mapa.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h4v12h4v-4h4V9h6"></path></svg></span>Mapa</a><a href="Conversa.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg></span>Conversa</a><a href="Contas.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #3A1D28; font-size: 13px; font-weight: 700"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: #FFC02E"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Contas</a><a href="Reserva.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19h18M6 19v-5h12v5M9 14V9h6v5"></path></svg></span>Reserva</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

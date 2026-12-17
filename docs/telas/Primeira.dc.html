@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Primeira conversa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Gabarito:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3A1D28}a:hover{color:#1B6B4A}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #FFC02E;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; color: #3A1D28; background: #CFE4F4">
+<header style="flex: none; padding: 56px 24px 18px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 26px; font-weight: 700">Montando seu mapa</h1>
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><li style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; color: #3A1D28"><span style="height: 8px; border-radius: 4px; background: #FFC02E"></span>Renda</li><li style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; color: #3A1D28"><span style="height: 8px; border-radius: 4px; background: #FFC02E"></span>Dívidas</li><li style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 400; color: #69525C"><span style="height: 8px; border-radius: 4px; background: #A9C4D8"></span>Contas</li><li style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 400; color: #69525C"><span style="height: 8px; border-radius: 4px; background: #A9C4D8"></span>Guardado</li></ul>
+</header>
+<div style="flex: 1; min-height: 0; padding: 6px 20px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
+<div style="align-self: flex-start; max-width: 300px; background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4">Me conte quanto entra, quanto sai e o que você deve. Pode ser texto, foto ou a fatura em PDF.</div>
+<div style="align-self: flex-end; max-width: 270px; background: #3A1D28; color: #FFFFFF; border-radius: 18px 18px 4px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4"><div style="display: flex; flex-direction: column; gap: 8px">ganho 5200 por mês. segue a fatura e o contrato do empréstimo<span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #5A3341; font-size: 15px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4"></path></svg>fatura-dezembro.pdf</span><span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #5A3341; font-size: 15px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4"></path></svg>emprestimo.jpg</span></div></div>
+<div style="align-self: flex-start; width: 310px; box-sizing: border-box; background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 14px 16px; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; gap: 12px">
+<div>Li os dois. Você tem três parcelamentos abertos, R$ 4.560 no total:</div>
+<div><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #DCE7EF"><span>Celular</span><span style="font-weight: 700; white-space: nowrap">3 de R$ 190</span></div><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #DCE7EF"><span>Geladeira</span><span style="font-weight: 700; white-space: nowrap">5 de R$ 240</span></div><div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #DCE7EF"><span>Empréstimo</span><span style="font-weight: 700; white-space: nowrap">9 de R$ 310</span></div></div>
+<div style="display: flex; gap: 8px"><button type="button" style="flex: 1; height: 46px; border: 0; border-radius: 10px; background: #FFC02E; color: #3A1D28; font-weight: 700; font-size: 16px">Está certo</button><button type="button" style="flex: 1; height: 46px; border: 1px solid #3A1D28; border-radius: 10px; background: transparent; color: #3A1D28; font-size: 16px">Corrigir</button></div>
+</div>
+</div>
+<form style="flex: none; margin: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #F3F8FC; border-top: 1px solid #C9D9E5">
+<button type="button" aria-label="Enviar foto ou PDF" style="width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: #3A1D28; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500"></path></svg></button>
+<label for="msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Mensagem</label>
+<input id="msg" type="text" autocomplete="off" placeholder="Agora, as contas fixas" style="flex: 1; min-width: 0; height: 46px; box-sizing: border-box; border: 1px solid #A9BDCB; border-radius: 23px; padding: 0 18px; background: #FFFFFF; color: #3A1D28; font-size: 16px">
+<button type="button" aria-label="Enviar mensagem" style="width: 46px; height: 46px; flex: none; border: 0; border-radius: 23px; background: #FFC02E; color: #3A1D28; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"></path></svg></button>
+</form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

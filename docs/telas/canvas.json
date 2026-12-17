@@ -1,0 +1,76 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Comeco.dc.html": {
+   "h": 844,
+   "handmade": true,
+   "title": "Começo",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "Primeira.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Primeira conversa"
+  },
+  "Mapa.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mapa"
+  },
+  "Conversa.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Conversa",
+   "is_interactive": true
+  },
+  "Contas.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Contas"
+  },
+  "Reserva.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Reserva"
+  },
+  "Computador.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 1280,
+   "h": 940,
+   "title": "No computador",
+   "expand": "fill"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-17T02:33:41.003Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {},
+ "notes": {},
+ "order": [
+  "Comeco.dc.html",
+  "Primeira.dc.html",
+  "Mapa.dc.html",
+  "Conversa.dc.html",
+  "Contas.dc.html",
+  "Reserva.dc.html",
+  "Computador.dc.html"
+ ],
+ "pages": [],
+ "title": "dápé, webapp de finanças"
+}

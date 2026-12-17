@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conversa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Gabarito:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3A1D28}a:hover{color:#1B6B4A}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #FFC02E;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; color: #3A1D28; background: #CFE4F4">
+<header style="flex: none; padding: 54px 24px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 26px; font-weight: 700">Conversa</h1>
+<div style="font-size: 16px"><strong>{{ porDia }}</strong> por dia</div>
+</header>
+<div ref="{{ lista }}" style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="align-self: flex-end; max-width: 270px; background: #3A1D28; color: #FFFFFF; border-radius: 18px 18px 4px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4">e se eu comprar uma TV de 1.800 em 10x?</div>
+<div style="align-self: flex-start; max-width: 300px; background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4"><strong>Você sai do buraco em julho, não em maio.</strong> E em janeiro passam a faltar R$ 460 em vez de R$ 280.<br><br>Se esperar até outubro, as parcelas de hoje já acabaram e a TV cabe à vista.</div>
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="2">
+<sc-if value="{{ m.eu }}" hint-placeholder-val="{{ true }}"><div style="align-self: flex-end; max-width: 270px; background: #3A1D28; color: #FFFFFF; border-radius: 18px 18px 4px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4">{{ m.texto }}</div></sc-if>
+<sc-if value="{{ m.aviso }}" hint-placeholder-val="{{ false }}"><div style="align-self: flex-start; max-width: 300px; background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 12px 16px; font-size: 16px; line-height: 1.4">{{ m.texto }}</div></sc-if>
+<sc-if value="{{ m.gasto }}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-start; width: 300px; box-sizing: border-box; background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 14px 16px; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span>{{ m.cat }}</span><span style="font-family: Gabarito, 'Trebuchet MS', sans-serif; font-size: 24px; font-weight: 700; white-space: nowrap">{{ m.valor }}</span></div>
+<div style="border-top: 1px solid #DCE7EF; padding-top: 8px; color: #69525C">{{ m.resto }}</div>
+<button type="button" onClick="{{ m.desfazer }}" style="align-self: flex-start; height: 44px; margin: -4px 0 -8px; border: 0; background: transparent; padding: 0; color: #3A1D28; font-size: 16px; text-decoration: underline; text-underline-offset: 3px">Desfazer</button>
+</div>
+</sc-if>
+</sc-for>
+</div>
+<form onSubmit="{{ enviar }}" style="flex: none; margin: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #F3F8FC; border-top: 1px solid #C9D9E5">
+<button type="button" aria-label="Enviar foto ou PDF" style="width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: #3A1D28; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500"></path></svg></button>
+<label for="msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Mensagem</label>
+<input id="msg" type="text" autocomplete="off" placeholder="padaria 12,50" value="{{ texto }}" onChange="{{ digitar }}" style="flex: 1; min-width: 0; height: 46px; box-sizing: border-box; border: 1px solid #A9BDCB; border-radius: 23px; padding: 0 18px; background: #FFFFFF; color: #3A1D28; font-size: 16px">
+<button type="submit" aria-label="Enviar mensagem" style="width: 46px; height: 46px; flex: none; border: 0; border-radius: 23px; background: #FFC02E; color: #3A1D28; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"></path></svg></button>
+</form>
+<nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 72px; flex: none; background: #F3F8FC; border-top: 1px solid #C9D9E5"><a href="Mapa.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h4v12h4v-4h4V9h6"></path></svg></span>Mapa</a><a href="Conversa.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #3A1D28; font-size: 13px; font-weight: 700"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: #FFC02E"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg></span>Conversa</a><a href="Contas.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"></path></svg></span>Contas</a><a href="Reserva.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #69525C; font-size: 13px; font-weight: 400"><span style="display: flex; padding: 3px 14px; border-radius: 14px; background: transparent"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19h18M6 19v-5h12v5M9 14V9h6v5"></path></svg></span>Reserva</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.listaEl = null;
+this.lista = (el) => { this.listaEl = el; };
+this.state = { texto: '', itens: [{ id: 1, frase: 'mercado 84,90 no débito', v: 84.9, cat: 'Mercado' }] };
+}
+componentDidUpdate(_, antes) {
+if (this.listaEl && antes && antes.itens !== this.state.itens) this.listaEl.scrollTop = this.listaEl.scrollHeight;
+}
+ler(frase) {
+const achou = frase.match(/\d[\d.]*(?:,\d{1,2})?/);
+if (!achou) return null;
+let n = achou[0];
+n = /,/.test(n) || /\.\d{3}$/.test(n) ? n.replace(/\./g, '').replace(',', '.') : n;
+const v = parseFloat(n);
+if (!(v > 0)) return null;
+const t = frase.toLowerCase();
+const mapa = [['Mercado', /mercado|super|feira|a[çc]ougue|hortifruti/], ['Comer fora', /padaria|lanche|ifood|restaurante|almo[çc]o|jantar|pizza|caf[ée]|bar/], ['Transporte', /uber|99|gasolina|combust|[ôo]nibus|posto|estacion/], ['Saúde', /farm[áa]cia|rem[ée]dio|m[ée]dic|consulta/], ['Casa', /luz|[áa]gua|internet|g[áa]s|aluguel/], ['Lazer', /cinema|show|jogo|passeio/]];
+const acerto = mapa.find((c) => c[1].test(t));
+return { v, cat: acerto ? acerto[0] : 'Outros' };
+}
+renderVals() {
+const real = (n) => (n < 0 ? '−' : '') + 'R$ ' + Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let livre = 608;
+const msgs = [];
+this.state.itens.forEach((it) => {
+msgs.push({ eu: true, texto: it.frase });
+if (it.v) {
+livre -= it.v;
+const resto = livre >= 0 ? 'Sobram ' + real(livre) + ' até dia 31, ou ' + real(livre / 16) + ' por dia.' : 'Você passou ' + real(-livre) + ' do limite do dia a dia.';
+msgs.push({ gasto: true, cat: it.cat, valor: real(it.v), resto, desfazer: () => this.setState({ itens: this.state.itens.filter((x) => x.id !== it.id) }) });
+} else {
+msgs.push({ aviso: true, texto: 'Nesta demonstração eu só registro gastos. Tente "farmácia 32,40".' });
+}
+});
+return {
+lista: this.lista, msgs, texto: this.state.texto,
+porDia: real(Math.max(0, livre / 16)),
+digitar: (e) => this.setState({ texto: e.target.value }),
+enviar: (e) => {
+e.preventDefault();
+const frase = this.state.texto.trim();
+if (!frase) return;
+const lido = this.ler(frase) || {};
+this.setState({ texto: '', itens: this.state.itens.concat([{ id: Date.now(), frase, v: lido.v, cat: lido.cat }]) });
+}
+};
+}
+}
+</script>
+</body>
+</html>
