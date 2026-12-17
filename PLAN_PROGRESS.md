@@ -13,7 +13,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T05 | lerValorBR e formatarBR | DONE |
 | T06 | dividirEmParcelas | DONE |
 | T07 | Juros, Price, gerarParcelas, leitores | DONE |
-| T08 | evolucaoDivida | PENDING |
+| T08 | evolucaoDivida | DONE |
 | T09 | lerDataTexto | PENDING |
 | T10 | faturaDaCompra | PENDING |
 | T11 | Ocorrências | PENDING |
@@ -101,3 +101,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** valores do plano conferem (9456 / 20028 / 31136; juros 14500; 572500; valorTotal 200280); propriedades (1000 execuções): Σ parcelas = valorTotal, valorTotal ≥ total com juros, `aplicarJurosMes` monotônica.
 - **Arquivos:** `src/juros/{aplicar-juros-mes,parcela-price,gerar-parcelas,ler-juros-texto,ler-parcelas-texto}.ts`; um teste espelhado em `test/juros/` para cada.
 - **Premissas registradas:** (1) `parcelaPrice` nunca devolve menos que ⌈P/n⌉, evitando total < principal em casos de juros desprezíveis (ex.: R$ 1,00 em 3x a 0,1% a.m.); (2) `"2%"` sem período é `invalido` (o app pergunta); `"0% ao mês"` → `null` (sem juros); (3) `gerarParcelas` com taxa 0 = sem juros; (4) 🔶 truncar × arredondar na Price segue para o golden real (T19).
+
+### T08 — DONE
+- **DoD:** pagamento 700/725/1000 (null cresce / null estável / mês 10), 500000@2% pagando 500 → mês 12; propriedade "pagamento ≤ juros do 1º mês ⇒ quitaNoMes null" (1000 execuções) verdes.
+- **Arquivos:** `src/juros/evolucao-divida.ts`; teste `test/juros/evolucao-divida.test.ts`.
+- **Premissa:** saldo ≤ 0 devolve `quitaNoMes: 0` (já quitada) e `meses: []`.

@@ -11,3 +11,4 @@ export * from './juros/parcela-price.js';
 export * from './juros/gerar-parcelas.js';
 export * from './juros/ler-juros-texto.js';
 export * from './juros/ler-parcelas-texto.js';
+export * from './juros/evolucao-divida.js';
