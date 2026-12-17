@@ -22,7 +22,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T14 | projetar parte 2 | DONE |
 | T15 | gastoDiarioParaData e simularCompra | DONE |
 | T16 | detectarDuplicatas e conciliarFatura | DONE |
-| T17 | resumoParaIA e numerosCanonicos | PENDING |
+| T17 | resumoParaIA e numerosCanonicos | DONE |
 | T18 | Goldens sintéticos | PENDING |
 | T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
 | T20 | Postgres local, shim, pgTAP | PENDING |
@@ -164,3 +164,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** provável (12/03 vs 13/03 mesmo cartão), nada em 20/03, `mesmo_id_externo`, `parcela_conhecida` ("PARC 03/10"), cartões diferentes → nada; propriedade "valores diferentes nunca geram `provavel`" (1000 execuções); `conciliarFatura` 50000 vs 48000 → diferença 2000.
 - **Arquivos:** `src/dedup/detectar-duplicatas.ts`, `src/conciliacao/conciliar-fatura.ts`; testes espelhados.
 - **Premissas:** `provavel` compara com `valorTotal` do lançamento existente; meio = mesmo cartão (se o candidato é de cartão) ou mesma conta; `diferenca` = informado − calculado; fatura desconhecida devolve zeros.
+
+### T17 — DONE
+- **DoD:** `numerosCanonicos('mercado 84,90')` → valor 8490; `R$ 84,90` ≡ `84,90`; `sobram R$ 1.300` → 130000; `10x`, `2%`, `12/03`, `maio de 2027`; propriedade "todo número do texto de `resumoProjecao` reaparece em `numerosCanonicos(texto)`" (300 execuções, snapshots aleatórios).
+- **Arquivos:** `src/ia/{numeros-canonicos,resumo-para-ia}.ts`; testes em `test/ia/`.
+- **Decisões:** (1) `mesmoNumero` aceita só um cruzamento: inteiro n ≡ valor n×100 (número solto sem "R$"); (2) o sinal é ignorado (compara módulos); (3) `resumoSimulacao` ganhou o 2º parâmetro `hoje` (aditivo, necessário para ler datas dd/mm); (4) `numeros` é definido como `numerosCanonicos(texto)`, garantindo "exatamente os números do texto"; (5) o limite diário de `resumoSimulacao` é o do cenário DEPOIS mirando o mês de saída ANTES.
