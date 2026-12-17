@@ -1,3 +1,5 @@
+import { drizzle } from 'drizzle-orm/postgres-js';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Sql, TransactionSql } from 'postgres';
 import type { ClaimsUsuario, ExecutorTransacional, OpcoesTransacao, Tx } from '../../portas/executor-transacional';
 
@@ -14,6 +16,11 @@ export function sqlDe(tx: Tx): TransactionSql {
   return tx as unknown as TransactionSql;
 }
 
+/** Cliente Drizzle sobre a transação do usuário (TransactionSql é um Sql para fins do Drizzle). */
+export function drizzleDe(tx: Tx): PostgresJsDatabase {
+  return drizzle(sqlDe(tx) as unknown as Sql);
+}
+
 export class ExecutorTransacionalPostgres implements ExecutorTransacional {
   constructor(private readonly conexao: Sql) {}
 
@@ -23,6 +30,8 @@ export class ExecutorTransacionalPostgres implements ExecutorTransacional {
       await sql`set local role authenticated`;
       await sql`select set_config('request.jwt.claims', ${claimsJson}, true)`;
       if (opcoes.escrita) await sql`select app.travar_usuario()`;
+      // O Drizzle lê `client.options` (parsers de data como string); a transação do postgres.js não o expõe.
+      Object.assign(sql, { options: this.conexao.options });
       return fn(sql as unknown as Tx);
     });
     return resultado as T;

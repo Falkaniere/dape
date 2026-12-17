@@ -31,7 +31,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T23 | Migration 0003 | DONE |
 | T24 | pgTAP catálogo/A×B/imutabilidade | DONE |
 | T25 | Infra do servidor | DONE |
-| T26 | Drizzle e repositório de snapshot | PENDING |
+| T26 | Drizzle e repositório de snapshot | DONE |
 | T27 | Sessão JWT e login OTP | PENDING |
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
 | T29 | App Next, visual, PWA | PENDING |
@@ -213,3 +213,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `apps/web/{package.json,tsconfig.json,vitest.config.ts,vitest.integracao.config.ts}`, `src/server/portas/{relogio,executor-transacional,logger}.ts`, `src/server/infra/{relogio-sao-paulo,logger-allowlist,ids}.ts`, `src/server/adaptadores/db/{conexao,com-transacao-do-usuario}.ts`; testes `test/server/**` e `test/integracao/com-transacao-do-usuario.int.test.ts` (+ `pg-global-setup.ts`); `scripts/pg-temp.sh` (Postgres descartável, usado por `db-test.sh` e pela integração); job `integracao` no CI; script `pnpm test:int`.
 - **Desvios documentados:** (1) Vitest 5 não lê `vitest.workspace.ts`: foi substituído por `vitest.config.ts` na raiz com `test.projects`; (2) `pnpm test` roda só as unidades; a integração é `pnpm test:int` (precisa de Postgres local, job próprio no CI); (3) `comTransacaoDoUsuario` ganhou o 3º parâmetro `{ escrita }` para decidir quando travar o usuário; (4) `Tx` é opaca na porta e `sqlDe(tx)` (só no adaptador) enxerga o cliente.
 - **Justificativa de testes:** `portas/*.ts` são só interfaces/tipos (sem lógica); `conexao.ts` é uma fábrica de uma linha exercitada pela integração.
+
+### T26 — DONE
+- **DoD:** integração verde: `schema-confere.int.test.ts` (todas as 23 tabelas: colunas, tipos e nulidade batem com o `information_schema`; nenhuma tabela a mais nem a menos) e `repositorio-snapshot.int.test.ts` (golden 01 inserido via SQL → `carregar` → `projetar` reproduz caixa 139000/243000, posição −109000/26000 e mês de saída 2027-02; isolamento A×B; bigint→`Centavos` com checagem de inteiro seguro; desfeito e conta arquivada saem do snapshot; `versao_dados` sobe).
+- **Arquivos:** `src/server/adaptadores/db/{schema,conversores,repositorio-snapshot-drizzle}.ts`, `src/server/portas/repositorio-snapshot.ts`; `drizzleDe(tx)` em `com-transacao-do-usuario.ts`; testes `test/server/adaptadores/conversores.test.ts` + os dois de integração.
+- **Decisões:** schema Drizzle sem `pgPolicy` (🔶 a maturidade do `pgPolicy` fica "não usada": as policies vivem no SQL); dinheiro em `bigint` modo `bigint`; datas como string; contas/compromissos/rendas arquivados fora do snapshot (cartões e dívidas entram sempre); dívida `descricao` = `credor`; `Object.assign(sql, { options })` na transação porque o Drizzle lê `client.options`.
+- **Justificativa de testes:** `schema.ts` é declarativo (coberto por `schema-confere.int.test.ts`).
