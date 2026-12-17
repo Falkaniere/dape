@@ -4,7 +4,7 @@ import {
 } from '@dape/core';
 import type { Centavos, Competencia, DataCivil, Ppm, Snapshot } from '@dape/core';
 import type { Tx } from '../../portas/executor-transacional';
-import type { NovaProposta, RepositorioPropostas } from '../../portas/repositorio-propostas';
+import type { NovaProposta, PersistenciaDeProposta } from '../../portas/repositorio-propostas';
 import type { Relogio } from '../../portas/relogio';
 import type { RepositorioSnapshot } from '../../portas/repositorio-snapshot';
 import { esquemaDadosProposta } from '../../validacao/entrada-lancamento';
@@ -20,7 +20,7 @@ export interface SaidaProposta {
 }
 
 export interface DependenciasDeProposta {
-  repo: RepositorioPropostas;
+  repo: PersistenciaDeProposta;
   snapshot: RepositorioSnapshot;
   relogio: Relogio;
   ids: () => string;

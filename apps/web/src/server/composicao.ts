@@ -4,6 +4,10 @@ import { RepositorioCadastrosDrizzle } from './adaptadores/db/repositorio-cadast
 import { RepositorioOperacaoSql } from './adaptadores/db/repositorio-operacao-sql';
 import { criarVerificadorDoAmbiente } from './adaptadores/sessao/verificador-jwks';
 import type { DependenciasDoPortao } from './casos-de-uso/cadastros/tratar-cadastro';
+import type { DependenciasDoPortaoDePropostas } from './casos-de-uso/propostas/portao-propostas';
+import { RepositorioLancamentosDrizzle } from './adaptadores/db/repositorio-lancamentos-drizzle';
+import { RepositorioPropostasDrizzle } from './adaptadores/db/repositorio-propostas-drizzle';
+import { RepositorioSnapshotDrizzle } from './adaptadores/db/repositorio-snapshot-drizzle';
 import { novoId } from './infra/ids';
 import { RelogioSaoPaulo } from './infra/relogio-sao-paulo';
 
@@ -23,4 +27,16 @@ export function dependenciasDoPortao(): DependenciasDoPortao {
     operacao: new RepositorioOperacaoSql(),
   };
   return dependencias;
+}
+
+let dependenciasDePropostas: DependenciasDoPortaoDePropostas | undefined;
+
+export function dependenciasDoPortaoDePropostas(): DependenciasDoPortaoDePropostas {
+  if (dependenciasDePropostas) return dependenciasDePropostas;
+  const base = dependenciasDoPortao();
+  dependenciasDePropostas = {
+    executor: base.executor, verificador: base.verificador, operacao: base.operacao, relogio: base.relogio, ids: base.ids,
+    propostas: new RepositorioPropostasDrizzle(), lancamentos: new RepositorioLancamentosDrizzle(), snapshot: new RepositorioSnapshotDrizzle(),
+  };
+  return dependenciasDePropostas;
 }

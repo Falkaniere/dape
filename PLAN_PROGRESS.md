@@ -37,7 +37,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T29 | App Next, visual, PWA | DONE |
 | T30 | Cadastros | DONE |
 | T31 | criarProposta | DONE |
-| T32 | confirmarProposta e desfazer | PENDING |
+| T32 | confirmarProposta e desfazer | DONE |
 | T33 | Tela Contas e formulário manual | PENDING |
 | T34 | Tela Reserva | PENDING |
 | T35 | obterMapa e GET /api/mapa | PENDING |
@@ -247,3 +247,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** unit (15 casos: "84,90" → pendente com resumo "R$ 84,90 · Mercado · hoje · Conta Itaú"; "uns 80"/"84.90" → pergunta; meio de outro usuário = inexistente, mesma resposta; 10x no cartão com fatura de fevereiro de 2027 vencendo em 10/02/2027; juros pela Price (R$ 200,28 × 10 = R$ 2.002,80); conta parcelada; data; terceiro → 2ª proposta `a_receber` sem data; duplicata; estorno/vínculo/destino/receita) e integração (grava pendente do usuário da sessão sem mexer em lançamentos nem em `versao_dados`; B não acessa a conta de A) verdes.
 - **Arquivos:** `server/validacao/entrada-lancamento.ts` (mesmo formato de `propor_lancamento`; schema do `dados` da proposta), `server/portas/repositorio-propostas.ts`, `server/adaptadores/db/repositorio-propostas-drizzle.ts`, `server/casos-de-uso/propostas/criar-proposta.ts`, core `calendario/formatar-data-br.ts`; testes espelhados.
 - **Premissas:** parcelado sem `juros_texto` = sem juros (dito no efeito); data sem ano é lida como passado; a deduplicação só roda para à vista (ou linha de documento com "PARC n/N"); `precisa_de_dados` grava a proposta como `pendente` no banco, com `campos_faltantes`; `proposta_id` devolvido é o do lançamento (a de `a_receber` aponta para ele em `dados.propostaDoLancamentoId`).
+
+### T32 — DONE
+- **DoD:** unit (11 casos de `confirmarProposta`, `desfazerLancamento`, portão HTTP, credenciais) e integração verdes: 2 confirmações concorrentes da mesma proposta → 1 lançamento (e 1 evento); duplicata provável → 409 e com `confirmar_mesmo_assim` → 201; 10x no cartão cria 10 parcelas e 10 faturas novas (datas padrão do core); após desfazer o snapshot não contém lançamento nem parcelas e `versao_dados` sobe; desfazer 2x → 200 nas duas e 1 evento; B não confirma/desfaz coisas de A (404); terceiro cria o `a_receber` sem data.
+- **Arquivos:** `server/casos-de-uso/propostas/{confirmar-proposta,desfazer-lancamento,portao-propostas}.ts`, `server/portas/repositorio-lancamentos.ts` (+ `PersistenciaDeProposta` separada de `RepositorioPropostas`, ISP), `server/adaptadores/db/{repositorio-lancamentos-drizzle,repositorio-propostas-drizzle}.ts`, `server/http/credenciais.ts`, rotas `api/propostas/[id]/confirmar` e `api/lancamentos/[id]/desfazer`, `server/composicao.ts`; testes espelhados + `confirmar-concorrente.int.test.ts`.
+- **Decisões:** a transação já abre com `travar_usuario()`; proposta `a_receber` não se confirma sozinha (acompanha a compra); compra no cartão sempre grava 1+ parcelas (congela a competência da fatura); parcelado em conta: 1ª parcela na data e as demais no mesmo dia dos meses seguintes; `idempotency_key` é opcional em confirmar (a operação já é idempotente pelo status), mas aceita se enviada.
