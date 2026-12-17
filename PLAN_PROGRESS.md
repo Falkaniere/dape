@@ -226,3 +226,6 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **🔶 JWKS registrado:** documentação do Supabase (consultada) confirma `GET https://<projeto>.supabase.co/auth/v1/.well-known/jwks.json` e `iss = https://<projeto>.supabase.co/auth/v1`, com chaves assimétricas ES256/RS256 quando o projeto usa JWT signing keys. Se o projeto real ainda estiver em HS256, definir `SUPABASE_JWT_SECRET` (fallback implementado). Confirmação do projeto real: T28 (HUMANO).
 - **Desvios:** Next 16 → `src/proxy.ts` (Node) no lugar de `middleware.ts`; `jsx: react-jsx` no tsconfig. Chave pública via `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - **Justificativa de testes:** `app/entrar/page.tsx` e `pagina-entrar.tsx` são cascas finas (router + fábrica), cobertas via `FormularioEntrar`/e2e da T29.
+
+### T28 — PENDING (HUMANO)
+- Projeto Supabase real (sa-east-1, exposed schemas, template OTP, migrations, variáveis, Storage, OTP no celular). Não é bloqueio.
