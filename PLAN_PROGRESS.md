@@ -15,7 +15,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T07 | Juros, Price, gerarParcelas, leitores | DONE |
 | T08 | evolucaoDivida | DONE |
 | T09 | lerDataTexto | DONE |
-| T10 | faturaDaCompra | PENDING |
+| T10 | faturaDaCompra | DONE |
 | T11 | Ocorrências | PENDING |
 | T12 | Snapshot, efeitos, saldos | PENDING |
 | T13 | projetar parte 1 | PENDING |
@@ -111,3 +111,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** todos os casos do plano (hoje = 2027-01-05) verdes, mais `29/02` sem ano (busca até 8 anos) e `dia 31` (pula meses sem o dia).
 - **Arquivos:** `src/calendario/ler-data-texto.ts`; teste `test/calendario/ler-data-texto.test.ts`.
 - **Premissa:** número solto ("3") é `ambiguo`; `dd/mm/aa` interpreta `aa` como 20aa.
+
+### T10 — DONE
+- **DoD:** casos do plano (20/02→mar; 03/03→abr; 02/03→mar; fecha 30/vence 7; fatura conhecida; sábado→segunda) + propriedade `fechaEm(anterior) ≤ compra < fechaEm(escolhida)` (1000 execuções) verdes.
+- **Arquivos:** `src/calendario/fatura-da-compra.ts`; teste `test/calendario/fatura-da-compra.test.ts`.
+- 🔶 Compra no dia do fechamento vai para a próxima fatura (a confirmar no golden real, T19).
