@@ -32,7 +32,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T24 | pgTAP catálogo/A×B/imutabilidade | DONE |
 | T25 | Infra do servidor | DONE |
 | T26 | Drizzle e repositório de snapshot | DONE |
-| T27 | Sessão JWT e login OTP | PENDING |
+| T27 | Sessão JWT e login OTP | DONE |
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
 | T29 | App Next, visual, PWA | PENDING |
 | T30 | Cadastros | PENDING |
@@ -219,3 +219,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `src/server/adaptadores/db/{schema,conversores,repositorio-snapshot-drizzle}.ts`, `src/server/portas/repositorio-snapshot.ts`; `drizzleDe(tx)` em `com-transacao-do-usuario.ts`; testes `test/server/adaptadores/conversores.test.ts` + os dois de integração.
 - **Decisões:** schema Drizzle sem `pgPolicy` (🔶 a maturidade do `pgPolicy` fica "não usada": as policies vivem no SQL); dinheiro em `bigint` modo `bigint`; datas como string; contas/compromissos/rendas arquivados fora do snapshot (cartões e dívidas entram sempre); dívida `descricao` = `credor`; `Object.assign(sql, { options })` na transação porque o Drizzle lê `client.options`.
 - **Justificativa de testes:** `schema.ts` é declarativo (coberto por `schema-confere.int.test.ts`).
+
+### T27 — DONE
+- **DoD:** com par ES256 gerado no teste + JWKS local: token válido → `ClaimsUsuario`; expirado, `aud` errado, `iss` errado, assinatura de outra chave, `role` ≠ authenticated, `sub` ausente/não-UUID e lixo → `SessaoInvalida` (mensagem nunca carrega o token); fallback HS256 testado; `entrar` valida 6 dígitos antes de enviar; proxy redireciona/401; teste varre `src/app/api`, `src/server/validacao` e `src/server/ia/tools` atrás de `user_id`/`userId` (e a varredura é testada).
+- **Arquivos:** `portas/verificador-sessao.ts`, `adaptadores/sessao/verificador-jwks.ts`, `casos-de-uso/obter-usuario-da-requisicao.ts`, `server/sessao/decidir-acesso.ts`, `src/proxy.ts`, `componentes/entrar/{formulario-entrar.tsx,validacao.ts}`, `cliente/{autenticador,autenticador-supabase}.ts`, `app/entrar/{page,pagina-entrar}.tsx`; testes espelhados.
+- **🔶 JWKS registrado:** documentação do Supabase (consultada) confirma `GET https://<projeto>.supabase.co/auth/v1/.well-known/jwks.json` e `iss = https://<projeto>.supabase.co/auth/v1`, com chaves assimétricas ES256/RS256 quando o projeto usa JWT signing keys. Se o projeto real ainda estiver em HS256, definir `SUPABASE_JWT_SECRET` (fallback implementado). Confirmação do projeto real: T28 (HUMANO).
+- **Desvios:** Next 16 → `src/proxy.ts` (Node) no lugar de `middleware.ts`; `jsx: react-jsx` no tsconfig. Chave pública via `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **Justificativa de testes:** `app/entrar/page.tsx` e `pagina-entrar.tsx` são cascas finas (router + fábrica), cobertas via `FormularioEntrar`/e2e da T29.
