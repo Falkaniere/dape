@@ -36,7 +36,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
 | T29 | App Next, visual, PWA | DONE |
 | T30 | Cadastros | DONE |
-| T31 | criarProposta | PENDING |
+| T31 | criarProposta | DONE |
 | T32 | confirmarProposta e desfazer | PENDING |
 | T33 | Tela Contas e formulário manual | PENDING |
 | T34 | Tela Reserva | PENDING |
@@ -242,3 +242,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `server/validacao/cadastros.ts`, `server/portas/{repositorio-cadastros,repositorio-operacao}.ts`, `server/adaptadores/db/{repositorio-cadastros-drizzle,repositorio-operacao-sql}.ts`, `server/casos-de-uso/cadastros/{criar-conta,criar-cartao,criar-compromisso,criar-divida,criar-renda,informar-saldo,arquivar,dependencias,tratar-cadastro}.ts`, `server/composicao.ts`, `app/api/cadastros/[tipo]/route.ts`; testes em `test/server/...`, `test/integracao/cadastros.int.test.ts`.
 - **Correção no build:** o Turbopack não resolve `./x.js` → `x.ts` do core; os imports relativos do core agora são sem extensão e o `tsconfig.base.json` usa `module ESNext` + `moduleResolution Bundler` (o core só é consumido por bundlers e Vitest).
 - **Decisões:** corpo em snake_case (como as tools da spec); `idempotency_key` no corpo ou no cabeçalho `Idempotency-Key`; saldo informado aceita zero e negativo (`negativo: true`); `criarDivida` com saldo cria também a âncora; cada escrita registra evento e idempotência por funções `security definer`; sem delete (arquivar). `route.ts` e `composicao.ts` são fiação fina (cobertas pela integração/build).
+
+### T31 — DONE
+- **DoD:** unit (15 casos: "84,90" → pendente com resumo "R$ 84,90 · Mercado · hoje · Conta Itaú"; "uns 80"/"84.90" → pergunta; meio de outro usuário = inexistente, mesma resposta; 10x no cartão com fatura de fevereiro de 2027 vencendo em 10/02/2027; juros pela Price (R$ 200,28 × 10 = R$ 2.002,80); conta parcelada; data; terceiro → 2ª proposta `a_receber` sem data; duplicata; estorno/vínculo/destino/receita) e integração (grava pendente do usuário da sessão sem mexer em lançamentos nem em `versao_dados`; B não acessa a conta de A) verdes.
+- **Arquivos:** `server/validacao/entrada-lancamento.ts` (mesmo formato de `propor_lancamento`; schema do `dados` da proposta), `server/portas/repositorio-propostas.ts`, `server/adaptadores/db/repositorio-propostas-drizzle.ts`, `server/casos-de-uso/propostas/criar-proposta.ts`, core `calendario/formatar-data-br.ts`; testes espelhados.
+- **Premissas:** parcelado sem `juros_texto` = sem juros (dito no efeito); data sem ano é lida como passado; a deduplicação só roda para à vista (ou linha de documento com "PARC n/N"); `precisa_de_dados` grava a proposta como `pendente` no banco, com `campos_faltantes`; `proposta_id` devolvido é o do lançamento (a de `a_receber` aponta para ele em `dados.propostaDoLancamentoId`).

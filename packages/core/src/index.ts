@@ -28,3 +28,4 @@ export * from './dedup/detectar-duplicatas';
 export * from './conciliacao/conciliar-fatura';
 export * from './ia/numeros-canonicos';
 export * from './ia/resumo-para-ia';
+export * from './calendario/formatar-data-br';
