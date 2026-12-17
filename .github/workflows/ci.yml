@@ -16,3 +16,11 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+  db:
+    # Postgres local do runner (apt) em vez de service container: o pgTAP precisa estar instalado no servidor.
+    # Premissa: PG 16 (padrão do Ubuntu 24.04); o Supabase usa 15/17, e a versão real é confirmada na T28.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+      - run: sudo -E scripts/db-test.sh

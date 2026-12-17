@@ -25,7 +25,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T17 | resumoParaIA e numerosCanonicos | DONE |
 | T18 | Goldens sintéticos | DONE |
 | T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
-| T20 | Postgres local, shim, pgTAP | PENDING |
+| T20 | Postgres local, shim, pgTAP | DONE |
 | T21 | Migration 0001 | PENDING |
 | T22 | Migration 0002 | PENDING |
 | T23 | Migration 0003 | PENDING |
@@ -177,3 +177,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 ### T19 — PENDING (HUMANO)
 - Goldens com meses reais do Itaú (pasta `golden-reais/`, fora do git): precisa de uma pessoa. Não é bloqueio.
+
+### T20 — DONE
+- **DoD:** `scripts/db-test.sh` verde localmente (Postgres 16 descartável + pgTAP instalado via apt); `000-smoke.sql` com `plan(2)` verde; shim documentado no topo de `auth-shim.sql`. Job `db` adicionado ao CI (não executado aqui; sintaxe revisada manualmente).
+- **Arquivos:** `supabase/tests/shim/auth-shim.sql`, `scripts/db-test.sh`, `supabase/tests/000-smoke.sql`, `.github/workflows/ci.yml` (job `db`).
+- **Desvio documentado:** no CI usa-se o Postgres do runner (apt, PG 16) em vez de service container, porque o pgTAP precisa estar instalado no servidor; versão real do Supabase fica 🔶 para a T28.
+- **Justificativa de testes:** `auth-shim.sql` e `db-test.sh` são infraestrutura exercitada por `000-smoke.sql` e por todos os pgTAP seguintes.
