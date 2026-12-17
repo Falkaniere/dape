@@ -14,7 +14,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T06 | dividirEmParcelas | DONE |
 | T07 | Juros, Price, gerarParcelas, leitores | DONE |
 | T08 | evolucaoDivida | DONE |
-| T09 | lerDataTexto | PENDING |
+| T09 | lerDataTexto | DONE |
 | T10 | faturaDaCompra | PENDING |
 | T11 | Ocorrências | PENDING |
 | T12 | Snapshot, efeitos, saldos | PENDING |
@@ -106,3 +106,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** pagamento 700/725/1000 (null cresce / null estável / mês 10), 500000@2% pagando 500 → mês 12; propriedade "pagamento ≤ juros do 1º mês ⇒ quitaNoMes null" (1000 execuções) verdes.
 - **Arquivos:** `src/juros/evolucao-divida.ts`; teste `test/juros/evolucao-divida.test.ts`.
 - **Premissa:** saldo ≤ 0 devolve `quitaNoMes: 0` (já quitada) e `meses: []`.
+
+### T09 — DONE
+- **DoD:** todos os casos do plano (hoje = 2027-01-05) verdes, mais `29/02` sem ano (busca até 8 anos) e `dia 31` (pula meses sem o dia).
+- **Arquivos:** `src/calendario/ler-data-texto.ts`; teste `test/calendario/ler-data-texto.test.ts`.
+- **Premissa:** número solto ("3") é `ambiguo`; `dd/mm/aa` interpreta `aa` como 20aa.
