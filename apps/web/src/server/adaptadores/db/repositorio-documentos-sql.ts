@@ -20,7 +20,7 @@ export class RepositorioDocumentosSql implements RepositorioDocumentos {
   async inserir(tx: Tx, d: NovoDocumento): Promise<boolean> {
     const linhas = await sqlDe(tx)`
       insert into app.documentos (id, caminho, mime, bytes, sha256, apagar_em)
-      values (${d.id}, ${d.caminho}, ${d.mime}, ${d.bytes}, ${d.sha256}, ${d.apagarEm})
+      values (${d.id}, ${d.caminho}, ${d.mime}, ${d.bytes}, ${d.sha256}, ${d.apagarEm.toISOString()}::timestamptz)
       on conflict (user_id, sha256) do nothing returning id`;
     return linhas.length > 0;
   }
