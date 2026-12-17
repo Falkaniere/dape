@@ -18,4 +18,12 @@ export class ArmazenamentoSupabase implements ArmazenamentoDoUsuario {
     });
     if (!resposta.ok) throw new Error(`storage_${resposta.status}`);
   }
+
+  async baixar(token: string, caminho: string): Promise<Uint8Array> {
+    const resposta = await this.buscar(`${this.urlDoProjeto}/storage/v1/object/authenticated/${BUCKET_DE_DOCUMENTOS}/${caminho}`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: this.chavePublica },
+    });
+    if (!resposta.ok) throw new Error(`storage_${resposta.status}`);
+    return new Uint8Array(await resposta.arrayBuffer());
+  }
 }

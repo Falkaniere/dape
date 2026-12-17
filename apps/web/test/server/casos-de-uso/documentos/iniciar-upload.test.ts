@@ -16,10 +16,12 @@ function montar() {
   const dep = {
     executor: { comTransacaoDoUsuario: async <T>(_c: unknown, fn: (tx: Tx) => Promise<T>) => fn({} as Tx) },
     documentos: {
+      obter: async () => null,
+      marcarProcessado: async () => undefined,
       buscarPorHash: async (_tx: Tx, sha: string) => (linhas.find((l) => l.sha256 === sha) ? { id: linhas.find((l) => l.sha256 === sha)!.id } : null),
       inserir: async (_tx: Tx, d: NovoDocumento) => (linhas.some((l) => l.sha256 === d.sha256) ? false : (linhas.push(d), true)),
     },
-    armazenamento: { enviar: async (token: string, caminho: string, bytes: Uint8Array, mime: string) => void guardados.push({ token, caminho, bytes, mime }) },
+    armazenamento: { enviar: async (token: string, caminho: string, bytes: Uint8Array, mime: string) => void guardados.push({ token, caminho, bytes, mime }), baixar: async () => new Uint8Array() },
     relogio: { hoje: () => dataCivil('2027-03-01'), agora: () => new Date('2027-03-01T12:00:00Z') },
     ids: () => `doc-${++n}`,
   };

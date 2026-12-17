@@ -11,8 +11,8 @@ function montar(autenticado = true) {
     verificador: { verificar: async () => { if (!autenticado) throw new Error('x'); return { sub: 'a1111111-1111-4111-8111-111111111111', role: 'authenticated' as const }; } },
     upload: {
       executor: { comTransacaoDoUsuario: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
-      documentos: { buscarPorHash: async () => null, inserir: async () => true },
-      armazenamento: { enviar: async (token: string) => void guardados.push(token) },
+      documentos: { obter: async () => null, marcarProcessado: async () => undefined, buscarPorHash: async () => null, inserir: async () => true },
+      armazenamento: { enviar: async (token: string) => void guardados.push(token), baixar: async () => new Uint8Array() },
       relogio: { hoje: () => '2027-03-01', agora: () => new Date('2027-03-01T00:00:00Z') },
       ids: () => 'doc-1',
     },

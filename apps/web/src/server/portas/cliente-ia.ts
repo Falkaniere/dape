@@ -17,6 +17,8 @@ export type PedidoIa = {
   tools: readonly DefinicaoTool[];
   mensagens: readonly MensagemIa[];
   maxTokens?: number;
+  /** JSON Schema da resposta (`output_config.format`): usado na extração de documentos, sempre sem tools. */
+  saidaEstruturada?: Record<string, unknown>;
 };
 
 export type BlocoSaidaIa =

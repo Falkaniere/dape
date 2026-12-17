@@ -80,6 +80,15 @@ describe('criarClienteAnthropic', () => {
     expect(c.corpo['output_config']).toEqual({ effort: 'medium' });
   });
 
+  it('saída estruturada: manda output_config.format e omite tools quando não há', async () => {
+    const capturas: Capturada[] = [];
+    const { logger } = loggerEspiao();
+    const cliente = criarClienteAnthropic({ apiKey: CHAVE, fetch: fetchFalso(mensagem(), 200, capturas), logger });
+    await cliente.conversar({ ...pedido, rota: 'anexo', tools: [], saidaEstruturada: { type: 'object', properties: {} } });
+    expect(capturas[0]!.corpo['output_config']).toEqual({ effort: 'medium', format: { type: 'json_schema', schema: { type: 'object', properties: {} } } });
+    expect(capturas[0]!.corpo['tools']).toBeUndefined();
+  });
+
   it('forcar (só avaliação) troca modelo e effort sem mexer no resto', async () => {
     const capturas: Capturada[] = [];
     const { logger } = loggerEspiao();
