@@ -24,3 +24,5 @@ export * from './projecao/projetar.js';
 export * from './projecao/alocar-sobra.js';
 export * from './projecao/gasto-diario-para-data.js';
 export * from './projecao/simular-compra.js';
+export * from './dedup/detectar-duplicatas.js';
+export * from './conciliacao/conciliar-fatura.js';
