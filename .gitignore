@@ -1,0 +1,13 @@
+node_modules
+.next
+.env*
+!.env.example
+golden-reais/*
+!golden-reais/README.md
+coverage
+playwright-report
+test-results
+*.pdf
+!**/fixtures/sinteticos/**/*.pdf
+!eval/casos/documentos/sinteticos/**/*.pdf
+*.tsbuildinfo

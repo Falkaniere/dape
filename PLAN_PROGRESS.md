@@ -1,0 +1,73 @@
+# PLAN_PROGRESS
+
+Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMANO)`.
+
+## Resumo
+
+| Task | Descrição | Status |
+|---|---|---|
+| T01 | Monorepo, TS estrito, lint de pureza, Vitest, CI | PENDING |
+| T02 | Tipos com marca e Resultado | PENDING |
+| T03 | Calendário civil puro | PENDING |
+| T04 | Feriados e dia útil | PENDING |
+| T05 | lerValorBR e formatarBR | PENDING |
+| T06 | dividirEmParcelas | PENDING |
+| T07 | Juros, Price, gerarParcelas, leitores | PENDING |
+| T08 | evolucaoDivida | PENDING |
+| T09 | lerDataTexto | PENDING |
+| T10 | faturaDaCompra | PENDING |
+| T11 | Ocorrências | PENDING |
+| T12 | Snapshot, efeitos, saldos | PENDING |
+| T13 | projetar parte 1 | PENDING |
+| T14 | projetar parte 2 | PENDING |
+| T15 | gastoDiarioParaData e simularCompra | PENDING |
+| T16 | detectarDuplicatas e conciliarFatura | PENDING |
+| T17 | resumoParaIA e numerosCanonicos | PENDING |
+| T18 | Goldens sintéticos | PENDING |
+| T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
+| T20 | Postgres local, shim, pgTAP | PENDING |
+| T21 | Migration 0001 | PENDING |
+| T22 | Migration 0002 | PENDING |
+| T23 | Migration 0003 | PENDING |
+| T24 | pgTAP catálogo/A×B/imutabilidade | PENDING |
+| T25 | Infra do servidor | PENDING |
+| T26 | Drizzle e repositório de snapshot | PENDING |
+| T27 | Sessão JWT e login OTP | PENDING |
+| T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
+| T29 | App Next, visual, PWA | PENDING |
+| T30 | Cadastros | PENDING |
+| T31 | criarProposta | PENDING |
+| T32 | confirmarProposta e desfazer | PENDING |
+| T33 | Tela Contas e formulário manual | PENDING |
+| T34 | Tela Reserva | PENDING |
+| T35 | obterMapa e GET /api/mapa | PENDING |
+| T36 | Tela Mapa | PENDING |
+| T37 | Consentimento e limite de IA | PENDING |
+| T38 | Adaptador Anthropic | PENDING |
+| T39 | Tools | PENDING |
+| T40 | Verificador de números | PENDING |
+| T41 | Orquestrador e Conversa | PENDING |
+| T42 | Harness de avaliação | PENDING |
+| T43 | [HUMANO] Rodar avaliação de texto | PENDING (HUMANO) |
+| T44 | Upload, documentos, sharp, expurgo | PENDING |
+| T45 | Desbloqueio de PDF | PENDING |
+| T46 | Extração de documentos e lote | PENDING |
+| T47 | [HUMANO] Fatura real e avaliação de documentos | PENDING (HUMANO) |
+| T48 | Exportar e excluir conta | PENDING |
+| T49 | Preparação para deploy | PENDING |
+| T50 | [HUMANO] Pro, SMTP, deploy, testers | PENDING (HUMANO) |
+
+## Premissas e decisões gerais
+
+- Node local é 22 (o plano pede 24); CI usa 24. `engines.node >= 22`.
+- TypeScript fixado em 5.9 (typescript-eslint 8 ainda não suporta TS 7).
+
+## Detalhes por task
+
+### T01 — DONE
+- **Plano:** pnpm workspace + tsconfig estrito + ESLint flat (regras de pureza só em `packages/core/src/**`) + Vitest workspace + CI.
+- **DoD verificado:** `pnpm lint && pnpm typecheck && pnpm test` verdes; 5 casos de `lint-pureza.test.ts` verdes (Date.now, new Date, Math.random, node:fs, código puro).
+- **Arquivos:** `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `vitest.workspace.ts`, `.gitignore`, `.env.example`, `.github/workflows/ci.yml`, `packages/core/{package.json,tsconfig.json,vitest.config.ts,src/index.ts}`.
+- **Teste:** `packages/core/test/lint-pureza.test.ts`.
+- **Justificativa (configs sem teste unitário próprio):** arquivos puramente declarativos; o comportamento do ESLint é coberto por `lint-pureza.test.ts`, e CI/tsconfig são exercitados por lint/typecheck/test.
+- **Nota:** `ci.yml` não pôde ser validado com `actionlint` (indisponível); revisão manual da sintaxe.
