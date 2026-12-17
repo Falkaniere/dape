@@ -43,7 +43,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T35 | obterMapa e GET /api/mapa | DONE |
 | T36 | Tela Mapa | DONE |
 | T37 | Consentimento e limite de IA | DONE |
-| T38 | Adaptador Anthropic | PENDING |
+| T38 | Adaptador Anthropic | DONE |
 | T39 | Tools | PENDING |
 | T40 | Verificador de números | PENDING |
 | T41 | Orquestrador e Conversa | PENDING |
@@ -278,3 +278,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `server/casos-de-uso/ia/{controle-de-uso,tratar-consentimento}.ts`, `server/portas/repositorio-uso-ia.ts`, `server/adaptadores/db/repositorio-uso-ia-sql.ts`, `app/api/ia/consentimento/route.ts`, `app/(app)/conversa/consentimento.tsx`, `conteudo/termo-ia-v1.md`, `server/conteudo/ler-conteudo.ts`; testes espelhados (`uso-ia.int.test.ts` na integração).
 - **Achado corrigido:** `postgres.js` re-serializa string como JSON em parâmetro `::jsonb`; o detalhe de uso agora vai com `::text::jsonb` (o teste de integração pegou: modelo gravado como "desconhecido").
 - **🔶 Pendência registrada no termo:** o prazo padrão de retenção da Anthropic precisa ser confirmado antes dos testers (T50, HUMANO); o termo está marcado "revisão humana pendente". Limite padrão: 2.000.000 micro-US$ (US$ 2) por mês (default da migration 0001).
+
+### T38 — DONE
+- **DoD:** unit verdes com o SDK real e `fetch` injetado (sem rede): `usage` {in 1000, out 400, cache_read 2000} no Haiku = **320 micro-US$** (e Sonnet com escrita de cache = 8.100); roteador: texto → `claude-haiku-5-5` (effort `low`, 30 s, sem fallback) e anexo → `claude-sonnet-5-5` (effort `medium`, 120 s, `fallbacks:"default"` + beta `server-side-fallback-2026-07-01` conferidos no corpo/cabeçalho enviados); `thinking:{type:'adaptive'}`; prefixo (tools + system) serializado com chaves e tools em ordem canônica, bytes idênticos para duas chamadas/usuários; `stop_reason:'refusal'` → `ErroIa('recusa')`; HTTP 500 → `indisponivel`, timeout → `tempo_esgotado`; a chave nunca aparece no log (logger espião, inclusive no erro; só `rota/status/duracao_ms/tokens`).
+- **Arquivos:** `server/portas/cliente-ia.ts`, `server/adaptadores/ia/{cliente-anthropic,roteador-modelo,precos,custo,prefixo}.ts`; testes em `test/server/cliente-ia.test.ts` e `test/server/adaptadores/ia/*.test.ts`. Dependência nova: `@anthropic-ai/sdk` (1.22) em `apps/web`.
+- **Decisões:** preços em milésimos de micro-US$ por token (inteiros; cache de escrita do Haiku 0,125 não cabe em centésimos), arredondamento half-up; `cache_control: ephemeral` no bloco `system` (o cache cobre tools + system, que vêm antes); sem `tool_choice` forçado (Sonnet/Haiku 5.5 devolvem 400), tools com `strict:true` ficam a cargo da T39; `precos.ts` com `verificadoEm: '2026-12-17'`. Tipos do domínio (`DefinicaoTool`, `RotaIa`, mensagens) ficam na porta, sem importar o SDK nas camadas internas.
