@@ -96,6 +96,12 @@ export function criarClienteAnthropic(opcoes: Opcoes): ClienteIa {
           parou: traduzirParada(mensagem.stop_reason),
           modelo: mensagem.model,
           tokens,
+          uso: {
+            entrada: uso.input_tokens,
+            saida: uso.output_tokens,
+            cacheEscrita: uso.cache_creation_input_tokens ?? 0,
+            cacheLeitura: uso.cache_read_input_tokens ?? 0,
+          },
           custoMicroUsd: calcularCustoMicroUsd(rota.modelo, uso),
         };
       } catch (erro) {

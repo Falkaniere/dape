@@ -51,6 +51,7 @@ describe('criarClienteAnthropic', () => {
     expect(r.parou).toBe('fim');
     expect(r.custoMicroUsd).toBe(320);
     expect(r.tokens).toBe(3400);
+    expect(r.uso).toEqual({ entrada: 1000, saida: 400, cacheEscrita: 0, cacheLeitura: 2000 });
     const corpo = capturas[0]!.corpo;
     expect(corpo['model']).toBe('claude-haiku-5-5');
     expect(corpo['thinking']).toEqual({ type: 'adaptive' });

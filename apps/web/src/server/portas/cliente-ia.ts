@@ -28,6 +28,7 @@ export type RespostaIa = {
   parou: 'fim' | 'tool_use' | 'limite';
   modelo: string;
   tokens: number;
+  uso: { entrada: number; saida: number; cacheEscrita: number; cacheLeitura: number };
   custoMicroUsd: number;
 };
 

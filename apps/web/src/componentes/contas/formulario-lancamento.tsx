@@ -14,6 +14,8 @@ interface Props {
   meios: OpcaoDeMeio[];
   aoMudar?: () => void;
   enviar?: typeof fetch;
+  /** Texto original da conversa, quando a IA falhou: preenche "O que foi". */
+  descricaoInicial?: string;
 }
 
 interface Criado {
@@ -26,7 +28,7 @@ interface Criado {
  * Formulário manual: mesma entrada da IA (`EntradaLancamento`), enviada para POST /api/lancamentos, que cria a proposta
  * e confirma em seguida. A `idempotency_key` fica estável por tentativa: clique duplo cria 1 lançamento só.
  */
-export function FormularioLancamento({ meios, aoMudar, enviar = (...a) => fetch(...a) }: Props) {
+export function FormularioLancamento({ meios, aoMudar, enviar = (...a) => fetch(...a), descricaoInicial = '' }: Props) {
   const chave = useRef(crypto.randomUUID());
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function FormularioLancamento({ meios, aoMudar, enviar = (...a) => fetch(
         <label htmlFor="valor">Valor</label>
         <input id="valor" name="valor" inputMode="decimal" placeholder="84,90" required />
         <label htmlFor="descricao">O que foi</label>
-        <input id="descricao" name="descricao" required />
+        <input id="descricao" name="descricao" defaultValue={descricaoInicial} required />
         <label htmlFor="meio">Conta ou cartão</label>
         <select id="meio" name="meio" defaultValue="">
           <option value="" disabled>Escolha…</option>
