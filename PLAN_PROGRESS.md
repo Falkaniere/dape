@@ -26,7 +26,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T18 | Goldens sintéticos | DONE |
 | T19 | [HUMANO] Goldens reais | PENDING (HUMANO) |
 | T20 | Postgres local, shim, pgTAP | DONE |
-| T21 | Migration 0001 | PENDING |
+| T21 | Migration 0001 | DONE |
 | T22 | Migration 0002 | PENDING |
 | T23 | Migration 0003 | PENDING |
 | T24 | pgTAP catálogo/A×B/imutabilidade | PENDING |
@@ -183,3 +183,11 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `supabase/tests/shim/auth-shim.sql`, `scripts/db-test.sh`, `supabase/tests/000-smoke.sql`, `.github/workflows/ci.yml` (job `db`).
 - **Desvio documentado:** no CI usa-se o Postgres do runner (apt, PG 16) em vez de service container, porque o pgTAP precisa estar instalado no servidor; versão real do Supabase fica 🔶 para a T28.
 - **Justificativa de testes:** `auth-shim.sql` e `db-test.sh` são infraestrutura exercitada por `000-smoke.sql` e por todos os pgTAP seguintes.
+
+### T21 — DONE
+- **DoD:** pgTAP `010-identidade-contas.sql` verde (usuário novo cria `usuarios`/`preferencias`; CHECK de `dia_fechamento`; `saldos_informados` conta+dívida falha; FK composta bloqueia B → conta de A; `travar_usuario` funciona).
+- **Arquivos:** `supabase/migrations/0001_identidade_contas.sql`, `supabase/tests/010-identidade-contas.sql` (migrations SQL cobertas por pgTAP, sem teste unitário TS).
+- **Decisões/premissas:**
+  - `limite_ia_mensal_microusd` **não** é editável pelo usuário (grant de update só em `estrategia_sobra`, `gasto_diario_centavos`, `data_alvo`): desvio do "preferencias(*)" do plano, para o usuário não poder subir o próprio limite de custo (risco 8).
+  - Funções `security definer` pertencem a `app_privilegiado` e escrevem por policies `to app_privilegiado` (o `postgres` do Supabase não é superusuário, não pode dar BYPASSRLS).
+  - `saldos_informados.valor_centavos` aceita negativo e zero (cheque especial); a FK de `divida_id` é criada na 0002.
