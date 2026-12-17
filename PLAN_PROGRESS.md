@@ -45,7 +45,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T37 | Consentimento e limite de IA | DONE |
 | T38 | Adaptador Anthropic | DONE |
 | T39 | Tools | DONE |
-| T40 | Verificador de números | PENDING |
+| T40 | Verificador de números | DONE |
 | T41 | Orquestrador e Conversa | PENDING |
 | T42 | Harness de avaliação | PENDING |
 | T43 | [HUMANO] Rodar avaliação de texto | PENDING (HUMANO) |
@@ -288,3 +288,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** unit verdes. Snapshot do JSON Schema das 4 tools (todas `strict:true`, `additionalProperties:false`, todos os campos em `required`, opcionais `T | null`); teste que falha se qualquer chave de qualquer schema contiver `user`; o varredor de arquitetura cobre `src/server/ia/tools` (sem `user_id`/`userId`); `simular_compra` roda com repositório espião e faz 0 escritas; `listar_contas` não devolve saldo/valor/caixa/posição; id inexistente e id de outro usuário dão a MESMA resposta (em `simular_compra` e `propor_lancamento`, por construção: o snapshot só traz dados do próprio usuário); erros voltam `{erro:true}` com instrução curta (entrada inválida, nome de tool desconhecido, data/mês faltando); campo extra (inclusive `user_id`) é recusado pelo Zod strict.
 - **Arquivos:** `server/ia/tools/{definicoes,propor-lancamento,consultar-mapa,simular-compra,listar-contas,despachar}.ts`; testes `test/server/ia/tools/{schemas.snapshot,propor-lancamento,consultar-mapa,simular-compra,listar-contas,despachar}.test.ts` + `apoio.ts` (fixtures dos goldens sintéticos).
 - **Decisões:** handlers chamam `criarProposta`, `obterMapa`, `simularCompra` do core e `LeitorDeSnapshot` (nunca o banco). `consultar_mapa` devolve frases do core (`resumoProjecao`, `formatarBR`, `mesPorExtenso`); a IA não recebe arrays brutos. Competência aceita `AAAA-MM`, `MM/AAAA` ou data entendida por `lerDataTexto`. 🔶 `maxLength`/`pattern` não foram usados nos schemas (a validação fina fica no Zod/core), então a dúvida do modo strict não se aplica; confirmar na avaliação (T42). `listar_contas` lê o snapshot (não há repositório de cadastros de leitura).
+
+### T40 — DONE
+- **DoD:** unit verdes: "ganho 4.500" + "salário de R$ 4.500,00" → ok; "ganho 4.500 e gasto uns 3.200" + "sobram R$ 1.300" → falha apontando 130.000 centavos; número do `tool_result` → ok; "Itaú 360" em nomes de contas → ok; data de hoje → ok; reporta o primeiro número sem fonte; nenhum template tem dígito e o da falha oferece o cálculo pelo app (Mapa).
+- **Arquivos:** `server/ia/{verificador-numeros,templates}.ts`; testes `test/server/ia/{verificador-numeros,templates}.test.ts`.
+- **Decisões:** versão tolerante compara valores canônicos (`numerosCanonicos`/`mesmoNumero` do core), não a grafia. Templates extras (`recusa`, `ia_indisponivel`, `limite_do_mes`, `sem_consentimento`, `tempo_esgotado`) já para a T41.
