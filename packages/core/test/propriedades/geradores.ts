@@ -57,6 +57,15 @@ const especificacao = fc.record({
     fc.record({ valor: fc.integer({ min: 100, max: 100_000 }), dias: fc.integer({ min: 1, max: 70 }) }),
     { maxLength: 3 },
   ),
+  dividas: fc.array(
+    fc.record({
+      saldo: fc.integer({ min: 10_000, max: 2_000_000 }),
+      taxa: fc.integer({ min: 10_000, max: 200_000 }),
+      planejado: fc.integer({ min: 0, max: 100_000 }),
+      prioridade: fc.integer({ min: 0, max: 3 }),
+    }),
+    { maxLength: 2 },
+  ),
   aReceber: fc.array(
     fc.record({ valor: fc.integer({ min: 100, max: 100_000 }), dias: fc.integer({ min: 1, max: 200 }) }),
     { maxLength: 2 },
@@ -103,6 +112,13 @@ export function construirSnapshot(e: Especificacao): Snapshot {
   e.despesasAvista.forEach((d, i) => {
     s.lancamentos.push({ ...lancBase(`avista${i}`), tipo: 'despesa', valor: centavos(d.valor), valorTotal: centavos(d.valor), data: deDiasEpoch(base + d.dias), contaId: 'cc' });
   });
+  e.dividas.forEach((x, i) => {
+    s.dividas.push({
+      id: `div${i}`, descricao: `Dívida ${i}`, taxa: ppm(x.taxa), pagamentoPlanejado: centavos(x.planejado),
+      diaVencimento: 15, prioridade: x.prioridade, quitadaEm: null,
+    });
+    s.saldosInformados.push({ contaId: null, dividaId: `div${i}`, data: ANCORA, valor: centavos(x.saldo) });
+  });
   e.aReceber.forEach((a, i) => {
     s.aReceber.push({ id: `ar${i}`, valor: centavos(a.valor), dataCombinada: deDiasEpoch(base + a.dias), quitadoEm: null });
   });
@@ -110,4 +126,5 @@ export function construirSnapshot(e: Especificacao): Snapshot {
 }
 
 export const arbitrarioDeSnapshot: fc.Arbitrary<Snapshot> = especificacao.map(construirSnapshot);
+export const arbitrarioSemDividas: fc.Arbitrary<Snapshot> = especificacao.map((e) => construirSnapshot({ ...e, dividas: [] }));
 export const arbitrarioDeEspecificacao: fc.Arbitrary<Especificacao> = especificacao;

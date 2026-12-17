@@ -30,8 +30,8 @@ describe('gerarParcelas', () => {
     expect(r.parcelas.map((p) => p.competencia)).toEqual(['2026-12', '2027-01', '2027-02']);
   });
 
-  it('propriedades: soma = valorTotal; com juros valorTotal >= total', () => {
-    fc.assert(
+  it('propriedades: soma = valorTotal; com juros valorTotal >= total', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 60 }),
         fc.integer({ min: 0, max: 10_000_000 }),

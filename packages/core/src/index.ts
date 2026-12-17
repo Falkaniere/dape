@@ -21,3 +21,4 @@ export * from './projecao/snapshot.js';
 export * from './projecao/efeitos.js';
 export * from './projecao/saldos.js';
 export * from './projecao/projetar.js';
+export * from './projecao/alocar-sobra.js';

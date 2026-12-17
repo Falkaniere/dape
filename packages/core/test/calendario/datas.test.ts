@@ -23,8 +23,8 @@ describe('epoch', () => {
   it('2026-12-17 = 20804', () => expect(paraDiasEpoch(d('2026-12-17'))).toBe(20804));
   it('2028-02-29 = 21243', () => expect(paraDiasEpoch(d('2028-02-29'))).toBe(21243));
   it('1970-01-01 = 0', () => expect(paraDiasEpoch(d('1970-01-01'))).toBe(0));
-  it('ida e volta (propriedade)', () => {
-    fc.assert(
+  it('ida e volta (propriedade)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -30000, max: 60000 }), (n) => paraDiasEpoch(deDiasEpoch(n)) === n),
       { numRuns: 1000 },
     );

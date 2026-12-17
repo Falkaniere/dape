@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { projetar } from '../../src/projecao/projetar.js';
 import type { Degrau, Projecao } from '../../src/projecao/projetar.js';
 import type { Snapshot } from '../../src/projecao/snapshot.js';
+import { ppm } from '../../src/tipos/marcas.js';
 import { c, contaCorrente, d, lanc, parcela, R, snapshotVazio } from './helpers.js';
 
 const params = (gastoDiario: number) => ({ gastoDiario: R(gastoDiario), estrategiaSobra: 'avalanche' as const });
@@ -103,5 +104,76 @@ describe('projetar: alertas e pendências', () => {
     expect(p.mesSaida).toBeNull();
     expect(p.motivoSemSaida).toBe('horizonte');
     expect(p.degraus).toHaveLength(12);
+  });
+});
+
+/** Golden sintético 02: cartão + IPVA + rotativo (valores calculados à mão, ver PLANO_PRINCIPAL T18). */
+export function golden02(): Snapshot {
+  const s = snapshotVazio();
+  s.contas.push(contaCorrente('cc'));
+  s.saldosInformados.push({ contaId: 'cc', dividaId: null, data: d('2027-02-28'), valor: R(20000) });
+  s.rendas.push({ id: 'salario', tipo: 'fixa', valor: R(300000), piso: null, dia: 5, competencia: null, inicio: d('2027-01-01'), fim: null });
+  s.cartoes.push({ id: 'cart', nome: 'Itaú', diaFechamento: 3, diaVencimento: 10, contaPagamentoId: 'cc' });
+  s.lancamentos.push(lanc('compra', { tipo: 'despesa', valor: R(40000), cartaoId: 'cart', data: d('2027-02-20') }));
+  s.compromissos.push({ id: 'ipva', descricao: 'IPVA', valor: R(60000), recorrencia: 'anual', diaVencimento: 20, mesVencimento: 3, inicio: d('2026-01-01'), fim: null });
+  s.dividas.push({ id: 'rotativo', descricao: 'Rotativo', taxa: ppm(145000), pagamentoPlanejado: R(30000), diaVencimento: 15, prioridade: 1, quitadaEm: null });
+  s.saldosInformados.push({ contaId: null, dividaId: 'rotativo', data: d('2027-02-28'), valor: R(300000) });
+  return s;
+}
+
+describe('projetar: golden sintético 02 (dívida com juros)', () => {
+  const p = projetar(golden02(), d('2027-03-01'), params(3000));
+  it.each([
+    ['2027-03', { jurosDivida: 43500, pagamentosDivida: 107000, sobra: 77000, caixaFimMes: 20000, posicaoFimMes: -216500 }],
+    ['2027-04', { jurosDivida: 34293, pagamentosDivida: 210000, sobra: 180000, caixaFimMes: 20000, posicaoFimMes: -40793 }],
+    ['2027-05', { jurosDivida: 8815, pagamentosDivida: 69608, sobra: 177000, caixaFimMes: 157392, posicaoFimMes: 157392 }],
+  ])('%s confere com a conta feita à mão', (comp, esperado) => {
+    expect(degrau(p, comp)).toMatchObject(esperado);
+  });
+  it('mês de saída em maio de 2027', () => expect(completa(p).mesSaida).toBe('2027-05'));
+});
+
+describe('projetar: dívidas', () => {
+  const rotativoCom = (planejado: number | null, taxa: number | null) => {
+    const s = golden02();
+    s.dividas = [{ id: 'rotativo', descricao: 'Rotativo', taxa: taxa === null ? null : ppm(taxa), pagamentoPlanejado: planejado === null ? null : R(planejado), diaVencimento: 15, prioridade: 1, quitadaEm: null }];
+    return s;
+  };
+  it('rotativo de 5.000 a 14,5% com renda baixa: dívida cresce, sem data de saída', () => {
+    const s = snapshotVazio();
+    s.contas.push(contaCorrente('cc'));
+    s.saldosInformados.push({ contaId: 'cc', dividaId: null, data: d('2027-02-28'), valor: R(0) });
+    s.saldosInformados.push({ contaId: null, dividaId: 'rot', data: d('2027-02-28'), valor: R(500000) });
+    s.rendas.push({ id: 'r', tipo: 'fixa', valor: R(60000), piso: null, dia: 5, competencia: null, inicio: d('2027-01-01'), fim: null });
+    s.dividas.push({ id: 'rot', descricao: 'Rotativo', taxa: ppm(145000), pagamentoPlanejado: R(0), diaVencimento: 15, prioridade: 1, quitadaEm: null });
+    const p = completa(projetar(s, d('2027-03-01'), { ...params(0), horizonteMeses: 24 }));
+    expect(p.mesSaida).toBeNull();
+    expect(p.motivoSemSaida).toBe('divida_cresce');
+    expect(p.degraus[0]?.alertas).toContain('divida_cresce');
+  });
+  it('dívida sem taxa, sem saldo ou sem pagamento planejado → incompleta', () => {
+    expect(projetar(rotativoCom(30000, null), d('2027-03-01'), params(3000))).toMatchObject({
+      tipo: 'incompleta', pendencias: [{ tipo: 'divida_sem_taxa', id: 'rotativo' }],
+    });
+    expect(projetar(rotativoCom(null, 145000), d('2027-03-01'), params(3000))).toMatchObject({
+      tipo: 'incompleta', pendencias: [{ tipo: 'divida_sem_pagamento', id: 'rotativo' }],
+    });
+    const semSaldo = rotativoCom(30000, 145000);
+    semSaldo.saldosInformados = semSaldo.saldosInformados.filter((a) => a.dividaId === null);
+    expect(projetar(semSaldo, d('2027-03-01'), params(3000))).toMatchObject({
+      tipo: 'incompleta', pendencias: [{ tipo: 'divida_sem_saldo', id: 'rotativo' }],
+    });
+  });
+  it('dívida quitada é ignorada', () => {
+    const s = rotativoCom(null, null);
+    s.dividas = s.dividas.map((x) => ({ ...x, quitadaEm: d('2027-02-01') }));
+    expect(projetar(s, d('2027-03-01'), params(3000)).tipo).toBe('completa');
+  });
+  it('pagamento real de dívida no mês substitui o planejado e reduz o saldo', () => {
+    const s = golden02();
+    s.lancamentos.push(lanc('pago', { tipo: 'pagamento_divida', valor: R(30000), contaId: 'cc', dividaId: 'rotativo', data: d('2027-03-01') }));
+    const p = completa(projetar(s, d('2027-03-01'), params(3000)));
+    // saldo no início = 300000 − 30000; juros = 270000 × 14,5% = 39150; planejado restante = 0; sobra inclui o pagamento real
+    expect(p.degraus[0]?.jurosDivida).toBe(39150);
   });
 });

@@ -19,7 +19,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T11 | Ocorrências | DONE |
 | T12 | Snapshot, efeitos, saldos | DONE |
 | T13 | projetar parte 1 | DONE |
-| T14 | projetar parte 2 | PENDING |
+| T14 | projetar parte 2 | DONE |
 | T15 | gastoDiarioParaData e simularCompra | PENDING |
 | T16 | detectarDuplicatas e conciliarFatura | PENDING |
 | T17 | resumoParaIA e numerosCanonicos | PENDING |
@@ -144,3 +144,13 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
   - `Degrau` ganhou o campo `outrasSaidas` (extensão) para a conservação P3; `jurosDivida` fica 0 até a T14.
   - Receitas ligadas a uma renda (`rendaId`+`competencia`) viram `recebida` e não são somadas de novo à projeção.
   - P5 é verificada como: parcelas órfãs de um lançamento ausente não influenciam o resultado.
+
+### T14 — DONE
+- **DoD:** golden 02 (março/abril/maio com juros 43500/34293/8815, pagamentos 107000/210000/69608, sobra 77000/180000/177000, caixa 20000/20000/157392, posição −216500/−40793/157392; `mesSaida` 2027-05); rotativo que cresce → `mesSaida null` + `divida_cresce`; `alocarSobra(100000,[A,B])` → 50000/50000; P1, P2, P7, P10 verdes (1000 execuções), P3/P4/P5/P6/P8/P9 agora também com dívidas no gerador.
+- **Arquivos:** `src/projecao/alocar-sobra.ts`, alteração em `src/projecao/projetar.ts`; testes `test/projecao/alocar-sobra.test.ts`, mais casos em `projetar.test.ts` e `projecao.prop.test.ts`.
+- **Achado importante:** `fc.assert` do fast-check 5 devolve Promise; sem `await`, falha vira "unhandled rejection" e o teste "passa". Todos os testes de propriedade passaram a usar `await fc.assert` em `it` assíncrono.
+- **Decisões/premissas:**
+  - Dívida: saldo inicial = âncora − pagamentos reais até hoje; juros do mês corrente sobre esse saldo (🔶 aproximação quando a âncora é do meio do mês); pagamento planejado restante = planejado − pagamentos reais do mês; pagamentos reais datados depois de hoje reduzem a dívida no mês em que caem (já estão nos saldos de caixa).
+  - Alocação = min(sobra, caixa antes da alocação, Σ saldos); a sobra reportada é a anterior à alocação (como no golden 02). Dívida acima de 10¹⁵ centavos para de render juros (guarda contra estouro).
+  - P4 vale sem dívidas (com dívidas, antecipar o pagamento muda o caixa e, portanto, a alocação e os juros).
+  - `divida_cresce` (alerta) = qualquer dívida terminou o mês maior do que começou; motivo `divida_cresce` = alguma dívida termina o horizonte maior do que o saldo inicial.

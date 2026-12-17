@@ -21,11 +21,11 @@ describe('ajustarParaDiaUtil', () => {
     expect(ajustarParaDiaUtil(d('2027-02-08'), feriadosBancariosNacionais(2027))).toBe('2027-02-10');
   });
 
-  it('propriedade: >= entrada, útil, a no máximo 5 dias', () => {
+  it('propriedade: >= entrada, útil, a no máximo 5 dias', async () => {
     const inicio = paraDiasEpoch(d('2027-01-01'));
     const fim = paraDiasEpoch(d('2027-12-20'));
     const f = feriadosBancariosNacionais(2027);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: inicio, max: fim }), (n) => {
         const entrada = deDiasEpoch(n);
         const saida = ajustarParaDiaUtil(entrada, f);

@@ -52,8 +52,8 @@ describe('evolucaoDivida', () => {
     expect(evolucao(0, 145000, 1000)).toEqual({ meses: [], quitaNoMes: 0 });
   });
 
-  it('propriedade: pagamento <= juros do 1º mês nunca dá data de quitação', () => {
-    fc.assert(
+  it('propriedade: pagamento <= juros do 1º mês nunca dá data de quitação', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 100_000_000 }),
         fc.integer({ min: 1, max: 500_000 }),

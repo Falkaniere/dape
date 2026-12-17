@@ -21,8 +21,8 @@ describe('aplicarJurosMes', () => {
     expect(aplicarJurosMes(centavos(9_000_000_000_000), ppm(145000)).juros).toBe(1_305_000_000_000);
   });
 
-  it('propriedade: monotônica no saldo e na taxa', () => {
-    fc.assert(
+  it('propriedade: monotônica no saldo e na taxa', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 1_000_000_000 }),
         fc.integer({ min: 0, max: 1_000_000_000 }),

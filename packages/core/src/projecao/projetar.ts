@@ -5,11 +5,13 @@ import { ocorrenciaCompromisso } from '../ocorrencias/compromissos.js';
 import type { PagamentoCompromisso } from '../ocorrencias/compromissos.js';
 import { rendaDoMes } from '../ocorrencias/rendas.js';
 import type { Recebimento } from '../ocorrencias/rendas.js';
+import { aplicarJurosMes } from '../juros/aplicar-juros-mes.js';
 import { centavos, dataCivil } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
+import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas.js';
+import { alocarSobra } from './alocar-sobra.js';
 import { movimentosDeCaixa } from './efeitos.js';
 import type { Movimento } from './efeitos.js';
-import { saldoDaConta } from './saldos.js';
+import { saldoDaConta, saldoDaDivida } from './saldos.js';
 import type { FeriadosPorAno, Snapshot } from './snapshot.js';
 
 /**
@@ -85,12 +87,27 @@ function ancoraMaisRecenteAte(s: Snapshot, contaId: string, ate: DataCivil): Dat
   return melhor;
 }
 
+function dividaAtiva(d: Snapshot['dividas'][number], hoje: DataCivil): boolean {
+  return d.quitadaEm === null || d.quitadaEm > hoje;
+}
+
 function levantarPendencias(s: Snapshot, hoje: DataCivil): Pendencia[] {
   const pendencias: Pendencia[] = [];
   for (const conta of s.contas) {
     if (!conta.entraNoCaixa && !conta.entraNaPosicao) continue;
     if (ancoraMaisRecenteAte(s, conta.id, hoje) === null) {
       pendencias.push({ tipo: 'conta_sem_saldo', id: conta.id, descricao: `Qual é o saldo de ${conta.nome}?` });
+    }
+  }
+  for (const d of s.dividas.filter((x) => dividaAtiva(x, hoje))) {
+    if (!saldoDaDivida(s, d.id, hoje).ok) {
+      pendencias.push({ tipo: 'divida_sem_saldo', id: d.id, descricao: `Qual é o saldo de ${d.descricao}?` });
+    }
+    if (d.taxa === null) {
+      pendencias.push({ tipo: 'divida_sem_taxa', id: d.id, descricao: `Qual é a taxa de juros de ${d.descricao}?` });
+    }
+    if (d.pagamentoPlanejado === null) {
+      pendencias.push({ tipo: 'divida_sem_pagamento', id: d.id, descricao: `Quanto você planeja pagar por mês em ${d.descricao}?` });
     }
   }
   return pendencias.sort((a, b) => (a.tipo + a.id < b.tipo + b.id ? -1 : 1));
@@ -108,6 +125,44 @@ function recebimentosDeRendas(s: Snapshot): Recebimento[] {
       ? [{ rendaId: l.rendaId, competencia: l.competencia, valor: l.valorTotal, data: l.data }]
       : [],
   );
+}
+
+/** Saldo máximo que o core aceita simular: acima disso a dívida é absurda e para de render juros. */
+const SALDO_MAXIMO_SIMULADO = 1_000_000_000_000_000;
+
+interface EstadoDivida {
+  id: string;
+  taxa: Ppm;
+  planejado: number;
+  prioridade: number;
+  saldoInicial: number;
+  saldo: number;
+}
+
+function estadosDeDividas(s: Snapshot, hoje: DataCivil): EstadoDivida[] {
+  return s.dividas
+    .filter((d) => dividaAtiva(d, hoje))
+    .flatMap((d) => {
+      const saldo = saldoDaDivida(s, d.id, hoje);
+      if (!saldo.ok || d.taxa === null || d.pagamentoPlanejado === null) return [];
+      const inicial = Math.max(0, saldo.valor);
+      return [{ id: d.id, taxa: d.taxa, planejado: d.pagamentoPlanejado, prioridade: d.prioridade, saldoInicial: inicial, saldo: inicial }];
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** Pagamentos reais de dívida por (dívida, mês): total do mês e parte datada depois de hoje. */
+function pagamentosReaisDeDividas(s: Snapshot, hoje: DataCivil): Map<string, { mes: number; futuro: number }> {
+  const mapa = new Map<string, { mes: number; futuro: number }>();
+  for (const l of s.lancamentos) {
+    if (l.tipo !== 'pagamento_divida' || l.dividaId === null) continue;
+    const chave = `${l.dividaId}|${competenciaDe(l.data)}`;
+    const atual = mapa.get(chave) ?? { mes: 0, futuro: 0 };
+    atual.mes += l.valorTotal;
+    if (l.data > hoje) atual.futuro += l.valorTotal;
+    mapa.set(chave, atual);
+  }
+  return mapa;
 }
 
 interface FluxoDoMes {
@@ -197,6 +252,28 @@ export function projetar(
     return { rendasProjetadas, rendaDivergente, aReceber, compromissos, gasto: p.gastoDiario * dias };
   };
 
+  const dividas = estadosDeDividas(s, hoje);
+  const pagamentosReais = pagamentosReaisDeDividas(s, hoje);
+  const saldoInicialDasDividas = dividas.reduce((t, d) => t + d.saldoInicial, 0);
+
+  /** Juros → pagamento real futuro → pagamento planejado restante, por dívida. A alocação da sobra vem depois. */
+  const avancarDividasAteOPlanejado = (comp: Competencia): { juros: number; planejado: number; inicio: number[] } => {
+    let juros = 0;
+    let planejado = 0;
+    const inicio: number[] = [];
+    for (const d of dividas) {
+      inicio.push(d.saldo);
+      const rende = d.saldo > SALDO_MAXIMO_SIMULADO ? { saldo: d.saldo, juros: 0 } : aplicarJurosMes(centavos(d.saldo), d.taxa);
+      const real = pagamentosReais.get(`${d.id}|${comp}`) ?? { mes: 0, futuro: 0 };
+      const aposReal = rende.saldo - Math.min(real.futuro, rende.saldo);
+      const devidoPlanejado = Math.min(Math.max(0, d.planejado - real.mes), aposReal);
+      d.saldo = aposReal - devidoPlanejado;
+      juros += rende.juros;
+      planejado += devidoPlanejado;
+    }
+    return { juros, planejado, inicio };
+  };
+
   const degraus: Degrau[] = [];
   let fluxoAcumulado = 0;
   let mesSaida: Competencia | null = null;
@@ -204,18 +281,37 @@ export function projetar(
     const comp = competencias[k] as Competencia;
     const f = fluxoDoMes(k);
     const mes = porMes[k] as (typeof porMes)[number];
+    const d = avancarDividasAteOPlanejado(comp);
+
     const entradas = mes.entradas + f.rendasProjetadas + f.aReceber;
-    const saidas = f.compromissos + mes.faturas + mes.dividas + mes.outras + f.gasto;
+    const saidas = f.compromissos + mes.faturas + mes.dividas + d.planejado + mes.outras + f.gasto;
     const sobra = entradas - saidas;
     // Só o fluxo projetado entra no acumulado: os movimentos já estão nos saldos (âncora + lançamentos).
-    fluxoAcumulado += f.rendasProjetadas + f.aReceber - f.compromissos - f.gasto;
+    fluxoAcumulado += f.rendasProjetadas + f.aReceber - f.compromissos - f.gasto - d.planejado;
 
-    const caixa = contasDoCaixa.reduce((t, c) => t + saldoNoFim(c.id, k), 0) + fluxoAcumulado;
+    const saldosDasContasDoCaixa = contasDoCaixa.reduce((t, c) => t + saldoNoFim(c.id, k), 0);
+    const caixaAntesDaAlocacao = saldosDasContasDoCaixa + fluxoAcumulado;
+    const totalDasDividas = dividas.reduce((t, x) => t + x.saldo, 0);
+    const disponivel = Math.min(sobra, caixaAntesDaAlocacao, totalDasDividas);
+    const alocacoes = disponivel > 0
+      ? alocarSobra(centavos(disponivel), dividas.map((x) => ({ id: x.id, saldo: centavos(x.saldo), taxa: x.taxa, prioridade: x.prioridade })), p.estrategiaSobra)
+      : [];
+    let alocado = 0;
+    for (const a of alocacoes) {
+      const alvo = dividas.find((x) => x.id === a.id);
+      if (alvo) alvo.saldo -= a.valor;
+      alocado += a.valor;
+    }
+    fluxoAcumulado -= alocado;
+
+    const saldoDasDividas = dividas.reduce((t, x) => t + x.saldo, 0);
+    const caixa = saldosDasContasDoCaixa + fluxoAcumulado;
     const posicao =
-      contasDaPosicao.reduce((t, c) => t + saldoNoFim(c.id, k), 0) + fluxoAcumulado + (obrigacoesDepois[k] as number);
+      contasDaPosicao.reduce((t, c) => t + saldoNoFim(c.id, k), 0) + fluxoAcumulado + (obrigacoesDepois[k] as number) - saldoDasDividas;
 
     const alertas: Alerta[] = [];
     if (caixa < 0) alertas.push('caixa_negativo');
+    if (dividas.some((x, i) => x.saldo > (d.inicio[i] as number))) alertas.push('divida_cresce');
     if (f.rendaDivergente) alertas.push('renda_divergente');
     if (mesSaida === null && posicao >= 0) mesSaida = comp;
 
@@ -226,8 +322,8 @@ export function projetar(
       entradas: centavos(entradas),
       compromissos: centavos(f.compromissos),
       faturasPagas: centavos(mes.faturas),
-      pagamentosDivida: centavos(mes.dividas),
-      jurosDivida: centavos(0),
+      pagamentosDivida: centavos(mes.dividas + d.planejado + alocado),
+      jurosDivida: centavos(d.juros),
       gastoDiarioTotal: centavos(f.gasto),
       outrasSaidas: centavos(mes.outras),
       sobra: centavos(sobra),
@@ -235,9 +331,10 @@ export function projetar(
     });
   }
 
-  return mesSaida === null
-    ? { tipo: 'completa', degraus, mesSaida, motivoSemSaida: 'horizonte' }
-    : { tipo: 'completa', degraus, mesSaida };
+  if (mesSaida !== null) return { tipo: 'completa', degraus, mesSaida };
+  const saldoFinalDasDividas = dividas.reduce((t, x) => t + x.saldo, 0);
+  const motivoSemSaida = saldoFinalDasDividas > saldoInicialDasDividas ? 'divida_cresce' : 'horizonte';
+  return { tipo: 'completa', degraus, mesSaida, motivoSemSaida };
 }
 
 function classificar(m: Movimento, mes: { entradas: number; faturas: number; dividas: number; outras: number }): void {

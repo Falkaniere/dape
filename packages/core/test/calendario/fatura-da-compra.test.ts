@@ -50,10 +50,10 @@ describe('faturaDaCompra (fecha dia 3, vence dia 10)', () => {
     const r = faturaDaCompra(d('2027-03-04'), cartao, [conhecida], feriados);
     expect(r).toEqual({ competencia: '2027-03', fechaEm: '2027-03-05', venceEm: '2027-03-12', faturaId: 'f-mar' });
   });
-  it('propriedade: fechaEm(anterior) <= compra < fechaEm(escolhida)', () => {
+  it('propriedade: fechaEm(anterior) <= compra < fechaEm(escolhida)', async () => {
     const inicio = paraDiasEpoch(d('2026-01-01'));
     const fim = paraDiasEpoch(d('2029-12-31'));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: inicio, max: fim }),
         fc.integer({ min: 1, max: 31 }),

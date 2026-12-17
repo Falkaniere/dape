@@ -16,8 +16,8 @@ describe('dividirEmParcelas', () => {
   });
   it('total menor que n lança', () => expect(() => dividirEmParcelas(centavos(2), 3)).toThrow());
 
-  it('propriedade: soma exata, tamanho n, todas > 0, 2..n iguais', () => {
-    fc.assert(
+  it('propriedade: soma exata, tamanho n, todas > 0, 2..n iguais', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 120 }), fc.integer({ min: 0, max: 10_000_000 }), (n, extra) => {
         const total = centavos(n + extra);
         const p = dividirEmParcelas(total, n);
