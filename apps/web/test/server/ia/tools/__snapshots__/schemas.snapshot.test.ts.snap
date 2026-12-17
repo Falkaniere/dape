@@ -1,0 +1,224 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`JSON Schema das tools > snapshot do JSON Schema gerado 1`] = `
+[
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "categoria": {
+          "anyOf": [
+            {
+              "enum": [
+                "mercado",
+                "restaurantes",
+                "transporte",
+                "moradia",
+                "contas",
+                "saude",
+                "educacao",
+                "lazer",
+                "compras",
+                "dividas",
+                "outros",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "data_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "descricao": {
+          "type": "string",
+        },
+        "destino_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "estorna_lancamento_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "juros_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "meio_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "parcelas_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "terceiro_apelido": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "tipo": {
+          "enum": [
+            "despesa",
+            "receita",
+            "transferencia",
+            "pagamento_fatura",
+            "pagamento_divida",
+            "estorno",
+          ],
+          "type": "string",
+        },
+        "valor_texto": {
+          "type": "string",
+        },
+        "vinculo_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+      },
+      "required": [
+        "tipo",
+        "valor_texto",
+        "descricao",
+        "data_texto",
+        "meio_id",
+        "destino_id",
+        "parcelas_texto",
+        "juros_texto",
+        "categoria",
+        "estorna_lancamento_id",
+        "vinculo_id",
+        "terceiro_apelido",
+      ],
+      "type": "object",
+    },
+    "name": "propor_lancamento",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "competencia_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "data_alvo_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "pergunta": {
+          "enum": [
+            "resumo",
+            "mes_saida",
+            "gasto_diario",
+            "caixa_do_mes",
+            "dividas",
+            "gasto_para_data",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "pergunta",
+        "competencia_texto",
+        "data_alvo_texto",
+      ],
+      "type": "object",
+    },
+    "name": "consultar_mapa",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "data_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "juros_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "meio_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "parcelas_texto": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "valor_texto": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "valor_texto",
+        "parcelas_texto",
+        "juros_texto",
+        "meio_id",
+        "data_texto",
+      ],
+      "type": "object",
+    },
+    "name": "simular_compra",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "todas",
+            "contas",
+            "cartoes",
+            "compromissos",
+            "dividas",
+            "rendas",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "tipo",
+      ],
+      "type": "object",
+    },
+    "name": "listar_contas",
+    "strict": true,
+  },
+]
+`;
