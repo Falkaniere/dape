@@ -30,7 +30,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T22 | Migration 0002 | DONE |
 | T23 | Migration 0003 | DONE |
 | T24 | pgTAP catálogo/A×B/imutabilidade | DONE |
-| T25 | Infra do servidor | PENDING |
+| T25 | Infra do servidor | DONE |
 | T26 | Drizzle e repositório de snapshot | PENDING |
 | T27 | Sessão JWT e login OTP | PENDING |
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
@@ -207,3 +207,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Verificação de sensibilidade (feita uma vez e revertida):** com uma migration temporária criando `app.tmp_sem_rls` sem RLS, o catálogo falhou (`toda tabela de app tem RLS habilitada E forçada` e `... policy de select`). Arquivo removido.
 - **Achado real corrigido:** o catálogo pegou que as funções de trigger (`criar_usuario`, `incrementar_versao_dados`, `checar_soma_parcelas`) estavam executáveis por `anon` via `PUBLIC`; as migrations 0001/0002 agora fazem `revoke all ... from public` explícito (o `alter default privileges ... in schema` não remove o EXECUTE padrão do PUBLIC).
 - **Garantia contra esquecimento:** o teste 091 exige uma entrada em `teste.inserts` para cada tabela nova de `app`.
+
+### T25 — DONE
+- **DoD:** unit (relógio, logger, ids, claims, regra `no-console`) e integração (RLS na transação, serialização por usuário, usuários diferentes não se bloqueiam, `reservar_custo_ia` concorrente com 1 vencedor, claims inválidas) verdes; lint garante que não há `console.*` em `apps/web/src/server`.
+- **Arquivos:** `apps/web/{package.json,tsconfig.json,vitest.config.ts,vitest.integracao.config.ts}`, `src/server/portas/{relogio,executor-transacional,logger}.ts`, `src/server/infra/{relogio-sao-paulo,logger-allowlist,ids}.ts`, `src/server/adaptadores/db/{conexao,com-transacao-do-usuario}.ts`; testes `test/server/**` e `test/integracao/com-transacao-do-usuario.int.test.ts` (+ `pg-global-setup.ts`); `scripts/pg-temp.sh` (Postgres descartável, usado por `db-test.sh` e pela integração); job `integracao` no CI; script `pnpm test:int`.
+- **Desvios documentados:** (1) Vitest 5 não lê `vitest.workspace.ts`: foi substituído por `vitest.config.ts` na raiz com `test.projects`; (2) `pnpm test` roda só as unidades; a integração é `pnpm test:int` (precisa de Postgres local, job próprio no CI); (3) `comTransacaoDoUsuario` ganhou o 3º parâmetro `{ escrita }` para decidir quando travar o usuário; (4) `Tx` é opaca na porta e `sqlDe(tx)` (só no adaptador) enxerga o cliente.
+- **Justificativa de testes:** `portas/*.ts` são só interfaces/tipos (sem lógica); `conexao.ts` é uma fábrica de uma linha exercitada pela integração.

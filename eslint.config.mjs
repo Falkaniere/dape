@@ -39,4 +39,6 @@ export default tseslint.config(
     rules: { '@typescript-eslint/consistent-type-imports': 'error' },
   },
   { files: ['packages/core/src/**/*.ts'], rules: restritosNoCore },
+  // Servidor: nada de console.log (dado financeiro vazaria). Só o logger com allowlist.
+  { files: ['apps/web/src/server/**/*.ts'], rules: { 'no-console': 'error' } },
 );

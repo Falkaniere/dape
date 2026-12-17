@@ -9,8 +9,10 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "vitest run",
-    "test:prop": "vitest run --project @dape/core test/propriedades"
+    "test": "vitest run --project @dape/core --project @dape/web",
+    "test:prop": "vitest run --project @dape/core propriedades",
+    "test:int": "vitest run --project @dape/web-integracao",
+    "test:db": "scripts/db-test.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
