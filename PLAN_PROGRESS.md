@@ -35,7 +35,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T27 | Sessão JWT e login OTP | DONE |
 | T28 | [HUMANO] Projeto Supabase real | PENDING (HUMANO) |
 | T29 | App Next, visual, PWA | DONE |
-| T30 | Cadastros | PENDING |
+| T30 | Cadastros | DONE |
 | T31 | criarProposta | PENDING |
 | T32 | confirmarProposta e desfazer | PENDING |
 | T33 | Tela Contas e formulário manual | PENDING |
@@ -236,3 +236,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `src/app/{layout.tsx,globals.css,manifest.ts,sw.ts,comeco/page.tsx,(app)/layout.tsx,(app)/{mapa,conversa,contas,reserva}/page.tsx}`, `src/componentes/{navegacao-inferior,botao,cartao-valor,registrar-service-worker}.tsx`, `src/sw/regras-de-cache.ts`, `scripts-sw.mjs`, `next.config.ts`, `postcss.config.mjs`, `playwright.config.ts`, `e2e/navegacao.spec.ts`, ícones PNG.
 - **Desvios/decisões:** Serwist é usado como biblioteca (`serwist` + esbuild gera `public/sw.js`, ignorado pelo git/ESLint) em vez do plugin `@serwist/next`, para não depender de webpack no Next 16; páginas `(app)/*` são placeholders até T33/T34/T36/T41; ícones gerados por script (provisórios).
 - **Justificativa:** `layout.tsx`, `globals.css`, `next.config.ts` e `postcss.config.mjs` são declarativos (cobertos pelo build e pelo e2e).
+
+### T30 — DONE
+- **DoD:** unit (validação Zod strict + leitura pelo core; 7 casos de uso com repositório falso; portão `tratarCadastro`) e integração (cadastros reais com RLS, idempotência, FK composta, arquivar por outro usuário → 404) verdes: cartão com `dia_fechamento` 32 → 422 amigável; renda variável sem piso → 422 "Qual o mínimo que você costuma receber?"; mesma `idempotency_key` → mesmo id e 1 linha; corpo com `user_id` rejeitado; `pnpm build` passa.
+- **Arquivos:** `server/validacao/cadastros.ts`, `server/portas/{repositorio-cadastros,repositorio-operacao}.ts`, `server/adaptadores/db/{repositorio-cadastros-drizzle,repositorio-operacao-sql}.ts`, `server/casos-de-uso/cadastros/{criar-conta,criar-cartao,criar-compromisso,criar-divida,criar-renda,informar-saldo,arquivar,dependencias,tratar-cadastro}.ts`, `server/composicao.ts`, `app/api/cadastros/[tipo]/route.ts`; testes em `test/server/...`, `test/integracao/cadastros.int.test.ts`.
+- **Decisões:** corpo em snake_case (como as tools da spec); `idempotency_key` no corpo ou no cabeçalho `Idempotency-Key`; saldo informado aceita zero e negativo (`negativo: true`); `criarDivida` com saldo cria também a âncora; cada escrita registra evento e idempotência por funções `security definer`; sem delete (arquivar). `route.ts` e `composicao.ts` são fiação fina (cobertas pela integração/build).
