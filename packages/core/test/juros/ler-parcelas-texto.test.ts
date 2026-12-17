@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerParcelasTexto } from '../../src/juros/ler-parcelas-texto.js';
+import { lerParcelasTexto } from '../../src/juros/ler-parcelas-texto';
 
 describe('lerParcelasTexto', () => {
   it.each([

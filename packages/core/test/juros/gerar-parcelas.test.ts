@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos, competencia, ppm } from '../../src/tipos/marcas.js';
-import { gerarParcelas } from '../../src/juros/gerar-parcelas.js';
+import { centavos, competencia, ppm } from '../../src/tipos/marcas';
+import { gerarParcelas } from '../../src/juros/gerar-parcelas';
 
 const c = competencia;
 

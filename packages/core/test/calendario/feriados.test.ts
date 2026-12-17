@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dataCivil } from '../../src/tipos/marcas.js';
-import { feriadosBancariosNacionais, pascoa } from '../../src/calendario/feriados.js';
+import { dataCivil } from '../../src/tipos/marcas';
+import { feriadosBancariosNacionais, pascoa } from '../../src/calendario/feriados';
 
 describe('pascoa', () => {
   it('2026', () => expect(pascoa(2026)).toBe('2026-04-05'));

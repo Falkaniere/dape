@@ -1,6 +1,6 @@
-import { ppm } from '../../src/tipos/marcas.js';
-import type { Snapshot } from '../../src/projecao/snapshot.js';
-import { c, contaCorrente, d, lanc, parcela, R, snapshotVazio } from './helpers.js';
+import { ppm } from '../../src/tipos/marcas';
+import type { Snapshot } from '../../src/projecao/snapshot';
+import { c, contaCorrente, d, lanc, parcela, R, snapshotVazio } from './helpers';
 
 /** Golden sintético 01: empréstimo no boleto (valores esperados calculados à mão, ver PLANO_PRINCIPAL T18). */
 export function golden01(): Snapshot {

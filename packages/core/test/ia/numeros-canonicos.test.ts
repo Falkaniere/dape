@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas.js';
-import { mesmoNumero, numerosCanonicos } from '../../src/ia/numeros-canonicos.js';
-import type { NumeroCanonico } from '../../src/ia/numeros-canonicos.js';
+import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas';
+import { mesmoNumero, numerosCanonicos } from '../../src/ia/numeros-canonicos';
+import type { NumeroCanonico } from '../../src/ia/numeros-canonicos';
 
 const hoje = dataCivil('2027-01-05');
 const valor = (n: number): NumeroCanonico => ({ tipo: 'valor', centavos: centavos(n) });

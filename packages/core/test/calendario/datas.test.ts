@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { competencia, dataCivil } from '../../src/tipos/marcas.js';
+import { competencia, dataCivil } from '../../src/tipos/marcas';
 import {
   compararDatas,
   competenciaDe,
@@ -14,7 +14,7 @@ import {
   somarMeses,
   ultimoDia,
   ultimoDiaValido,
-} from '../../src/calendario/datas.js';
+} from '../../src/calendario/datas';
 
 const d = dataCivil;
 const c = competencia;

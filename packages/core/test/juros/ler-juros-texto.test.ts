@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerJurosTexto } from '../../src/juros/ler-juros-texto.js';
+import { lerJurosTexto } from '../../src/juros/ler-juros-texto';
 
 describe('lerJurosTexto', () => {
   it('sem juros', () => expect(lerJurosTexto('sem juros')).toEqual({ ok: true, valor: null }));

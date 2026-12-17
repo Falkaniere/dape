@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos } from '../../src/tipos/marcas.js';
-import { mesmoNumero, numerosCanonicos } from '../../src/ia/numeros-canonicos.js';
-import { mesPorExtenso, resumoProjecao, resumoSimulacao } from '../../src/ia/resumo-para-ia.js';
-import { projetar } from '../../src/projecao/projetar.js';
-import { simularCompra } from '../../src/projecao/simular-compra.js';
-import { arbitrarioDeSnapshot, HOJE } from '../propriedades/geradores.js';
-import { d, snapshotVazio, contaCorrente } from '../projecao/helpers.js';
-import { golden01, golden02 } from '../projecao/goldens.js';
+import { centavos } from '../../src/tipos/marcas';
+import { mesmoNumero, numerosCanonicos } from '../../src/ia/numeros-canonicos';
+import { mesPorExtenso, resumoProjecao, resumoSimulacao } from '../../src/ia/resumo-para-ia';
+import { projetar } from '../../src/projecao/projetar';
+import { simularCompra } from '../../src/projecao/simular-compra';
+import { arbitrarioDeSnapshot, HOJE } from '../propriedades/geradores';
+import { d, snapshotVazio, contaCorrente } from '../projecao/helpers';
+import { golden01, golden02 } from '../projecao/goldens';
 
 const params = (g: number) => ({ gastoDiario: centavos(g), estrategiaSobra: 'avalanche' as const });
 

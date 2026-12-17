@@ -8,7 +8,7 @@ import {
   ppm,
   somar,
   subtrair,
-} from '../../src/tipos/marcas.js';
+} from '../../src/tipos/marcas';
 
 describe('centavos', () => {
   it('aceita inteiro seguro', () => expect(centavos(8490)).toBe(8490));

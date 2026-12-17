@@ -1,6 +1,6 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Ppm } from '../tipos/marcas.js';
-import { aplicarJurosMes } from './aplicar-juros-mes.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Ppm } from '../tipos/marcas';
+import { aplicarJurosMes } from './aplicar-juros-mes';
 
 /** Acima disso a dívida já é absurda e o próximo mês poderia sair do intervalo seguro. */
 const LIMITE_SEGURO = 1_000_000_000_000_000;

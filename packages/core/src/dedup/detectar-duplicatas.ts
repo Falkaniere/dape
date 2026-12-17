@@ -1,6 +1,6 @@
-import { paraDiasEpoch } from '../calendario/datas.js';
-import type { Centavos, DataCivil } from '../tipos/marcas.js';
-import type { LancamentoSnapshot, ParcelaSnapshot } from '../projecao/snapshot.js';
+import { paraDiasEpoch } from '../calendario/datas';
+import type { Centavos, DataCivil } from '../tipos/marcas';
+import type { LancamentoSnapshot, ParcelaSnapshot } from '../projecao/snapshot';
 
 export interface Candidato {
   valor: Centavos;

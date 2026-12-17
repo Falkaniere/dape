@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerValorBR } from '../../src/dinheiro/ler-valor-br.js';
+import { lerValorBR } from '../../src/dinheiro/ler-valor-br';
 
 const okCom = (n: number) => ({ ok: true, valor: n });
 const erroCom = (e: string) => ({ ok: false, erro: e });

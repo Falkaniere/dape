@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dataCivil } from '../../src/tipos/marcas.js';
-import { lerDataTexto } from '../../src/calendario/ler-data-texto.js';
+import { dataCivil } from '../../src/tipos/marcas';
+import { lerDataTexto } from '../../src/calendario/ler-data-texto';
 
 const hoje = dataCivil('2027-01-05');
 const ler = (t: string, p: 'passado' | 'futuro' = 'passado', h = hoje) => lerDataTexto(t, h, p);

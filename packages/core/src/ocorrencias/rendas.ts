@@ -1,6 +1,6 @@
-import { competenciaDe, ultimoDia, ultimoDiaValido } from '../calendario/datas.js';
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
+import { competenciaDe, ultimoDia, ultimoDiaValido } from '../calendario/datas';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Competencia, DataCivil } from '../tipos/marcas';
 
 export interface Renda {
   id: string;

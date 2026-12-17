@@ -1,5 +1,5 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos } from '../tipos/marcas.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos } from '../tipos/marcas';
 
 /**
  * Divide `total` em `n` parcelas inteiras. O resto inteiro vai na 1ª parcela

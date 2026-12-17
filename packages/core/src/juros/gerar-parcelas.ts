@@ -1,8 +1,8 @@
-import { dividirEmParcelas } from '../dinheiro/dividir-em-parcelas.js';
-import { somarMeses } from '../calendario/datas.js';
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Competencia, Ppm } from '../tipos/marcas.js';
-import { parcelaPrice } from './parcela-price.js';
+import { dividirEmParcelas } from '../dinheiro/dividir-em-parcelas';
+import { somarMeses } from '../calendario/datas';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Competencia, Ppm } from '../tipos/marcas';
+import { parcelaPrice } from './parcela-price';
 
 export interface ParcelaGerada {
   numero: number;

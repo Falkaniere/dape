@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, competencia, dataCivil } from '../../src/tipos/marcas.js';
-import { aReceberDoMes } from '../../src/ocorrencias/a-receber.js';
+import { centavos, competencia, dataCivil } from '../../src/tipos/marcas';
+import { aReceberDoMes } from '../../src/ocorrencias/a-receber';
 
 const c = competencia;
 

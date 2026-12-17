@@ -1,7 +1,7 @@
-import { ppm } from '../tipos/marcas.js';
-import type { Ppm } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
+import { ppm } from '../tipos/marcas';
+import type { Ppm } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
 
 type ErroJuros = 'periodo_nao_suportado' | 'invalido';
 

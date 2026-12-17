@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { centavos } from '../../src/tipos/marcas.js';
-import { formatarBR } from '../../src/dinheiro/formatar-br.js';
+import { centavos } from '../../src/tipos/marcas';
+import { formatarBR } from '../../src/dinheiro/formatar-br';
 
 describe('formatarBR', () => {
   it('milhar e centavos', () => expect(formatarBR(centavos(123456))).toBe('R$ 1.234,56'));

@@ -1,5 +1,5 @@
-import { competencia, dataCivil } from '../tipos/marcas.js';
-import type { Competencia, DataCivil } from '../tipos/marcas.js';
+import { competencia, dataCivil } from '../tipos/marcas';
+import type { Competencia, DataCivil } from '../tipos/marcas';
 
 /** Aritmética de calendário civil, sem `Date` (algoritmos days_from_civil / civil_from_days de H. Hinnant). */
 

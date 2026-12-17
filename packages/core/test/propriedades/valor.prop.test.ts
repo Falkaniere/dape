@@ -1,8 +1,8 @@
 import { describe, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos } from '../../src/tipos/marcas.js';
-import { formatarBR } from '../../src/dinheiro/formatar-br.js';
-import { lerValorBR } from '../../src/dinheiro/ler-valor-br.js';
+import { centavos } from '../../src/tipos/marcas';
+import { formatarBR } from '../../src/dinheiro/formatar-br';
+import { lerValorBR } from '../../src/dinheiro/ler-valor-br';
 
 describe('valor (propriedades)', () => {
   it('lerValorBR(formatarBR(c)) devolve c para c em [1, 10^12]', async () => {

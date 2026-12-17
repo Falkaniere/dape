@@ -1,15 +1,15 @@
-import { faturaDaCompra } from '../calendario/fatura-da-compra.js';
-import { competenciaDe, somarMeses, ultimoDiaValido } from '../calendario/datas.js';
-import { feriadosBancariosNacionais } from '../calendario/feriados.js';
-import { gerarParcelas } from '../juros/gerar-parcelas.js';
+import { faturaDaCompra } from '../calendario/fatura-da-compra';
+import { competenciaDe, somarMeses, ultimoDiaValido } from '../calendario/datas';
+import { feriadosBancariosNacionais } from '../calendario/feriados';
+import { gerarParcelas } from '../juros/gerar-parcelas';
 
-import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
-import { gastoDiarioParaData } from './gasto-diario-para-data.js';
-import { projetar } from './projetar.js';
-import type { ParametrosProjecao, Projecao } from './projetar.js';
-import type { LancamentoSnapshot, ParcelaSnapshot, Snapshot } from './snapshot.js';
+import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
+import { gastoDiarioParaData } from './gasto-diario-para-data';
+import { projetar } from './projetar';
+import type { ParametrosProjecao, Projecao } from './projetar';
+import type { LancamentoSnapshot, ParcelaSnapshot, Snapshot } from './snapshot';
 
 export interface CompraSimulada {
   valor: Centavos;

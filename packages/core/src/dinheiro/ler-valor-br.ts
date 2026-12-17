@@ -1,7 +1,7 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
 
 export type ErroLeituraValor = 'impreciso' | 'ambiguo' | 'invalido';
 

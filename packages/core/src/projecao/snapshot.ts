@@ -1,8 +1,8 @@
-import type { FaturaConhecida } from '../calendario/fatura-da-compra.js';
-import type { AReceber } from '../ocorrencias/a-receber.js';
-import type { Compromisso } from '../ocorrencias/compromissos.js';
-import type { Renda } from '../ocorrencias/rendas.js';
-import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas.js';
+import type { FaturaConhecida } from '../calendario/fatura-da-compra';
+import type { AReceber } from '../ocorrencias/a-receber';
+import type { Compromisso } from '../ocorrencias/compromissos';
+import type { Renda } from '../ocorrencias/rendas';
+import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas';
 
 /** Só tipos: o retrato dos dados do usuário que o core recebe (lançamentos apenas vigentes). */
 

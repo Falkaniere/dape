@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projetar } from '../../src/projecao/projetar.js';
-import type { Degrau } from '../../src/projecao/projetar.js';
-import { esquemaGolden } from './formato.js';
-import type { Golden } from './formato.js';
+import { projetar } from '../../src/projecao/projetar';
+import type { Degrau } from '../../src/projecao/projetar';
+import { esquemaGolden } from './formato';
+import type { Golden } from './formato';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const pastas = [join(aqui, 'sinteticos'), resolve(aqui, '../../../../golden-reais')];

@@ -1,9 +1,9 @@
-import { ajustarParaDiaUtil } from '../calendario/dia-util.js';
-import { datasPadraoDaFatura, faturaDaCompra } from '../calendario/fatura-da-compra.js';
-import type { FaturaConhecida } from '../calendario/fatura-da-compra.js';
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
-import type { FeriadosPorAno, LancamentoSnapshot, Snapshot } from './snapshot.js';
+import { ajustarParaDiaUtil } from '../calendario/dia-util';
+import { datasPadraoDaFatura, faturaDaCompra } from '../calendario/fatura-da-compra';
+import type { FaturaConhecida } from '../calendario/fatura-da-compra';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Competencia, DataCivil } from '../tipos/marcas';
+import type { FeriadosPorAno, LancamentoSnapshot, Snapshot } from './snapshot';
 
 /**
  * EFEITOS DOS LANÇAMENTOS NO CAIXA (regras; só lançamentos vigentes chegam aqui)

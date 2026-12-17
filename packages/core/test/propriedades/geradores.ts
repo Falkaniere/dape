@@ -1,11 +1,11 @@
 import * as fc from 'fast-check';
-import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas.js';
-import type { Competencia, DataCivil } from '../../src/tipos/marcas.js';
-import { gerarParcelas } from '../../src/juros/gerar-parcelas.js';
-import { faturaDaCompra } from '../../src/calendario/fatura-da-compra.js';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { deDiasEpoch, paraDiasEpoch, somarMeses } from '../../src/calendario/datas.js';
-import type { LancamentoSnapshot, ParcelaSnapshot, Snapshot } from '../../src/projecao/snapshot.js';
+import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas';
+import type { Competencia, DataCivil } from '../../src/tipos/marcas';
+import { gerarParcelas } from '../../src/juros/gerar-parcelas';
+import { faturaDaCompra } from '../../src/calendario/fatura-da-compra';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { deDiasEpoch, paraDiasEpoch, somarMeses } from '../../src/calendario/datas';
+import type { LancamentoSnapshot, ParcelaSnapshot, Snapshot } from '../../src/projecao/snapshot';
 
 /** Geradores de Snapshot válidos para as propriedades da projeção. */
 

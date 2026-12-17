@@ -1,8 +1,8 @@
-import { feriadosBancariosNacionais } from '../calendario/feriados.js';
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos } from '../tipos/marcas.js';
-import { faturasCalculadas } from '../projecao/efeitos.js';
-import type { Snapshot } from '../projecao/snapshot.js';
+import { feriadosBancariosNacionais } from '../calendario/feriados';
+import { centavos } from '../tipos/marcas';
+import type { Centavos } from '../tipos/marcas';
+import { faturasCalculadas } from '../projecao/efeitos';
+import type { Snapshot } from '../projecao/snapshot';
 
 /**
  * Compara o total calculado (soma das parcelas da fatura, menos estornos) com o total informado pelo banco.

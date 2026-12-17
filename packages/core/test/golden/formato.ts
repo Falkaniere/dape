@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas.js';
-import type { Snapshot } from '../../src/projecao/snapshot.js';
+import { centavos, competencia, dataCivil, ppm } from '../../src/tipos/marcas';
+import type { Snapshot } from '../../src/projecao/snapshot';
 
 /** Formato dos arquivos golden (sintéticos em `sinteticos/`, reais em `golden-reais/`, fora do git). */
 

@@ -1,7 +1,7 @@
-import { lerDataTexto } from '../calendario/ler-data-texto.js';
-import { lerValorBR } from '../dinheiro/ler-valor-br.js';
-import { centavos, competencia, ppm } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas.js';
+import { lerDataTexto } from '../calendario/ler-data-texto';
+import { lerValorBR } from '../dinheiro/ler-valor-br';
+import { centavos, competencia, ppm } from '../tipos/marcas';
+import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas';
 
 export type NumeroCanonico =
   | { tipo: 'valor'; centavos: Centavos }

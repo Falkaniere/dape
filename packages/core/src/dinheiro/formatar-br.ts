@@ -1,4 +1,4 @@
-import type { Centavos } from '../tipos/marcas.js';
+import type { Centavos } from '../tipos/marcas';
 
 /** 'R$ 1.234,56'; negativo: '−R$ 1.234,56' (sinal U+2212). */
 export function formatarBR(c: Centavos): string {

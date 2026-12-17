@@ -1,9 +1,9 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, DataCivil } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
-import type { Movimento } from './efeitos.js';
-import type { SaldoInformado, Snapshot } from './snapshot.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, DataCivil } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
+import type { Movimento } from './efeitos';
+import type { SaldoInformado, Snapshot } from './snapshot';
 
 /** Última âncora com data ≤ `ate`; desempate determinístico pelo maior valor. */
 function ultimaAncora(ancoras: readonly SaldoInformado[], ate: DataCivil): SaldoInformado | null {

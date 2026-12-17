@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos, ppm } from '../../src/tipos/marcas.js';
-import { aplicarJurosMes } from '../../src/juros/aplicar-juros-mes.js';
+import { centavos, ppm } from '../../src/tipos/marcas';
+import { aplicarJurosMes } from '../../src/juros/aplicar-juros-mes';
 
 describe('aplicarJurosMes', () => {
   it('R$ 1.000 a 14,5%', () => {

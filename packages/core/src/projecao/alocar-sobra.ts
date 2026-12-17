@@ -1,5 +1,5 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Ppm } from '../tipos/marcas.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Ppm } from '../tipos/marcas';
 
 export interface DividaParaSobra {
   id: string;

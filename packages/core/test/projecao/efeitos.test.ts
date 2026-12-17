@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { movimentosDeCaixa } from '../../src/projecao/efeitos.js';
-import { c, contaCorrente, d, lanc, parcela, R, snapshotVazio } from './helpers.js';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { movimentosDeCaixa } from '../../src/projecao/efeitos';
+import { c, contaCorrente, d, lanc, parcela, R, snapshotVazio } from './helpers';
 
 const feriados = (ano: number) => feriadosBancariosNacionais(ano);
 const periodo = [d('2026-01-01'), d('2030-12-31')] as const;

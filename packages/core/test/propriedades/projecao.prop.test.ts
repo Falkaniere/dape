@@ -1,15 +1,15 @@
 import { describe, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos, dataCivil, ppm } from '../../src/tipos/marcas.js';
-import { faturasCalculadas } from '../../src/projecao/efeitos.js';
-import { projetar } from '../../src/projecao/projetar.js';
-import type { Projecao } from '../../src/projecao/projetar.js';
-import type { Snapshot } from '../../src/projecao/snapshot.js';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { somarDias } from '../../src/calendario/datas.js';
-import type { LancamentoSnapshot } from '../../src/projecao/snapshot.js';
-import { arbitrarioDeSnapshot, arbitrarioSemDividas, HOJE, lancamentoBase } from './geradores.js';
-import type { Competencia } from '../../src/tipos/marcas.js';
+import { centavos, dataCivil, ppm } from '../../src/tipos/marcas';
+import { faturasCalculadas } from '../../src/projecao/efeitos';
+import { projetar } from '../../src/projecao/projetar';
+import type { Projecao } from '../../src/projecao/projetar';
+import type { Snapshot } from '../../src/projecao/snapshot';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { somarDias } from '../../src/calendario/datas';
+import type { LancamentoSnapshot } from '../../src/projecao/snapshot';
+import { arbitrarioDeSnapshot, arbitrarioSemDividas, HOJE, lancamentoBase } from './geradores';
+import type { Competencia } from '../../src/tipos/marcas';
 
 const RUNS = 1000;
 const param = (g: number) => ({ gastoDiario: centavos(g), estrategiaSobra: 'avalanche' as const, horizonteMeses: 24 });

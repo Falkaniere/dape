@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, ppm } from '../../src/tipos/marcas.js';
-import { parcelaPrice } from '../../src/juros/parcela-price.js';
+import { centavos, ppm } from '../../src/tipos/marcas';
+import { parcelaPrice } from '../../src/juros/parcela-price';
 
 describe('parcelaPrice', () => {
   it('R$ 1.000 a 2% em 12x = R$ 94,56', () => expect(parcelaPrice(centavos(100000), ppm(20000), 12)).toBe(9456));

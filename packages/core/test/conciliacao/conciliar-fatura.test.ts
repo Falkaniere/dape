@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { conciliarFatura } from '../../src/conciliacao/conciliar-fatura.js';
-import { c, contaCorrente, d, lanc, R, snapshotVazio } from '../projecao/helpers.js';
+import { conciliarFatura } from '../../src/conciliacao/conciliar-fatura';
+import { c, contaCorrente, d, lanc, R, snapshotVazio } from '../projecao/helpers';
 
 function comFatura(totalInformado: number | null) {
   const s = snapshotVazio();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, competencia, dataCivil } from '../../src/tipos/marcas.js';
-import { rendaDoMes } from '../../src/ocorrencias/rendas.js';
-import type { Renda } from '../../src/ocorrencias/rendas.js';
+import { centavos, competencia, dataCivil } from '../../src/tipos/marcas';
+import { rendaDoMes } from '../../src/ocorrencias/rendas';
+import type { Renda } from '../../src/ocorrencias/rendas';
 
 const c = competencia;
 const base = { id: 'r', valor: null, piso: null, dia: null, competencia: null, inicio: dataCivil('2027-01-01'), fim: null } as const;

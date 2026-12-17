@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { movimentosDeCaixa } from '../../src/projecao/efeitos.js';
-import { saldoDaConta, saldoDaDivida } from '../../src/projecao/saldos.js';
-import { contaCorrente, d, lanc, R, snapshotVazio } from './helpers.js';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { movimentosDeCaixa } from '../../src/projecao/efeitos';
+import { saldoDaConta, saldoDaDivida } from '../../src/projecao/saldos';
+import { contaCorrente, d, lanc, R, snapshotVazio } from './helpers';
 
 const feriados = (ano: number) => feriadosBancariosNacionais(ano);
 

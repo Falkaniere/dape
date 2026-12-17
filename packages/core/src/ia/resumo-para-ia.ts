@@ -1,10 +1,10 @@
-import { formatarBR } from '../dinheiro/formatar-br.js';
-import { centavos } from '../tipos/marcas.js';
-import type { Competencia, DataCivil } from '../tipos/marcas.js';
-import type { Projecao } from '../projecao/projetar.js';
-import type { simularCompra } from '../projecao/simular-compra.js';
-import { NOMES_DOS_MESES, numerosCanonicos } from './numeros-canonicos.js';
-import type { NumeroCanonico } from './numeros-canonicos.js';
+import { formatarBR } from '../dinheiro/formatar-br';
+import { centavos } from '../tipos/marcas';
+import type { Competencia, DataCivil } from '../tipos/marcas';
+import type { Projecao } from '../projecao/projetar';
+import type { simularCompra } from '../projecao/simular-compra';
+import { NOMES_DOS_MESES, numerosCanonicos } from './numeros-canonicos';
+import type { NumeroCanonico } from './numeros-canonicos';
 
 /** 'maio de 2027'. */
 export function mesPorExtenso(c: Competencia): string {

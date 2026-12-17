@@ -1,6 +1,6 @@
-import { ajustarParaDiaUtil } from '../calendario/dia-util.js';
-import { competenciaDe, ultimoDiaValido } from '../calendario/datas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
+import { ajustarParaDiaUtil } from '../calendario/dia-util';
+import { competenciaDe, ultimoDiaValido } from '../calendario/datas';
+import type { Centavos, Competencia, DataCivil } from '../tipos/marcas';
 
 export interface Compromisso {
   id: string;

@@ -1,6 +1,6 @@
-import { somarDias } from './datas.js';
-import { dataCivil } from '../tipos/marcas.js';
-import type { DataCivil } from '../tipos/marcas.js';
+import { somarDias } from './datas';
+import { dataCivil } from '../tipos/marcas';
+import type { DataCivil } from '../tipos/marcas';
 
 /**
  * Feriados do calendário bancário nacional (calculados). Feriados estaduais e municipais ficam de fora.

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos } from '../../src/tipos/marcas.js';
-import { gastoDiarioParaData } from '../../src/projecao/gasto-diario-para-data.js';
-import { projetar } from '../../src/projecao/projetar.js';
-import { c, contaCorrente, d, R, snapshotVazio } from './helpers.js';
-import { golden01 } from './goldens.js';
+import { centavos } from '../../src/tipos/marcas';
+import { gastoDiarioParaData } from '../../src/projecao/gasto-diario-para-data';
+import { projetar } from '../../src/projecao/projetar';
+import { c, contaCorrente, d, R, snapshotVazio } from './helpers';
+import { golden01 } from './goldens';
 
 const params = { estrategiaSobra: 'avalanche' as const };
 const mesSaida = (g: number, s = golden01()) => {

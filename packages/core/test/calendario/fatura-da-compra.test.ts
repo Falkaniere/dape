@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { competencia, dataCivil } from '../../src/tipos/marcas.js';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { deDiasEpoch, paraDiasEpoch, somarMeses } from '../../src/calendario/datas.js';
-import { datasPadraoDaFatura, faturaDaCompra } from '../../src/calendario/fatura-da-compra.js';
+import { competencia, dataCivil } from '../../src/tipos/marcas';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { deDiasEpoch, paraDiasEpoch, somarMeses } from '../../src/calendario/datas';
+import { datasPadraoDaFatura, faturaDaCompra } from '../../src/calendario/fatura-da-compra';
 
 const d = dataCivil;
 const c = competencia;

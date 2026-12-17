@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, ppm } from '../../src/tipos/marcas.js';
-import { aplicarCompraSimulada, simularCompra } from '../../src/projecao/simular-compra.js';
-import { projetar } from '../../src/projecao/projetar.js';
-import type { Snapshot } from '../../src/projecao/snapshot.js';
-import { d, R } from './helpers.js';
-import { golden01 } from './goldens.js';
+import { centavos, ppm } from '../../src/tipos/marcas';
+import { aplicarCompraSimulada, simularCompra } from '../../src/projecao/simular-compra';
+import { projetar } from '../../src/projecao/projetar';
+import type { Snapshot } from '../../src/projecao/snapshot';
+import { d, R } from './helpers';
+import { golden01 } from './goldens';
 
 const params = { gastoDiario: centavos(5000), estrategiaSobra: 'avalanche' as const };
 const hoje = d('2027-01-01');

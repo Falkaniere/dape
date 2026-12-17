@@ -1,5 +1,5 @@
-import { competenciaDe } from '../calendario/datas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
+import { competenciaDe } from '../calendario/datas';
+import type { Centavos, Competencia, DataCivil } from '../tipos/marcas';
 
 export interface AReceber {
   id: string;

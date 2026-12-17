@@ -1,5 +1,5 @@
-import { diaDaSemana, somarDias } from './datas.js';
-import type { DataCivil } from '../tipos/marcas.js';
+import { diaDaSemana, somarDias } from './datas';
+import type { DataCivil } from '../tipos/marcas';
 
 /** Sábado, domingo e feriados avançam para o próximo dia útil (nunca recuam). */
 export function ajustarParaDiaUtil(d: DataCivil, feriados: ReadonlySet<DataCivil>): DataCivil {

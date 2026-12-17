@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { projetar } from '../../src/projecao/projetar.js';
-import type { Degrau, Projecao } from '../../src/projecao/projetar.js';
-import { ppm } from '../../src/tipos/marcas.js';
-import { c, contaCorrente, d, lanc, R, snapshotVazio } from './helpers.js';
-import { golden01, golden02 } from './goldens.js';
+import { projetar } from '../../src/projecao/projetar';
+import type { Degrau, Projecao } from '../../src/projecao/projetar';
+import { ppm } from '../../src/tipos/marcas';
+import { c, contaCorrente, d, lanc, R, snapshotVazio } from './helpers';
+import { golden01, golden02 } from './goldens';
 
 const params = (gastoDiario: number) => ({ gastoDiario: R(gastoDiario), estrategiaSobra: 'avalanche' as const });
 

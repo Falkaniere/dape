@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, competencia, dataCivil } from '../../src/tipos/marcas.js';
-import { feriadosBancariosNacionais } from '../../src/calendario/feriados.js';
-import { ocorrenciaCompromisso } from '../../src/ocorrencias/compromissos.js';
-import type { Compromisso } from '../../src/ocorrencias/compromissos.js';
+import { centavos, competencia, dataCivil } from '../../src/tipos/marcas';
+import { feriadosBancariosNacionais } from '../../src/calendario/feriados';
+import { ocorrenciaCompromisso } from '../../src/ocorrencias/compromissos';
+import type { Compromisso } from '../../src/ocorrencias/compromissos';
 
 const c = competencia;
 const feriados = feriadosBancariosNacionais(2027);

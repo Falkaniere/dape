@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos, ppm } from '../../src/tipos/marcas.js';
-import { evolucaoDivida } from '../../src/juros/evolucao-divida.js';
+import { centavos, ppm } from '../../src/tipos/marcas';
+import { evolucaoDivida } from '../../src/juros/evolucao-divida';
 
 const evolucao = (saldo: number, taxa: number, pagamento: number, meses = 120) =>
   evolucaoDivida({ saldo: centavos(saldo), taxa: ppm(taxa), pagamento: centavos(pagamento), meses });

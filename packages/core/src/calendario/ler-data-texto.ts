@@ -1,8 +1,8 @@
-import { competencia, dataCivil } from '../tipos/marcas.js';
-import type { Competencia, DataCivil } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
-import { competenciaDe, compararDatas, diasNoMes, somarDias, somarMeses } from './datas.js';
+import { competencia, dataCivil } from '../tipos/marcas';
+import type { Competencia, DataCivil } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
+import { competenciaDe, compararDatas, diasNoMes, somarDias, somarMeses } from './datas';
 
 type Preferencia = 'passado' | 'futuro';
 type ErroData = 'invalido' | 'ambiguo';

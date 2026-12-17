@@ -75,7 +75,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 ### T02 — DONE
 - **DoD:** testes verdes (`marcas.test.ts`, `resultado.test.ts`); grep confirma nenhum `as Centavos/Ppm/DataCivil/Competencia` fora de `marcas.ts`.
 - **Arquivos:** `src/tipos/{marcas,resultado}.ts`, `src/index.ts`; testes em `test/tipos/`.
-- **Notas:** imports internos usam extensão `.js` (NodeNext). Validação de calendário em `marcas.ts` é local (sem `Date`).
+- **Notas:** imports internos sem extensão (ver correção na T30). Validação de calendário em `marcas.ts` é local (sem `Date`).
 
 ### T03 — DONE
 - **DoD:** testes de `datas.test.ts` + propriedade ida-e-volta (1000 execuções) verdes; lint garante ausência de `Date`.
@@ -240,4 +240,5 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 ### T30 — DONE
 - **DoD:** unit (validação Zod strict + leitura pelo core; 7 casos de uso com repositório falso; portão `tratarCadastro`) e integração (cadastros reais com RLS, idempotência, FK composta, arquivar por outro usuário → 404) verdes: cartão com `dia_fechamento` 32 → 422 amigável; renda variável sem piso → 422 "Qual o mínimo que você costuma receber?"; mesma `idempotency_key` → mesmo id e 1 linha; corpo com `user_id` rejeitado; `pnpm build` passa.
 - **Arquivos:** `server/validacao/cadastros.ts`, `server/portas/{repositorio-cadastros,repositorio-operacao}.ts`, `server/adaptadores/db/{repositorio-cadastros-drizzle,repositorio-operacao-sql}.ts`, `server/casos-de-uso/cadastros/{criar-conta,criar-cartao,criar-compromisso,criar-divida,criar-renda,informar-saldo,arquivar,dependencias,tratar-cadastro}.ts`, `server/composicao.ts`, `app/api/cadastros/[tipo]/route.ts`; testes em `test/server/...`, `test/integracao/cadastros.int.test.ts`.
+- **Correção no build:** o Turbopack não resolve `./x.js` → `x.ts` do core; os imports relativos do core agora são sem extensão e o `tsconfig.base.json` usa `module ESNext` + `moduleResolution Bundler` (o core só é consumido por bundlers e Vitest).
 - **Decisões:** corpo em snake_case (como as tools da spec); `idempotency_key` no corpo ou no cabeçalho `Idempotency-Key`; saldo informado aceita zero e negativo (`negativo: true`); `criarDivida` com saldo cria também a âncora; cada escrita registra evento e idempotência por funções `security definer`; sem delete (arquivar). `route.ts` e `composicao.ts` são fiação fina (cobertas pela integração/build).

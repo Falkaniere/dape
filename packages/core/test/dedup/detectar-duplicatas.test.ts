@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos } from '../../src/tipos/marcas.js';
-import { detectarDuplicatas } from '../../src/dedup/detectar-duplicatas.js';
-import type { Candidato } from '../../src/dedup/detectar-duplicatas.js';
-import { c, d, lanc, parcela, R } from '../projecao/helpers.js';
+import { centavos } from '../../src/tipos/marcas';
+import { detectarDuplicatas } from '../../src/dedup/detectar-duplicatas';
+import type { Candidato } from '../../src/dedup/detectar-duplicatas';
+import { c, d, lanc, parcela, R } from '../projecao/helpers';
 
 const candidato = (sobre: Partial<Candidato> = {}): Candidato => ({
   valor: R(8490), data: d('2027-03-13'), contaId: null, cartaoId: 'cart', origem: 'pdf', idExterno: null, parcela: null, ...sobre,

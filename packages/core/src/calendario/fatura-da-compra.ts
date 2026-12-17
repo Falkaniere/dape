@@ -1,6 +1,6 @@
-import type { Competencia, DataCivil } from '../tipos/marcas.js';
-import { ajustarParaDiaUtil } from './dia-util.js';
-import { competenciaDe, somarMeses, ultimoDiaValido } from './datas.js';
+import type { Competencia, DataCivil } from '../tipos/marcas';
+import { ajustarParaDiaUtil } from './dia-util';
+import { competenciaDe, somarMeses, ultimoDiaValido } from './datas';
 
 export interface FaturaConhecida {
   id: string;

@@ -1,18 +1,18 @@
-import { ultimoDia, competenciaDe, diasNoMes, diasRestantesNoMes, somarMeses } from '../calendario/datas.js';
-import { feriadosBancariosNacionais } from '../calendario/feriados.js';
-import { aReceberDoMes } from '../ocorrencias/a-receber.js';
-import { ocorrenciaCompromisso } from '../ocorrencias/compromissos.js';
-import type { PagamentoCompromisso } from '../ocorrencias/compromissos.js';
-import { rendaDoMes } from '../ocorrencias/rendas.js';
-import type { Recebimento } from '../ocorrencias/rendas.js';
-import { aplicarJurosMes } from '../juros/aplicar-juros-mes.js';
-import { centavos, dataCivil } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas.js';
-import { alocarSobra } from './alocar-sobra.js';
-import { movimentosDeCaixa } from './efeitos.js';
-import type { Movimento } from './efeitos.js';
-import { saldoDaConta, saldoDaDivida } from './saldos.js';
-import type { FeriadosPorAno, Snapshot } from './snapshot.js';
+import { ultimoDia, competenciaDe, diasNoMes, diasRestantesNoMes, somarMeses } from '../calendario/datas';
+import { feriadosBancariosNacionais } from '../calendario/feriados';
+import { aReceberDoMes } from '../ocorrencias/a-receber';
+import { ocorrenciaCompromisso } from '../ocorrencias/compromissos';
+import type { PagamentoCompromisso } from '../ocorrencias/compromissos';
+import { rendaDoMes } from '../ocorrencias/rendas';
+import type { Recebimento } from '../ocorrencias/rendas';
+import { aplicarJurosMes } from '../juros/aplicar-juros-mes';
+import { centavos, dataCivil } from '../tipos/marcas';
+import type { Centavos, Competencia, DataCivil, Ppm } from '../tipos/marcas';
+import { alocarSobra } from './alocar-sobra';
+import { movimentosDeCaixa } from './efeitos';
+import type { Movimento } from './efeitos';
+import { saldoDaConta, saldoDaDivida } from './saldos';
+import type { FeriadosPorAno, Snapshot } from './snapshot';
 
 /**
  * PROJEÇÃO MÊS A MÊS. Convenções (resumo; detalhes em docs/plano.md §4):

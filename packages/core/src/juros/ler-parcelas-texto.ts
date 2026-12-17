@@ -1,5 +1,5 @@
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
 
 const A_VISTA = /^(?:[àa] vista)$/;
 const QUANTIDADE = /^(?:em\s+)?(\d+)\s*(?:x|vezes|parcelas?)?$/;

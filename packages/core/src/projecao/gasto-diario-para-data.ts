@@ -1,10 +1,10 @@
-import { centavos } from '../tipos/marcas.js';
-import type { Centavos, Competencia, DataCivil } from '../tipos/marcas.js';
-import { falha, ok } from '../tipos/resultado.js';
-import type { Resultado } from '../tipos/resultado.js';
-import { projetar } from './projetar.js';
-import type { ParametrosProjecao } from './projetar.js';
-import type { Snapshot } from './snapshot.js';
+import { centavos } from '../tipos/marcas';
+import type { Centavos, Competencia, DataCivil } from '../tipos/marcas';
+import { falha, ok } from '../tipos/resultado';
+import type { Resultado } from '../tipos/resultado';
+import { projetar } from './projetar';
+import type { ParametrosProjecao } from './projetar';
+import type { Snapshot } from './snapshot';
 
 const TETO_PADRAO = 100_000; // R$ 1.000 por dia
 

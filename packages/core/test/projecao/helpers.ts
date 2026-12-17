@@ -1,6 +1,6 @@
-import { centavos, competencia, dataCivil } from '../../src/tipos/marcas.js';
-import type { Competencia } from '../../src/tipos/marcas.js';
-import type { ContaSnapshot, LancamentoSnapshot, Snapshot } from '../../src/projecao/snapshot.js';
+import { centavos, competencia, dataCivil } from '../../src/tipos/marcas';
+import type { Competencia } from '../../src/tipos/marcas';
+import type { ContaSnapshot, LancamentoSnapshot, Snapshot } from '../../src/projecao/snapshot';
 
 export const d = dataCivil;
 export const c = competencia;

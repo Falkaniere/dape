@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos, ppm } from '../../src/tipos/marcas.js';
-import { alocarSobra } from '../../src/projecao/alocar-sobra.js';
+import { centavos, ppm } from '../../src/tipos/marcas';
+import { alocarSobra } from '../../src/projecao/alocar-sobra';
 
 const div = (id: string, saldo: number, taxa: number, prioridade = 0) => ({ id, saldo: centavos(saldo), taxa: ppm(taxa), prioridade });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { centavos } from '../../src/tipos/marcas.js';
-import { dividirEmParcelas } from '../../src/dinheiro/dividir-em-parcelas.js';
+import { centavos } from '../../src/tipos/marcas';
+import { dividirEmParcelas } from '../../src/dinheiro/dividir-em-parcelas';
 
 describe('dividirEmParcelas', () => {
   it('10000 / 3', () => expect(dividirEmParcelas(centavos(10000), 3)).toEqual([3334, 3333, 3333]));
