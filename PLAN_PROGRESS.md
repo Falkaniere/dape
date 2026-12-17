@@ -6,8 +6,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 | Task | Descrição | Status |
 |---|---|---|
-| T01 | Monorepo, TS estrito, lint de pureza, Vitest, CI | PENDING |
-| T02 | Tipos com marca e Resultado | PENDING |
+| T01 | Monorepo, TS estrito, lint de pureza, Vitest, CI | DONE |
+| T02 | Tipos com marca e Resultado | DONE |
 | T03 | Calendário civil puro | PENDING |
 | T04 | Feriados e dia útil | PENDING |
 | T05 | lerValorBR e formatarBR | PENDING |
@@ -71,3 +71,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Teste:** `packages/core/test/lint-pureza.test.ts`.
 - **Justificativa (configs sem teste unitário próprio):** arquivos puramente declarativos; o comportamento do ESLint é coberto por `lint-pureza.test.ts`, e CI/tsconfig são exercitados por lint/typecheck/test.
 - **Nota:** `ci.yml` não pôde ser validado com `actionlint` (indisponível); revisão manual da sintaxe.
+
+### T02 — DONE
+- **DoD:** testes verdes (`marcas.test.ts`, `resultado.test.ts`); grep confirma nenhum `as Centavos/Ppm/DataCivil/Competencia` fora de `marcas.ts`.
+- **Arquivos:** `src/tipos/{marcas,resultado}.ts`, `src/index.ts`; testes em `test/tipos/`.
+- **Notas:** imports internos usam extensão `.js` (NodeNext). Validação de calendário em `marcas.ts` é local (sem `Date`).
