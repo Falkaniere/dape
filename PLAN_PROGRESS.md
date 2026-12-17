@@ -12,7 +12,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T04 | Feriados e dia útil | DONE |
 | T05 | lerValorBR e formatarBR | DONE |
 | T06 | dividirEmParcelas | DONE |
-| T07 | Juros, Price, gerarParcelas, leitores | PENDING |
+| T07 | Juros, Price, gerarParcelas, leitores | DONE |
 | T08 | evolucaoDivida | PENDING |
 | T09 | lerDataTexto | PENDING |
 | T10 | faturaDaCompra | PENDING |
@@ -96,3 +96,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** casos 10000/3, 10000/7, 180000/10 e propriedade (1000 execuções) verdes.
 - **Arquivos:** `src/dinheiro/dividir-em-parcelas.ts`; teste `test/dinheiro/dividir-em-parcelas.test.ts`.
 - 🔶 Resto na 1ª parcela, a confirmar no golden real (T19, HUMANO).
+
+### T07 — DONE
+- **DoD:** valores do plano conferem (9456 / 20028 / 31136; juros 14500; 572500; valorTotal 200280); propriedades (1000 execuções): Σ parcelas = valorTotal, valorTotal ≥ total com juros, `aplicarJurosMes` monotônica.
+- **Arquivos:** `src/juros/{aplicar-juros-mes,parcela-price,gerar-parcelas,ler-juros-texto,ler-parcelas-texto}.ts`; um teste espelhado em `test/juros/` para cada.
+- **Premissas registradas:** (1) `parcelaPrice` nunca devolve menos que ⌈P/n⌉, evitando total < principal em casos de juros desprezíveis (ex.: R$ 1,00 em 3x a 0,1% a.m.); (2) `"2%"` sem período é `invalido` (o app pergunta); `"0% ao mês"` → `null` (sem juros); (3) `gerarParcelas` com taxa 0 = sem juros; (4) 🔶 truncar × arredondar na Price segue para o golden real (T19).

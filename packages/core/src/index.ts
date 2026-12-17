@@ -6,3 +6,8 @@ export * from './calendario/dia-util.js';
 export * from './dinheiro/ler-valor-br.js';
 export * from './dinheiro/formatar-br.js';
 export * from './dinheiro/dividir-em-parcelas.js';
+export * from './juros/aplicar-juros-mes.js';
+export * from './juros/parcela-price.js';
+export * from './juros/gerar-parcelas.js';
+export * from './juros/ler-juros-texto.js';
+export * from './juros/ler-parcelas-texto.js';
