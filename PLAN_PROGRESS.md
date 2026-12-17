@@ -39,7 +39,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T31 | criarProposta | DONE |
 | T32 | confirmarProposta e desfazer | DONE |
 | T33 | Tela Contas e formulário manual | DONE |
-| T34 | Tela Reserva | PENDING |
+| T34 | Tela Reserva | DONE |
 | T35 | obterMapa e GET /api/mapa | PENDING |
 | T36 | Tela Mapa | PENDING |
 | T37 | Consentimento e limite de IA | PENDING |
@@ -257,3 +257,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** unit (`obterContasAPagar`: "Até 31 de dezembro", "Começo/Fim de janeiro", dia útil muda o mês, pagas somem, vencidas e não pagas ganham grupo próprio, parcelas com mês em que acabam, "Celular e mais duas", linha do tempo; casos de uso e portão do lançamento manual; componentes) e **e2e com banco local** verdes: cadastra conta e cartão (fecha 3, vence 10), lança "TV" 1.800 em 10x, vê as 10 parcelas nas faturas certas (2027-02…2027-11, R$ 180 cada, lidas do banco), desfaz e as parcelas somem, e o clique duplo em "Salvar" cria 1 lançamento.
 - **Arquivos:** `server/casos-de-uso/obter-contas-a-pagar.ts`, `server/casos-de-uso/propostas/{registrar-lancamento-manual,portao-lancamento-manual}.ts`, `app/api/lancamentos/route.ts`, `server/sessao/dados-do-usuario.ts`, `componentes/contas/{lista-contas-a-pagar,lista-parcelas,formulario-lancamento,formulario-cadastro,formularios-da-tela}.tsx`, `app/(app)/contas/page.tsx`; e2e `e2e/{lancamento-manual.spec.ts,apoio.ts,teardown.ts}`; `playwright.config.ts` agora sobe Postgres descartável; job `e2e` no CI.
 - **Decisões:** (1) o formulário manual usa a mesma `EntradaLancamento` via `POST /api/lancamentos` (cria a proposta e confirma na mesma transação; duplicata/faltando abortam a transação sem deixar proposta órfã); (2) `DAPE_RELOGIO_FIXO` fixa "hoje" apenas nos e2e; (3) no e2e o servidor usa o verificador HS256 com segredo de teste e o cookie `sb-teste-auth-token`; (4) formulários de cadastro nesta tela: conta, cartão e conta a pagar (renda e dívida entram pela Reserva/conversa nas próximas tasks); (5) contas vencidas e não pagas aparecem num grupo próprio no topo.
+
+### T34 — DONE
+- **DoD:** informar 100000 de reserva aumenta `posicaoAtual` em 100000 e não muda `caixaAtual` (caso de uso + core); lista "onde está o dinheiro" com saldos do core; metas de 1/2/3 meses de contas; texto fixo "O app acompanha o que você tem e quanto rendeu. Ele não indica onde investir." presente; "Lançar investimento" desabilitado com "em breve".
+- **Arquivos:** `server/casos-de-uso/obter-reserva.ts`, `componentes/reserva/{onde-esta-o-dinheiro,informar-saldo}.tsx`, `app/(app)/reserva/page.tsx`; testes `obter-reserva.test.ts`, `reserva.test.tsx`.
+- **Decisões:** conta tipo `reserva` nasce com `entra_no_caixa=false` e `entra_na_posicao=true` (padrão do cadastro); o saldo é informado como nova âncora via `/api/cadastros/saldos` (aceita zero e negativo); metas usam só compromissos mensais (anuais ficam fora, 🔶 simplificação v1); o resumo "quando a reserva começa" das telas desenhadas depende do Mapa e fica fora desta task.
