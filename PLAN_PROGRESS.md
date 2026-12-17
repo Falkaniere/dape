@@ -8,7 +8,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 |---|---|---|
 | T01 | Monorepo, TS estrito, lint de pureza, Vitest, CI | DONE |
 | T02 | Tipos com marca e Resultado | DONE |
-| T03 | Calendário civil puro | PENDING |
+| T03 | Calendário civil puro | DONE |
 | T04 | Feriados e dia útil | PENDING |
 | T05 | lerValorBR e formatarBR | PENDING |
 | T06 | dividirEmParcelas | PENDING |
@@ -76,3 +76,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** testes verdes (`marcas.test.ts`, `resultado.test.ts`); grep confirma nenhum `as Centavos/Ppm/DataCivil/Competencia` fora de `marcas.ts`.
 - **Arquivos:** `src/tipos/{marcas,resultado}.ts`, `src/index.ts`; testes em `test/tipos/`.
 - **Notas:** imports internos usam extensão `.js` (NodeNext). Validação de calendário em `marcas.ts` é local (sem `Date`).
+
+### T03 — DONE
+- **DoD:** testes de `datas.test.ts` + propriedade ida-e-volta (1000 execuções) verdes; lint garante ausência de `Date`.
+- **Arquivos:** `src/calendario/datas.ts`; teste `test/calendario/datas.test.ts`.
+- **Nota:** fast-check 5 não tem default export → `import * as fc`.
