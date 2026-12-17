@@ -42,6 +42,12 @@ describe('evolucaoDivida', () => {
     expect(r.motivo).toBeUndefined();
     expect(r.meses).toHaveLength(5);
   });
+  it('dívida que explode para antes de estourar o inteiro seguro', () => {
+    const r = evolucao(4, 375000, 1);
+    expect(r.quitaNoMes).toBeNull();
+    expect(r.motivo).toBe('divida_cresce');
+    expect(r.meses.length).toBeLessThan(120);
+  });
   it('dívida já quitada', () => {
     expect(evolucao(0, 145000, 1000)).toEqual({ meses: [], quitaNoMes: 0 });
   });

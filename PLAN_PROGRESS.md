@@ -18,7 +18,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T10 | faturaDaCompra | DONE |
 | T11 | Ocorrências | DONE |
 | T12 | Snapshot, efeitos, saldos | DONE |
-| T13 | projetar parte 1 | PENDING |
+| T13 | projetar parte 1 | DONE |
 | T14 | projetar parte 2 | PENDING |
 | T15 | gastoDiarioParaData e simularCompra | PENDING |
 | T16 | detectarDuplicatas e conciliarFatura | PENDING |
@@ -132,3 +132,15 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
   - Estorno sem lançamento original vigente é ignorado. Estorno de compra parcelada em conta não cancela parcelas futuras (usar "desfazer").
   - `totalInformado` da fatura NÃO altera o caixa (só a conciliação, T16); o caixa usa a soma das parcelas, como na spec.
   - `faturasCalculadas()` exportada para reuso por `conciliarFatura` (T16).
+
+### T13 — DONE
+- **DoD:** golden 01 (caixa 139000/243000; posição −109000/26000; mesSaida 2027-02) como teste de exemplo; alerta `caixa_negativo` no mês certo; `incompleta` com pendências; reserva só na posição; P3, P4, P5, P6, P8, P9 verdes com 1000 execuções cada.
+- **Arquivos:** `src/projecao/projetar.ts`; testes `test/projecao/projetar.test.ts`, `test/propriedades/projecao.prop.test.ts`, geradores em `test/propriedades/geradores.ts`.
+- **Correções feitas durante a task:** `evolucaoDivida` ganhou guarda contra estouro do inteiro seguro quando a dívida explode (achado por fast-check); teste adicionado.
+- **Decisões/premissas (registradas):**
+  - Fluxo projetado só vale depois da **âncora mais antiga** das contas de caixa; antes disso o saldo informado já o contém.
+  - Compromissos entram no mês da **competência** (como no golden 01 do plano), não no mês do vencimento ajustado; só **faturas** e parcelas seguem o `vence_em` ajustado.
+  - Posição = saldos das contas de posição + fluxo projetado acumulado − faturas/parcelas de conta que saem depois do mês (movimentos futuros) − dívidas (T14).
+  - `Degrau` ganhou o campo `outrasSaidas` (extensão) para a conservação P3; `jurosDivida` fica 0 até a T14.
+  - Receitas ligadas a uma renda (`rendaId`+`competencia`) viram `recebida` e não são somadas de novo à projeção.
+  - P5 é verificada como: parcelas órfãs de um lançamento ausente não influenciam o resultado.

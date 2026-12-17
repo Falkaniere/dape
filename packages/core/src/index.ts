@@ -20,3 +20,4 @@ export * from './ocorrencias/a-receber.js';
 export * from './projecao/snapshot.js';
 export * from './projecao/efeitos.js';
 export * from './projecao/saldos.js';
+export * from './projecao/projetar.js';
