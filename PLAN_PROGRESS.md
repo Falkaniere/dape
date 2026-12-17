@@ -10,7 +10,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T02 | Tipos com marca e Resultado | DONE |
 | T03 | Calendário civil puro | DONE |
 | T04 | Feriados e dia útil | DONE |
-| T05 | lerValorBR e formatarBR | PENDING |
+| T05 | lerValorBR e formatarBR | DONE |
 | T06 | dividirEmParcelas | PENDING |
 | T07 | Juros, Price, gerarParcelas, leitores | PENDING |
 | T08 | evolucaoDivida | PENDING |
@@ -86,3 +86,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** Páscoa 2026/27/28, feriados de 2027, ajuste (sáb→seg muda mês; 20/11/2027→22/11) e propriedade (1000 execuções) verdes.
 - **Arquivos:** `src/calendario/{feriados,dia-util}.ts`; testes `test/calendario/{feriados,dia-util}.test.ts`.
 - 🔶 **Registrado:** a lista segue o calendário bancário nacional; feriados estaduais/municipais estão fora. São 13 datas (Carnaval = 2 dias).
+
+### T05 — DONE
+- **DoD:** tabela inteira da §4 + propriedade `lerValorBR(formatarBR(c)) = c` (2000 execuções) verdes.
+- **Arquivos:** `src/dinheiro/{ler-valor-br,formatar-br}.ts`; testes `test/dinheiro/*.test.ts`, `test/propriedades/valor.prop.test.ts`.
+- **Premissas:** `"mil"` aceita até 2 casas decimais (`1,25 mil`); `"1 800"` (espaço interno) é `invalido`; ponto com 3 dígitos só é milhar em grupos `\d{1,3}(\.\d{3})+`.
