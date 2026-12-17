@@ -9,7 +9,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T01 | Monorepo, TS estrito, lint de pureza, Vitest, CI | DONE |
 | T02 | Tipos com marca e Resultado | DONE |
 | T03 | Calendário civil puro | DONE |
-| T04 | Feriados e dia útil | PENDING |
+| T04 | Feriados e dia útil | DONE |
 | T05 | lerValorBR e formatarBR | PENDING |
 | T06 | dividirEmParcelas | PENDING |
 | T07 | Juros, Price, gerarParcelas, leitores | PENDING |
@@ -81,3 +81,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** testes de `datas.test.ts` + propriedade ida-e-volta (1000 execuções) verdes; lint garante ausência de `Date`.
 - **Arquivos:** `src/calendario/datas.ts`; teste `test/calendario/datas.test.ts`.
 - **Nota:** fast-check 5 não tem default export → `import * as fc`.
+
+### T04 — DONE
+- **DoD:** Páscoa 2026/27/28, feriados de 2027, ajuste (sáb→seg muda mês; 20/11/2027→22/11) e propriedade (1000 execuções) verdes.
+- **Arquivos:** `src/calendario/{feriados,dia-util}.ts`; testes `test/calendario/{feriados,dia-util}.test.ts`.
+- 🔶 **Registrado:** a lista segue o calendário bancário nacional; feriados estaduais/municipais estão fora. São 13 datas (Carnaval = 2 dias).
