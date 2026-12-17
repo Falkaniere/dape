@@ -329,3 +329,36 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** testes verdes e `pnpm build` passa (standalone). Cabeçalhos de segurança presentes: teste de config (CSP estrita só da própria origem, sem `unsafe-eval` em produção, `object-src 'none'`, `frame-ancestors 'none'`, `worker-src blob:` para o pdf.js, `connect-src` restrito ao Supabase; `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, HSTS) E verificado numa resposta real do build standalone (`curl -I /entrar` → 200 com todos os cabeçalhos). Rate limit: a 11ª mensagem num minuto é barrada (janela em memória por instância + contagem de `uso_ia` no último minuto, que vale entre instâncias) → 429 antes de qualquer chamada à IA. `vercel.json` (região `gru1`, cron diário do expurgo) e `.env.example` completo e comentado (teste: toda variável lida pelo servidor está documentada e nenhum valor real). e2e 7/7 com a CSP ativa.
 - **Arquivos:** `apps/web/next.config.ts`, `server/http/cabecalhos-de-seguranca.ts`, `apps/web/vercel.json`, `.env.example`, `docs/deploy.md`, `server/infra/rate-limit.ts`, `server/portas/limite-de-taxa.ts`, `RepositorioUsoIaSql.usosNoUltimoMinuto`, `RepositorioExpurgo.expurgarRegistros` + `rodarExpurgoDiario` (a rota de cron agora também chama `app.expurgar_expirados` como `service_role`). Testes: `test/config/{cabecalhos-de-seguranca,vercel-e-env}.test.ts`, `test/server/infra/rate-limit.test.ts`, `tratar-chat` (429), `expurgo.int.test.ts` (retenção e contagem de uso).
 - **Decisões:** `vercel.json` fica em `apps/web` (Root Directory da Vercel = `apps/web`); CSP com `'unsafe-inline'` em scripts/estilos porque o Next injeta inline sem nonce (nonce exigiria renderização dinâmica de tudo; registrado como endurecimento futuro); `NEXT_PUBLIC_SUPABASE_URL` precisa existir no build para estreitar o `connect-src`. 🔶 O cron roda às 06:00 UTC (03:00 em São Paulo). `next start` avisa que `output: 'standalone'` prefere `node server.js` (aviso, não erro; o e2e segue verde).
+
+---
+
+# Relatório consolidado da execução (T01–T50)
+
+**Estado:** 45 tasks `DONE` e 5 `PENDING (HUMANO)` (T19, T28, T43, T47, T50), que o plano reserva a uma pessoa e não bloqueiam nada. Nenhuma task ficou `BLOCKED`. Tudo em `implementacao-v1`, sem pull request.
+
+**Verificações finais (todas passando):** `pnpm lint`; `pnpm typecheck` (core, web, eval); `pnpm test` (832 testes unitários/componentes/eval); `pnpm test:int` (67 testes contra Postgres 16 descartável com o shim do Supabase); `scripts/db-test.sh` (pgTAP, 320 asserts); `pnpm build`; `pnpm e2e` (7/7, com a CSP ativa).
+
+**Completadas nesta última etapa (T38–T49):**
+
+| Task | Entrega | DoD verificado |
+|---|---|---|
+| T38 | Adaptador Anthropic, roteador (Haiku texto / Sonnet anexo, fallback server-side), preços e custo | custo 320 micro-US$; prefixo idêntico entre usuários; recusa vira erro de domínio; chave nunca no log |
+| T39 | 4 tools strict + handlers | snapshot do JSON Schema; nenhuma chave com `user`; `simular_compra` sem escrita; `listar_contas` sem saldo; id alheio = id inexistente |
+| T40 | Verificador de números e templates | número derivado é barrado; templates sem dígitos |
+| T41 | Orquestrador, `POST /api/chat` (NDJSON), tela Conversa | fluxo "mercado 84,90" → confirmar → `versao_dados` +1; falha de IA → formulário manual; injeção só cria proposta; caminho manual não alcança a IA (grafo de imports) |
+| T42 | Harness de avaliação (`pnpm eval`), 122 casos, faturas sintéticas, anonimizador | avaliadores determinísticos; limite em US$ obrigatório; sem chave sai com mensagem clara |
+| T44 | Upload (magic bytes, sha256, sharp sem EXIF), expurgo, `service_role` restrito por lint | EXIF removido; duplicado antes da IA; executável `.pdf` recusado; expurgo só dos vencidos |
+| T45 | Desbloqueio de PDF com senha no navegador (pdf.js) | senha só em memória, nunca na rede; mesmo nº de páginas e texto extraível |
+| T46 | Extração, lote de propostas e revisão | duplicata desmarcada; diferença exata com o total; injeção em linha sem efeito; releitura por faixas |
+| T48 | Exportar dados (JSON/CSV em streaming), excluir conta (OTP), termos e privacidade (rascunhos) | exclusão deixa 0 linhas em todas as tabelas do catálogo; exportação sem dado de outro usuário |
+| T49 | CSP e demais cabeçalhos, rate limit (10/min), `vercel.json`, `.env.example`, `docs/deploy.md` | cabeçalhos numa resposta real; 11ª mensagem barrada; build passa |
+
+**Pontos recomendados para revisão humana do diff (por risco):**
+
+1. **Segurança e privacidade:** `server/privilegiado/**` (único uso de `service_role`; regra de lint em `eslint.config.mjs`); `app/api/conta/excluir` (ação irreversível: OTP verificado com o e-mail da SESSÃO); CSP com `'unsafe-inline'` (sem nonce); rascunhos `conteudo/privacidade.md` e `termos.md` (revisão jurídica pendente) e o prazo de retenção da Anthropic no termo da IA.
+2. **IA:** `server/ia/prompt-sistema.ts` e `extracao/prompt-extracao.ts`; verificador de números (versão tolerante); reserva de custo por turno (20.000 micro-US$) e por documento (150.000 micro-US$), que são palpites a calibrar na T43/T50; `effort` padrão (low no texto, medium em documentos) até a avaliação.
+3. **Desvios e escolhas registradas:** "streaming" do chat é NDJSON (resposta completa após a verificação de números, não token a token); o desbloqueio de PDF reconstrói o PDF a partir do texto (perde imagens/layout; PDF só-imagem com senha não é suportado); lote do documento só vive na resposta da leitura (recarregar descarta a tela, as propostas seguem pendentes por 7 dias); a rota `documentos` do `pnpm eval` espera faturas reais; arrastar para reordenar dívidas (T36) não foi feito.
+4. **Banco:** nenhuma migration nova depois da 0003; as datas passadas ao driver SQL agora vão como ISO + `::timestamptz` (o `postgres.js` sem `prepare` falhou com `Date` em alguns caminhos).
+5. **Infra do repositório:** `ignoredOptionalDependencies: ["@napi-rs/canvas"]` em `pnpm-workspace.yaml` (corrige a duplicação do vitest causada pelo `pdfjs-dist`); novo pacote `@dape/eval`; `tsx` e `@dape/core` como devDependencies da raiz.
+
+**Para a pessoa (HUMANO):** T28 (projeto Supabase real, bucket `documentos` e policy, JWKS ou segredo), T19/T47 (extratos e faturas reais em `golden-reais/`), T43 (rodar a avaliação com `--limite-usd`), T50 (SMTP, deploy, testers, medição de custo). O roteiro está em `docs/deploy.md`.
