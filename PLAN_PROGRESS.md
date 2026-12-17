@@ -16,7 +16,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T08 | evolucaoDivida | DONE |
 | T09 | lerDataTexto | DONE |
 | T10 | faturaDaCompra | DONE |
-| T11 | Ocorrências | PENDING |
+| T11 | Ocorrências | DONE |
 | T12 | Snapshot, efeitos, saldos | PENDING |
 | T13 | projetar parte 1 | PENDING |
 | T14 | projetar parte 2 | PENDING |
@@ -116,3 +116,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** casos do plano (20/02→mar; 03/03→abr; 02/03→mar; fecha 30/vence 7; fatura conhecida; sábado→segunda) + propriedade `fechaEm(anterior) ≤ compra < fechaEm(escolhida)` (1000 execuções) verdes.
 - **Arquivos:** `src/calendario/fatura-da-compra.ts`; teste `test/calendario/fatura-da-compra.test.ts`.
 - 🔶 Compra no dia do fechamento vai para a próxima fatura (a confirmar no golden real, T19).
+
+### T11 — DONE
+- **DoD:** IPVA anual (só 2027-03, vence 22/03), aluguel com fim, paga; rendas fixa/recebida (divergência −20000)/pontual/variável piso 0; a receber ignorando sem data/quitado — verdes.
+- **Arquivos:** `src/ocorrencias/{compromissos,rendas,a-receber}.ts`; testes em `test/ocorrencias/`.
+- **Premissas:** (1) início/fim de compromissos valem pela data nominal do vencimento; de rendas, pelo mês; (2) renda sem `dia` (pontual/variável) entra no último dia do mês (conservador); (3) compromisso `unica` ocorre no mês do `inicio`; (4) renda variável com recebimento conta o valor recebido (`divergencia` = recebido − piso).

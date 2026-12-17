@@ -14,3 +14,6 @@ export * from './juros/ler-parcelas-texto.js';
 export * from './juros/evolucao-divida.js';
 export * from './calendario/ler-data-texto.js';
 export * from './calendario/fatura-da-compra.js';
+export * from './ocorrencias/compromissos.js';
+export * from './ocorrencias/rendas.js';
+export * from './ocorrencias/a-receber.js';
