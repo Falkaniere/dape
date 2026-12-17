@@ -22,3 +22,5 @@ export * from './projecao/efeitos.js';
 export * from './projecao/saldos.js';
 export * from './projecao/projetar.js';
 export * from './projecao/alocar-sobra.js';
+export * from './projecao/gasto-diario-para-data.js';
+export * from './projecao/simular-compra.js';

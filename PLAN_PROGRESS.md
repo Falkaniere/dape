@@ -20,7 +20,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T12 | Snapshot, efeitos, saldos | DONE |
 | T13 | projetar parte 1 | DONE |
 | T14 | projetar parte 2 | DONE |
-| T15 | gastoDiarioParaData e simularCompra | PENDING |
+| T15 | gastoDiarioParaData e simularCompra | DONE |
 | T16 | detectarDuplicatas e conciliarFatura | PENDING |
 | T17 | resumoParaIA e numerosCanonicos | PENDING |
 | T18 | Goldens sintéticos | PENDING |
@@ -154,3 +154,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
   - Alocação = min(sobra, caixa antes da alocação, Σ saldos); a sobra reportada é a anterior à alocação (como no golden 02). Dívida acima de 10¹⁵ centavos para de render juros (guarda contra estouro).
   - P4 vale sem dívidas (com dívidas, antecipar o pagamento muda o caixa e, portanto, a alocação e os juros).
   - `divida_cresce` (alerta) = qualquer dívida terminou o mês maior do que começou; motivo `divida_cresce` = alguma dívida termina o horizonte maior do que o saldo inicial.
+
+### T15 — DONE
+- **DoD:** golden 01 com alvo 2027-02 → 5440/dia e alvo 2027-01 → 1483/dia (contas à mão); maximalidade (`mesSaida(g) ≤ alvo` e `mesSaida(g+1) > alvo`); alvo impossível → `ok(null)`; teto respeitado; TV 180000 em 10x no cartão: posição do mês da compra −180000 e caixa −18000 por mês nas 10 competências.
+- **Arquivos:** `src/projecao/{gasto-diario-para-data,simular-compra}.ts`; testes espelhados + `test/projecao/goldens.ts` (fixtures dos goldens 01 e 02 em TS, reaproveitadas pelos testes).
+- **Premissas:** `gastoDiarioMaximoParaMesSaida` de ambos os cenários mira o mês de saída do cenário ANTES (null se ele não tem saída); em conta, a 1ª parcela vence na data da compra e as demais no mesmo dia dos meses seguintes; `aplicarCompraSimulada` exportada para teste e reuso.
