@@ -42,7 +42,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 | T34 | Tela Reserva | DONE |
 | T35 | obterMapa e GET /api/mapa | DONE |
 | T36 | Tela Mapa | DONE |
-| T37 | Consentimento e limite de IA | PENDING |
+| T37 | Consentimento e limite de IA | DONE |
 | T38 | Adaptador Anthropic | PENDING |
 | T39 | Tools | PENDING |
 | T40 | Verificador de números | PENDING |
@@ -272,3 +272,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD:** unit + e2e verdes. Com o golden 01: cabeçalho "Você sai do buraco em fevereiro de 2027" e gráfico com 2+ degraus (e2e e unit); `divida_cresce` mostra "Com esse ritmo a dívida cresce. Vamos ver o que muda isso." com link para a Conversa e nenhum mês de saída; alerta `caixa_negativo` no mês certo; mover o controle deslizante recalcula no navegador e **não faz requisição de escrita** (verificado por espião de `fetch` e por interceptação de requests no e2e).
 - **Arquivos:** `componentes/mapa/{grafico-degraus,cabecalho-saida,gasto-por-dia,alertas-mes,tabela-meses,controle-modo,escolha-sobra,painel-do-mapa}.tsx`, `app/(app)/mapa/page.tsx`; testes `test/componentes/mapa/*`, e2e `e2e/mapa.spec.ts`.
 - **Decisões/desvios:** o servidor entrega o snapshot do próprio usuário à página e o `PainelDoMapa` roda `@dape/core` no navegador (leitura); `/api/mapa` (T35) fica disponível para a Conversa/ferramentas. A escolha "ordem manual" usa a `prioridade` já cadastrada na dívida: **o arrastar para reordenar não foi implementado** (🔶 pendência de UX registrada; a regra do core está completa e testada). No desktop (≥1024px) a tabela mensal fica ao lado do gráfico; a Conversa lateral entra com a T41 (hoje há o link "Abrir a conversa").
+
+### T37 — DONE
+- **DoD:** unit e integração verdes: sem consentimento → recusa e **zero chamadas à IA** (função de chamada não executada, nada reservado); limite estourado → recusa em código (`limite_do_mes`) e zero chamadas; reserva 600 + acerto de custo real 320 → `reservado` volta a 0, `gasto` = 320 e `uso_ia` guarda modelo/tokens/cache; 2ª reserva de 800 acima do limite de 1000 → recusada; aceitar/revogar o termo altera o consentimento vigente (por versão).
+- **Arquivos:** `server/casos-de-uso/ia/{controle-de-uso,tratar-consentimento}.ts`, `server/portas/repositorio-uso-ia.ts`, `server/adaptadores/db/repositorio-uso-ia-sql.ts`, `app/api/ia/consentimento/route.ts`, `app/(app)/conversa/consentimento.tsx`, `conteudo/termo-ia-v1.md`, `server/conteudo/ler-conteudo.ts`; testes espelhados (`uso-ia.int.test.ts` na integração).
+- **Achado corrigido:** `postgres.js` re-serializa string como JSON em parâmetro `::jsonb`; o detalhe de uso agora vai com `::text::jsonb` (o teste de integração pegou: modelo gravado como "desconhecido").
+- **🔶 Pendência registrada no termo:** o prazo padrão de retenção da Anthropic precisa ser confirmado antes dos testers (T50, HUMANO); o termo está marcado "revisão humana pendente". Limite padrão: 2.000.000 micro-US$ (US$ 2) por mês (default da migration 0001).

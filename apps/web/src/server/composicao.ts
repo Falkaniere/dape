@@ -8,6 +8,8 @@ import type { DependenciasDoPortaoDePropostas } from './casos-de-uso/propostas/p
 import { RepositorioLancamentosDrizzle } from './adaptadores/db/repositorio-lancamentos-drizzle';
 import { RepositorioPropostasDrizzle } from './adaptadores/db/repositorio-propostas-drizzle';
 import { RepositorioPreferenciasDrizzle } from './adaptadores/db/repositorio-preferencias-drizzle';
+import { RepositorioUsoIaSql } from './adaptadores/db/repositorio-uso-ia-sql';
+import type { DependenciasDoConsentimento } from './casos-de-uso/ia/tratar-consentimento';
 import type { DependenciasDasPreferencias } from './casos-de-uso/salvar-preferencias-do-mapa';
 import type { DependenciasDoPortaoDoMapa } from './casos-de-uso/portao-mapa';
 import { RepositorioSnapshotDrizzle } from './adaptadores/db/repositorio-snapshot-drizzle';
@@ -60,4 +62,9 @@ export function dependenciasDoMapa(): DependenciasDoPortaoDoMapa {
 export function dependenciasDasPreferencias(): DependenciasDasPreferencias {
   const base = dependenciasDoPortao();
   return { executor: base.executor, verificador: base.verificador, operacao: base.operacao, preferencias: dependenciasDoMapa().preferencias };
+}
+
+export function dependenciasDoConsentimento(): DependenciasDoConsentimento {
+  const base = dependenciasDoPortao();
+  return { executor: base.executor, verificador: base.verificador, operacao: base.operacao, uso: new RepositorioUsoIaSql() };
 }
