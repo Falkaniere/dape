@@ -220,7 +220,10 @@ begin
   return null;
 end
 $$;
+-- CREATE temporário: ALTER ... OWNER exige que o novo dono possa criar no schema (ver 0001).
+grant create on schema app to app_privilegiado;
 alter function app.incrementar_versao_dados() owner to app_privilegiado;
+revoke create on schema app from app_privilegiado;
 revoke all on function app.incrementar_versao_dados() from public;
 
 do $$

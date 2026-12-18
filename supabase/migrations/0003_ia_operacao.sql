@@ -312,6 +312,9 @@ begin
 end
 $$;
 
+-- CREATE temporário: ALTER ... OWNER exige que o novo dono possa criar no schema (ver 0001).
+grant create on schema app to app_privilegiado;
+
 do $$
 declare
   f text;
@@ -330,6 +333,8 @@ begin
   end loop;
 end
 $$;
+
+revoke create on schema app from app_privilegiado;
 
 grant execute on function
   app.reservar_custo_ia(date, bigint),

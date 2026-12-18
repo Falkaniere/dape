@@ -31,8 +31,16 @@ alter default privileges in schema app revoke all on tables from public, anon, a
 alter default privileges in schema app revoke all on sequences from public, anon, authenticated, service_role;
 alter default privileges in schema app revoke execute on functions from public, anon, authenticated, service_role;
 
+-- Supabase hospedado: o `postgres` não é superusuário e não tem grant option em `auth`, então os dois GRANTs abaixo
+-- viram só um aviso lá (funcionam no Postgres local dos testes). O app_privilegiado herda USAGE em `auth` de `anon`,
+-- o papel com menos privilégios que já o tem; sem isso, auth.uid() falha dentro das funções definer.
 grant usage on schema auth to app_privilegiado;
 grant execute on function auth.uid() to app_privilegiado;
+grant anon to app_privilegiado with inherit true, set false;
+
+-- ALTER FUNCTION ... OWNER exige que o novo dono tenha CREATE no schema (o superusuário pula essa checagem; o
+-- `postgres` hospedado, não). O CREATE vale só durante a migration: é revogado no fim do arquivo.
+grant create on schema app to app_privilegiado;
 
 -- Enums ----------------------------------------------------------------------------------------------------------
 create type app.tipo_conta as enum ('corrente', 'poupanca', 'dinheiro', 'reserva', 'investimento');
@@ -202,3 +210,5 @@ $$;
 alter function app.travar_usuario() owner to app_privilegiado;
 revoke all on function app.travar_usuario() from public;
 grant execute on function app.travar_usuario() to authenticated;
+
+revoke create on schema app from app_privilegiado;
