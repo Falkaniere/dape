@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { cents, dailySpendingForDate, project, addMonths, referenceMonthOf } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Projection, Snapshot } from '@dape/core';
+import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { MonthAlerts } from './month-alerts';
 import { OutputHeader } from './output-header';
@@ -32,7 +33,7 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
   const [spending, setSpending] = useState<Cents>(initialDailySpending);
   const [target, setTarget] = useState<ReferenceMonth>(addMonths(referenceMonthOf(today), 6));
   const [strategy, setStrategy] = useState<SurplusStrategy>(initialStrategy);
-  const [stored, setStored] = useState<string | null>(null);
+  const [stored, setStored] = useState<{ text: string; pace: string } | null>(null);
 
   const { projection, spendingInDateMode, impossibleTarget } = useMemo(() => {
     const base = { surplusStrategy: strategy };
@@ -44,14 +45,17 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
     return { projection: project(snapshot, today, { ...base, dailySpending: spending }) as Projection, spendingInDateMode: null, impossibleTarget: false };
   }, [snapshot, today, mode, spending, target, strategy]);
 
+  const canStore = mode === 'spending' || spendingInDateMode !== null;
   const shownSpending = mode === 'date' ? (spendingInDateMode ?? cents(0)) : spending;
 
+  const currentPace = `${mode}:${shownSpending}:${strategy}`;
+
   async function store() {
-    const r = await send('/api/map/preferences', {
+    const r = await requestJson(send, '/api/map/preferences', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idempotency_key: crypto.randomUUID(), daily_spending_text: String(Math.round(shownSpending / 100)), surplus_strategy: strategy }),
     });
-    setStored(r.ok ? 'Guardei esse ritmo.' : 'Não deu para guardar agora.');
+    setStored({ text: r.ok ? 'Guardei esse ritmo.' : (r.body.error?.message ?? 'Não deu para guardar agora.'), pace: currentPace });
   }
 
   const complete = projection.type === 'complete';
@@ -61,7 +65,6 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
       <div className="flex flex-col bg-sky">
         <div className="flex flex-col gap-3 px-6 pt-14 lg:pt-6">
           <OutputHeader projection={projection} />
-          {impossibleTarget && <p role="alert" className="rounded-xl bg-white px-4 py-3">Nem sem gastar nada dá para sair até esse mês. Escolha um mês mais longe.</p>}
         </div>
         {complete ? <StepsChart steps={projection.steps} exitMonth={projection.exitMonth} /> : <div className="h-6" />}
         <div className="-mt-px flex flex-1 flex-col gap-6 bg-plum px-6 pt-3 pb-8 text-white">
@@ -69,8 +72,9 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
           {complete && <MonthAlerts steps={projection.steps} />}
           <ModeControl mode={mode} onChangeMode={setMode} target={target} onChangeTarget={setTarget} today={today} />
           <SurplusChoice value={strategy} onChange={setStrategy} />
-          <Button type="button" className="h-[52px] text-lg" onClick={() => void store()}>Guardar este ritmo</Button>
-          {stored !== null && <p role="status" className="text-plum-soft">{stored}</p>}
+          {impossibleTarget && <p id="impossible-target" role="alert" className="m-0 rounded-xl bg-white px-4 py-3 text-plum">Nem sem gastar nada dá para sair até esse mês. Escolha um mês mais longe.</p>}
+          <Button type="button" className="h-[52px] text-lg" disabled={!canStore} aria-describedby={impossibleTarget ? 'impossible-target' : undefined} onClick={() => void store()}>Guardar este ritmo</Button>
+          {stored?.pace === currentPace && <p role="status" className="text-plum-soft">{stored.text}</p>}
         </div>
       </div>
       <aside className="flex flex-col gap-4 bg-mist px-6 py-7 lg:px-8">

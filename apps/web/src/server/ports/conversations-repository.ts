@@ -13,6 +13,8 @@ export interface ConversationProposal {
   messageId: string;
   status: 'pending' | 'confirmed' | 'discarded' | 'expired';
   data: unknown;
+  /** Fields the app could not read from the message. */
+  missingFields: string[];
   transactionId: string | null;
 }
 

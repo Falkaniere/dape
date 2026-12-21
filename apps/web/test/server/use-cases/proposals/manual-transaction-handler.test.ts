@@ -4,6 +4,7 @@ import type { ProposalsHandlerDependencies } from '@/server/use-cases/proposals/
 import type { Tx } from '@/server/ports/db-transaction-executor';
 
 const KEY = '01890000-0000-7000-8000-000000000001';
+const REPLACED = 'd0000000-0000-4000-8000-000000000001';
 const ACCOUNT = 'c0000000-0000-4000-8000-000000000001';
 const good = { authorization: 'Bearer bom', cookies: {} };
 const body = (over = {}) => ({
@@ -11,12 +12,14 @@ const body = (over = {}) => ({
   installments_text: null, interest_text: null, category: null, reversed_transaction_id: null, link_id: null, nickname_counterpart: null, ...over,
 });
 
-function build() {
+function build(replaced: 'pending' | 'confirmed' | null = null) {
   const idem = new Map<string, { status: number; resourceId: string | null }>();
   const events: string[] = [];
   let transactions = 0;
   let n = 0;
+  const discarded: string[] = [];
   const stored = new Map<string, never>();
+  if (replaced !== null) stored.set(REPLACED, { id: REPLACED, status: replaced, data: {}, missingFields: [], transactionId: null } as never);
   const dep = {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (t: Tx) => Promise<unknown>) => fn({} as Tx) },
     verifier: { verify: async (t: string) => { if (t !== 'bom') throw new Error('x'); return { sub: '11111111-1111-4111-8111-111111111111', role: 'authenticated' }; } },
@@ -28,14 +31,15 @@ function build() {
     proposals: {
       insert: async (_t: Tx, p: { id: string }) => void stored.set(p.id, { id: p.id, status: 'pending', data: (p as never as { data: never }).data, missingFields: (p as never as { missingFields: never }).missingFields, transactionId: null } as never),
       lock: async (_t: Tx, id: string) => stored.get(id) ?? null,
-      markConfirmed: async () => undefined, siblingReceivables: async () => [],
+      markConfirmed: async () => undefined, siblingReceivables: async (_t: Tx, id: string) => (id === REPLACED ? [{ id: 'sibling', data: {} }] : []),
+      discard: async (_t: Tx, ids: string[]) => void discarded.push(...ids),
     },
     transactions: { insert: async () => void transactions++, undo: async () => 'undone', findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
     snapshot: { load: async () => ({ dataVersion: 1, snapshot: { accounts: [{ id: ACCOUNT, name: 'Itaú', type: 'checking', inCash: true, inPosition: true }], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [] } }) },
     clock: { today: () => '2027-01-05', now: () => new Date() },
     ids: () => `id-${++n}`,
   } as unknown as ProposalsHandlerDependencies;
-  return { dep, events, total: () => transactions };
+  return { dep, events, discarded, total: () => transactions };
 }
 
 describe('handleManualTransaction', () => {
@@ -56,6 +60,24 @@ describe('handleManualTransaction', () => {
     expect(b.status).toBe(200);
     expect((b.body as { transaction_id: string }).transaction_id).toBe((a.body as { transaction_id: string }).transaction_id);
     expect(m.total()).toBe(1);
+  });
+  it('a correction discards the replaced proposal and the receivables tied to it', async () => {
+    const m = build('pending');
+    const r = await handleManualTransaction(m.dep, { body: body({ replaces_proposal_id: REPLACED }), credentials: good, headerKey: null });
+    expect(r.status).toBe(201);
+    expect(m.discarded).toEqual([REPLACED, 'sibling']);
+  });
+  it.each(['confirmed', null] as const)('correcting a proposal that is %s creates nothing', async (status) => {
+    const m = build(status);
+    const r = await handleManualTransaction(m.dep, { body: body({ replaces_proposal_id: REPLACED }), credentials: good, headerKey: null });
+    expect(r).toMatchObject({ status: 409, body: { error: { field: 'replaces_proposal_id' } } });
+    expect(m.total()).toBe(0);
+    expect(m.discarded).toEqual([]);
+  });
+  it('a correction that still misses data keeps the original proposal', async () => {
+    const m = build('pending');
+    expect((await handleManualTransaction(m.dep, { body: body({ replaces_proposal_id: REPLACED, amount_text: 'uns 80' }), credentials: good, headerKey: null })).status).toBe(422);
+    expect(m.discarded).toEqual([]);
   });
   it('missing data → 422 with the questions', async () => {
     const r = await handleManualTransaction(build().dep, { body: body({ amount_text: 'uns 80' }), credentials: good, headerKey: null });

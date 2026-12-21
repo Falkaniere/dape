@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
@@ -37,6 +37,9 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   const [error, setError] = useState<string | null>(null);
   const [attachmentAberto, setAttachmentAberto] = useState(false);
 
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages.length, pending, failure]);
+
   async function onSend(text: string) {
     setThinking(true);
     setPending(text);
@@ -59,14 +62,14 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-end gap-2.5 px-5 pt-2 pb-4">
-        <MessageList messages={messages} onChange={() => router.refresh()} />
+        <MessageList messages={messages} paymentMethods={paymentMethods} onChange={() => router.refresh()} />
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
         {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
         {failure !== null && (
           <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
             <p role="alert">{failure.text}</p>
-            <TransactionForm paymentMethods={paymentMethods} initialDescription={failure.description} onChange={() => router.refresh()} />
+            <TransactionForm paymentMethods={paymentMethods} initial={{ description: failure.description }} onChange={() => router.refresh()} />
           </section>
         )}
       </div>
@@ -77,6 +80,8 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
           {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
         />
       </div>
+      {/* The margin is the fixed tab bar of the mobile layout. */}
+      <div ref={end} className="scroll-mb-[72px] lg:scroll-mb-0" />
     </div>
   );
 }

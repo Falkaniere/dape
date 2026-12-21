@@ -35,6 +35,7 @@ function build(proposals: Record<string, Partial<LockedProposal>>, s: Snapshot =
     proposals: {
       lock: async (_t, id) => (proposals[id] ? ({ id, status: 'pending', data: baseData, missingFields: [], transactionId: null, ...proposals[id] } as LockedProposal) : null),
       markConfirmed: async (_t, id, l) => void confirmed.push([id, l]),
+      discard: async () => undefined,
       siblingReceivables: async () => siblings,
       insert: async () => undefined,
     },

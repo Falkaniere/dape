@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { requestJson } from '../../client/request-json';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
@@ -24,8 +25,8 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
   async function read(id: string) {
     setReading(true);
     setFailure(null);
-    const r = await send(`/api/documents/${id}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: paymentMethodId === '' ? null : paymentMethodId }) });
-    const json = (await r.json()) as Response;
+    const r = await requestJson(send, `/api/documents/${id}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: paymentMethodId === '' ? null : paymentMethodId }) });
+    const json = r.body as Response;
     setReading(false);
     if ('error' in json) setFailure(json.error.message);
     else if (json.type === 'batch') setBatch(json);

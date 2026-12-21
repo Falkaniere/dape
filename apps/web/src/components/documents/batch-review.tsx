@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { BUTTON_CONTORNO } from '../styles';
 
@@ -51,14 +52,13 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     if (busy) return;
     setBusy(true);
     setError(null);
-    const r = await send(`/api/batches/${batch.batchId}/decide`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const json = (await r.json()) as { confirmed?: number; discarded?: number; error?: { message: string } };
+    const r = await requestJson<{ confirmed: number; discarded: number }>(send, `/api/batches/${batch.batchId}/decide`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     setBusy(false);
     if (r.ok) {
-      const [c, d] = [json.confirmed ?? 0, json.discarded ?? 0];
+      const [c, d] = [r.body.confirmed ?? 0, r.body.discarded ?? 0];
       setResult(`${c} lançamento(s) anotado(s) e ${d} descartado(s).`);
       onDecide?.({ confirmed: c, discarded: d });
-    } else setError(json.error?.message ?? 'Não deu para concluir agora.');
+    } else setError(r.body.error?.message ?? 'Não deu para concluir agora.');
   }
 
   if (result !== null) return <p role="status">{result}</p>;

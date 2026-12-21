@@ -1,3 +1,4 @@
+import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { ProposalCard } from './proposal-card';
 import type { ProposalCardInfo } from './proposal-card';
 
@@ -13,7 +14,7 @@ const PERSON = `${BUBBLE} max-w-[270px] rounded-[18px_18px_4px_18px] bg-plum tex
 const APP = `${BUBBLE} max-w-[300px] rounded-[4px_18px_18px_18px] bg-white text-plum`;
 
 /** Messages as PLAIN TEXT (React escapes). The card sits under the user message that originated it. */
-export function MessageList({ messages, onChange, send }: { messages: readonly ScreenMessage[]; onChange?: () => void; send?: typeof fetch }) {
+export function MessageList({ messages, paymentMethods = [], onChange, send }: { messages: readonly ScreenMessage[]; paymentMethods?: PaymentMethodOption[]; onChange?: () => void; send?: typeof fetch }) {
   if (messages.length === 0) {
     return <p className={`${APP} self-start`}>Escreva o que aconteceu, como “mercado 84,90”, e eu preparo o lançamento para você conferir.</p>;
   }
@@ -22,7 +23,7 @@ export function MessageList({ messages, onChange, send }: { messages: readonly S
       {messages.map((m) => (
         <li key={m.id} className={`flex flex-col gap-2.5 ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
           <p className={m.role === 'user' ? PERSON : APP}>{m.text}</p>
-          {m.cards.map((c) => <ProposalCard key={c.id} card={c} {...(onChange ? { onChange } : {})} {...(send ? { send } : {})} />)}
+          {m.cards.map((c) => <ProposalCard key={c.id} card={c} paymentMethods={paymentMethods} {...(onChange ? { onChange } : {})} {...(send ? { send } : {})} />)}
         </li>
       ))}
     </ol>

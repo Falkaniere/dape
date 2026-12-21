@@ -22,7 +22,7 @@ describe('readContent', () => {
   it('warns not to send a bank password, card number or CPF', () => {
     expect(terms).toContain('senha de banco, número de cartão ou CPF');
   });
-  it('flags the pending item of confirming Anthropic\'s retention', () => {
-    expect(terms).toContain('revisão humana pendente');
+  it.each(['ai-terms-v1', 'privacy', 'terms'] as const)('shows %s as a final text, without draft marks', (name) => {
+    expect(readContent(name, base)).not.toMatch(/rascunho|revisão humana|a preencher|🔶/i);
   });
 });

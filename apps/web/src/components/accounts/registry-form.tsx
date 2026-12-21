@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { FIELD, LABEL } from '../styles';
 
@@ -76,15 +77,14 @@ export function RegistryForm({ type, accounts = [], onChange, send = (...a) => f
     setSending(true);
     setError(null);
     setOk(false);
-    const r = await send(`/api/registry/${type}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const response = (await r.json()) as { error?: { message: string } };
+    const r = await requestJson(send, `/api/registry/${type}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     setSending(false);
     if (r.ok) {
       setOk(true);
       key.current = crypto.randomUUID();
       (e.target as HTMLFormElement).reset?.();
       onChange?.();
-    } else setError(response.error?.message ?? 'Não deu para salvar agora.');
+    } else setError(r.body.error?.message ?? 'Não deu para salvar agora.');
   }
 
   return (

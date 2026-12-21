@@ -12,7 +12,7 @@
   --color-mist: #F3F8FC;
   --color-line: #C9D9E5;
   --color-line-light: #DCE7EF;
-  --color-field-border: #A9BDCB;
+  --color-field-border: #6A8090;
   --color-muted: #69525C;
   --color-green: #1B6B4A;
   --font-heading: var(--font-gabarito), system-ui, sans-serif;
@@ -21,6 +21,7 @@
 
 :root {
   --color-text: #3A1D28;
+  --focus-ring: var(--color-plum);
 }
 
 body {
@@ -28,7 +29,16 @@ body {
   color: var(--color-text);
 }
 
+/* The ring is drawn outside the control, so its color follows the surface around it (the parent), not the control itself. */
+.bg-plum > * {
+  --focus-ring: var(--color-accent);
+}
+
+:is(.bg-white, .bg-mist, .bg-sky, .bg-sky-2) > * {
+  --focus-ring: var(--color-plum);
+}
+
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }

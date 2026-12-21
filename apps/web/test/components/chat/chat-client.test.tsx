@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 const refresh = vi.fn();
@@ -10,7 +10,24 @@ import { ChatClient } from '@/components/chat/chat-client';
 const paymentMethods = [{ id: 'c1', name: 'Conta Itaú', type: 'account' as const }];
 const ndjson = (...lines: unknown[]) => new Response(lines.map((l) => JSON.stringify(l)).join('\n') + '\n', { status: 200 });
 
+const scrollIntoView = vi.fn();
+beforeEach(() => {
+  scrollIntoView.mockClear();
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
 describe('ConversaCliente', () => {
+  it('opens at the latest message and follows new ones', () => {
+    const message = (id: string) => ({ id, role: 'user' as const, text: id, cards: [] });
+    const { rerender } = render(<ChatClient messages={[message('m1')]} paymentMethods={paymentMethods} />);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    rerender(<ChatClient messages={[message('m1')]} paymentMethods={paymentMethods} />);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    rerender(<ChatClient messages={[message('m1'), message('m2')]} paymentMethods={paymentMethods} />);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+
   it('sends the text to /api/chat, reads the last NDJSON line and reloads from the database', async () => {
     const send = vi.fn(async () => ndjson({ type: 'processing' }, { type: 'response', text: 'Anotei.', proposalIds: ['p1'], userMessageId: 'm1' }));
     const user = userEvent.setup();

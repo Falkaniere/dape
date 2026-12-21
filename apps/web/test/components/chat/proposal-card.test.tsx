@@ -6,8 +6,13 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { ProposalCard } from '@/components/chat/proposal-card';
 import type { ProposalCardInfo } from '@/components/chat/proposal-card';
 
+const paymentMethods = [{ id: 'c1', name: 'Conta Itaú', type: 'account' as const }];
+const correction = {
+  type: 'expense' as const, amountText: '84,90', description: 'Mercado', dateText: '05/01/2027', paymentMethodId: 'c1', installmentsText: '', interestText: '',
+  category: 'mercado' as const, linkId: 'b1', nicknameCounterpart: null, unread: [],
+};
 const card = (over: Partial<ProposalCardInfo> = {}): ProposalCardInfo => ({
-  id: 'p1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: '05/01/2027', paymentMethod: 'Conta Itaú', ...over,
+  id: 'p1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: '05/01/2027', paymentMethod: 'Conta Itaú', correction, ...over,
 });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
@@ -33,7 +38,7 @@ describe('CartaoProposta', () => {
     expect(screen.getByText('R$ 84,90')).toBeInTheDocument();
     expect(screen.getByText('05/01/2027 · Conta Itaú')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
-    expect(screen.getByRole('link', { name: 'Corrigir' })).toHaveAttribute('href', '/accounts');
+    expect(screen.getByRole('button', { name: 'Corrigir' })).toBeEnabled();
   });
 
   it('"Está certo" confirms with Idempotency-Key and then offers Undo', async () => {
@@ -52,6 +57,53 @@ describe('CartaoProposta', () => {
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     expect(send.mock.calls[1]?.[0]).toBe('/api/transactions/L1/undo');
     expect(await screen.findByText(/Desfeito/)).toBeInTheDocument();
+  });
+
+  it('"Corrigir" opens the form filled in, and saving replaces the proposal', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1', summary: 'R$ 94,90 · Mercado · hoje · Conta Itaú', effects: [] }));
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<ProposalCard card={card()} paymentMethods={paymentMethods} send={send} onChange={onChange} />);
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    expect(screen.queryByRole('button', { name: 'Está certo' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('O que foi')).toHaveValue('Mercado');
+    expect(screen.getByLabelText('Conta ou cartão')).toHaveValue('c1');
+    expect(screen.getByLabelText('Quando (opcional)')).toHaveValue('05/01/2027');
+    const amount = screen.getByLabelText('Valor');
+    expect(amount).toHaveValue('84,90');
+    await user.clear(amount);
+    await user.type(amount, '94,90');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    const [url, init] = send.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/transactions');
+    expect(JSON.parse(init.body as string)).toMatchObject({ replaces_proposal_id: 'p1', amount_text: '94,90', category: 'mercado', link_id: 'b1' });
+    expect(await screen.findByText('R$ 94,90 · Mercado · hoje · Conta Itaú')).toBeInTheDocument();
+    expect(screen.queryByText('R$ 84,90')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Voltar" closes the correction without sending anything', async () => {
+    const send = vi.fn<typeof fetch>();
+    const user = userEvent.setup();
+    render(<ProposalCard card={card()} paymentMethods={paymentMethods} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('what the form cannot represent (transfer, debt payment) is corrected by message', async () => {
+    const user = userEvent.setup();
+    render(<ProposalCard card={card({ correction: null })} paymentMethods={paymentMethods} />);
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    expect(screen.getByText(/Escreva na conversa o que está errado/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
+  });
+
+  it('a discarded proposal says why it is gone', () => {
+    render(<ProposalCard card={card({ status: 'discarded' })} />);
+    expect(screen.getByText('Você corrigiu ou descartou essa proposta.')).toBeInTheDocument();
   });
 
   it('likely duplicate asks for extra confirmation', async () => {
@@ -74,5 +126,60 @@ describe('CartaoProposta', () => {
     b.unmount();
     render(<ProposalCard card={card({ status: 'expired' })} />);
     expect(screen.getByText('Essa proposta não está mais disponível.')).toBeInTheDocument();
+  });
+
+  const open = async (over: Partial<typeof correction> | Record<string, unknown> = {}, send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1', summary: 'ok', effects: [] }))) => {
+    const user = userEvent.setup();
+    render(<ProposalCard card={card({ correction: { ...correction, ...over } as never })} paymentMethods={paymentMethods} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    return { user, send };
+  };
+  const sent = (send: ReturnType<typeof vi.fn<typeof fetch>>) => JSON.parse(send.mock.calls[0]?.[1]?.body as string) as Record<string, unknown>;
+
+  it('a text the app could not read is asked for instead of becoming a default', async () => {
+    const { user, send } = await open({ dateText: '', unread: ['date', 'installments'] });
+    expect(screen.getByLabelText('Quando')).toBeRequired();
+    expect(screen.getByLabelText('Parcelas')).toBeRequired();
+    expect(screen.getByLabelText('Juros (opcional)')).not.toBeRequired();
+    expect(screen.getAllByText('Não entendi na mensagem. Preencha para salvar.')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('changing the type drops the category, link and person of the original', async () => {
+    const { user, send } = await open({ nicknameCounterpart: 'Bia' });
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'income');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(sent(send)).toMatchObject({ type: 'income', category: null, link_id: null, nickname_counterpart: null });
+  });
+
+  it('the link and the person that go along are visible and can be removed', async () => {
+    const { user, send } = await open({ nicknameCounterpart: 'Bia' });
+    await user.click(screen.getByRole('checkbox', { name: 'Manter ligado ao cadastro' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Anotar que Bia te deve' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(sent(send)).toMatchObject({ link_id: null, nickname_counterpart: null, category: 'mercado' });
+  });
+
+  it('a retry answered as repeated says the first attempt is the one that was saved', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(200, { transaction_id: 'L1', repeated: true }));
+    const { user } = await open({}, send);
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText(/Já tinha sido salvo na primeira tentativa/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+  });
+
+  it('keeps keyboard focus on the card when the correction opens, closes and saves', async () => {
+    const { user } = await open();
+    const article = screen.getByRole('article');
+    expect(document.activeElement).not.toBe(document.body);
+    expect(article).toContainElement(document.activeElement as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.getByRole('button', { name: 'Corrigir' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await screen.findByText('Anotado.');
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toHaveFocus();
   });
 });

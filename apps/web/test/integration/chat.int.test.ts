@@ -84,6 +84,7 @@ describe('chat (integration, fake AI)', () => {
     expect(await version()).toBe(before); // a proposal does not affect the Map
 
     const [card] = await executor.withUserDbTransaction(CLAIMS, (tx) => chat.conversations.messagesProposals(tx, [r.userMessageId]));
+    expect(card?.missingFields).toEqual([]);
     expect(card).toMatchObject({ id: r.proposalIds[0], status: 'pending' });
     expect(JSON.stringify(card?.data)).toContain('8490');
 

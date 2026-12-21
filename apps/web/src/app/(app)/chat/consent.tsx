@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { requestJson } from '@/client/request-json';
 import { Button } from '@/components/button';
+import { RichText } from '@/components/rich-text';
 
 /** AI terms of use. Without a current acceptance, chat stays off and manual entry keeps working. */
 export function Consent({ terms, version, send = (...a) => fetch(...a) }: { terms: string; version: string; send?: typeof fetch }) {
@@ -18,16 +20,16 @@ export function Consent({ terms, version, send = (...a) => fetch(...a) }: { term
     if (!accepted || sending) return;
     setSending(true);
     setError(null);
-    const r = await send('/api/ai/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) });
+    const r = await requestJson(send, '/api/ai/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) });
     setSending(false);
     if (r.ok) router?.refresh();
-    else setError(((await r.json()) as { error?: { message: string } }).error?.message ?? 'Não deu para registrar agora.');
+    else setError(r.body.error?.message ?? 'Não deu para registrar agora.');
   }
 
   return (
     <section aria-labelledby="title-terms" className="flex flex-col gap-4">
       <h2 id="title-terms" className="m-0 font-heading text-xl font-bold">Antes de conversar</h2>
-      <div className="max-h-[50dvh] overflow-y-auto rounded-2xl bg-white p-4 text-[15px] leading-[1.5] whitespace-pre-line">{terms}</div>
+      <div className="max-h-[50dvh] overflow-y-auto rounded-2xl bg-white p-4"><RichText text={terms} /></div>
       <form onSubmit={(e) => void accept(e)} className="flex flex-col gap-3">
         <label className="flex min-h-11 items-start gap-3 leading-[1.4]">
           <input type="checkbox" className="mt-0.5 size-5 flex-none accent-plum" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />

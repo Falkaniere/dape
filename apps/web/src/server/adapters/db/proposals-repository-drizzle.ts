@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewProposal, LockedProposal, ProposalsRepository } from '../../ports/proposals-repository';
 import { drizzleOf } from './with-user-db-transaction';
@@ -19,6 +19,10 @@ export class ProposalsRepositoryDrizzle implements ProposalsRepository {
 
   async markConfirmed(tx: Tx, id: string, transactionId: string): Promise<void> {
     await drizzleOf(tx).update(t.proposals).set({ status: 'confirmed', transactionId }).where(eq(t.proposals.id, id));
+  }
+
+  async discard(tx: Tx, ids: readonly string[]): Promise<void> {
+    await drizzleOf(tx).update(t.proposals).set({ status: 'discarded' }).where(inArray(t.proposals.id, [...ids]));
   }
 
   async siblingReceivables(tx: Tx, proposalId: string): Promise<{ id: string; data: unknown }[]> {

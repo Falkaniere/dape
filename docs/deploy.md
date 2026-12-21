@@ -66,4 +66,4 @@ Verifique o domínio (registros SPF/DKIM), crie uma chave de API e use-a como se
 
 - T43: rodar a avaliação (`pnpm eval --rota texto --limite-usd 5 …`) e escolher modelo e effort.
 - T47: processar uma fatura real do Itaú com senha e rodar a avaliação de documentos.
-- T50: testers reais, medição de custo e revisão jurídica de `privacy.md` e `terms.md` (hoje rascunhos).
+- T50: testers reais, medição de custo e, antes de abrir para outras pessoas, um canal de contato em `privacy.md` e a confirmação do prazo de retenção da Anthropic.
