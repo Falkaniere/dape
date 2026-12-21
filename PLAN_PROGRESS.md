@@ -391,8 +391,14 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
   - Mapa: com meta impossível, `Guardar este ritmo` fica desativado e o aviso aparece junto dele; alertas viram uma frase por tipo, com os meses recolhidos.
   - Conversa: abre na última mensagem; `Corrigir` abre o formulário preenchido no próprio cartão. Salvar descarta a proposta original (e os `receivables` ligados a ela) na mesma transação do banco; proposta que não está pendente responde 409.
   - Sem conexão, toda escrita mostra o aviso, libera o botão e mantém o que foi digitado.
-  - Ajustes: os links de exportação apontam para a rota existente; termo da IA, privacidade e termos aparecem formatados. O aviso de rascunho continua visível: a revisão do texto é **PENDING (HUMANO)**.
+  - Ajustes: os links de exportação apontam para a rota existente; termo da IA, privacidade e termos aparecem formatados. O dono do projeto revisou os textos e pediu para tirar as marcas de rascunho (aviso no topo, contato a preencher e nota sobre a retenção da Anthropic).
   - Foco e borda dos campos com contraste de pelo menos 3:1.
 - **Testes:** unitários de cada arquivo novo, `test/components/offline.test.tsx` (todas as telas que escrevem), `test/config/theme-contrast.test.ts`, integração da correção em `confirm-concurrent.int.test.ts` e `e2e/chat-correction.spec.ts`.
 - **Decisões:** `client/request-json.ts` é o único ponto que trata falha de rede e resposta que não é JSON; transferência, pagamento de dívida, pagamento de fatura e estorno não cabem no formulário manual, então `Corrigir` pede para escrever na conversa; a correção leva junto `category`, `link_id` e `nickname_counterpart`, que o formulário não mostra.
 - **Sem teste próprio:** `app/(app)/settings/page.tsx` só compõe componentes testados; o adaptador `proposals-repository-drizzle.ts` é coberto pela integração.
+
+### Ajustes após a revisão de código
+
+- `Corrigir`: data, parcelas ou juros que o app não entendeu ficam obrigatórios; categoria, vínculo e pessoa só seguem com o tipo original, e vínculo e pessoa podem ser desmarcados; o foco do teclado acompanha o cartão; uma nova tentativa depois de resposta perdida avisa que valeu a primeira.
+- **Anotado para depois:** `Voltar` ativo durante o envio; depois de recarregar, o cartão corrigido mostra o valor antigo; o alerta corta em 24 meses e diz `de X a Y`; `discard` sem filtro de status; faltam testes de integração com proposta de outro usuário e com a mesma chave; a primeira configuração e a conversa não usam `request-json.ts`.
+- **Textos, para antes de abrir a outras pessoas:** sem canal de contato; o termo da IA diz que o aceite pode ser retirado, mas nenhuma tela faz isso; o prazo de retenção da Anthropic não aparece.

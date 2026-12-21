@@ -25,9 +25,9 @@ export class ConversationsRepositorySql implements ConversationsRepository {
 
   async messagesProposals(tx: Tx, messageIds: readonly string[]): Promise<ConversationProposal[]> {
     if (messageIds.length === 0) return [];
-    const lines = await sqlOf(tx)<{ id: string; message_id: string; status: ConversationProposal['status']; data: unknown; transaction_id: string | null }[]>`
-      select id, message_id, status::text as status, data, transaction_id from app.proposals
+    const lines = await sqlOf(tx)<{ id: string; message_id: string; status: ConversationProposal['status']; data: unknown; missing_fields: string[]; transaction_id: string | null }[]>`
+      select id, message_id, status::text as status, data, missing_fields, transaction_id from app.proposals
       where message_id = any(${messageIds as string[]}::uuid[]) order by created_at asc, id asc`;
-    return lines.map((l) => ({ id: l.id, messageId: l.message_id, status: l.status, data: l.data, transactionId: l.transaction_id }));
+    return lines.map((l) => ({ id: l.id, messageId: l.message_id, status: l.status, data: l.data, missingFields: l.missing_fields, transactionId: l.transaction_id }));
   }
 }

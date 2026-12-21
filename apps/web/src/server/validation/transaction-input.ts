@@ -55,7 +55,10 @@ export const proposalDataSchema = z.strictObject({
 });
 export type ProposalData = z.infer<typeof proposalDataSchema>;
 
-/** Starting values of the manual form, as the texts a person would type. The last three have no field: they are only carried along. */
+export const UNREAD_FIELDS = ['date', 'installments', 'interest'] as const;
+export type UnreadField = (typeof UNREAD_FIELDS)[number];
+
+/** Starting values of the manual form, as the texts a person would type. The last three before `unread` have no text field: they are carried along. */
 export interface TransactionDraft {
   type: 'expense' | 'income';
   amountText: string;
@@ -67,4 +70,6 @@ export interface TransactionDraft {
   category: Category | null;
   linkId: string | null;
   nicknameCounterpart: string | null;
+  /** Optional fields whose text could not be read: blank would be saved as a default, so the form requires them. */
+  unread: UnreadField[];
 }

@@ -18,7 +18,7 @@ describe('getConversation', () => {
           currentConversation: async () => 'c1',
           add: async () => undefined,
           last: async () => [{ id: 'm1', role: 'user', text: 'mercado 84,90' }, { id: 'm2', role: 'assistant', text: 'Anotei.' }],
-          messagesProposals: async () => [{ id: 'p1', messageId: 'm1', status: 'pending', data, transactionId: null }],
+          messagesProposals: async () => [{ id: 'p1', messageId: 'm1', status: 'pending', data, missingFields: [], transactionId: null }],
         },
       },
       {} as Tx,

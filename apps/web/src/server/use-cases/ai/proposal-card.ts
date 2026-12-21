@@ -1,6 +1,6 @@
 import { cents, formatBrl, formatBrDate, civilDate, ppm } from '@dape/core';
 import type { ConversationProposal } from '../../ports/conversations-repository';
-import { proposalDataSchema } from '../../validation/transaction-input';
+import { proposalDataSchema, UNREAD_FIELDS } from '../../validation/transaction-input';
 import type { ProposalData, TransactionDraft } from '../../validation/transaction-input';
 import { formatRate } from '../proposals/create-proposal';
 
@@ -19,7 +19,7 @@ export interface ProposalCardData {
   correction: TransactionDraft | null;
 }
 
-function buildCorrection(d: ProposalData): TransactionDraft | null {
+function buildCorrection(d: ProposalData, missingFields: readonly string[]): TransactionDraft | null {
   if (d.type !== 'expense' && d.type !== 'income') return null;
   return {
     type: d.type,
@@ -33,6 +33,7 @@ function buildCorrection(d: ProposalData): TransactionDraft | null {
     category: d.category,
     linkId: d.linkId,
     nicknameCounterpart: d.nicknameCounterpart,
+    unread: UNREAD_FIELDS.filter((f) => missingFields.includes(f)),
   };
 }
 
@@ -52,6 +53,6 @@ export function buildProposalCard(p: ConversationProposal, paymentMethodNames: R
     installments: d.installments,
     date: d.date === null ? null : formatBrDate(civilDate(d.date)),
     paymentMethod: d.paymentMethodId === null ? null : (paymentMethodNames.get(d.paymentMethodId) ?? null),
-    correction: buildCorrection(d),
+    correction: buildCorrection(d, p.missingFields),
   };
 }

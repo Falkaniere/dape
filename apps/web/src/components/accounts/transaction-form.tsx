@@ -5,13 +5,15 @@ import type { FormEvent } from 'react';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { BUTTON_TEXT, FIELD, LABEL, TITLE_SECAO } from '../styles';
-import type { TransactionDraft } from '@/server/validation/transaction-input';
+import type { TransactionDraft, UnreadField } from '@/server/validation/transaction-input';
 
 export interface PaymentMethodOption {
   id: string;
   name: string;
   type: 'account' | 'card';
 }
+
+const REPEATED = 'Já tinha sido salvo na primeira tentativa. Se você mudou algo depois, essa mudança não entrou.';
 
 interface Props {
   paymentMethods: PaymentMethodOption[];
@@ -29,6 +31,7 @@ export interface CreatedTransaction {
   transactionId: string;
   summary: string;
   effects: string[];
+  repeated?: boolean;
 }
 
 /**
@@ -45,6 +48,16 @@ export function TransactionForm({
   const [duplicate, setDuplicate] = useState<string[] | null>(null);
   const [created, setCreated] = useState<CreatedTransaction | null>(null);
   const [undone, setUndone] = useState(false);
+  const [type, setType] = useState(initial.type ?? 'expense');
+  const [keepLink, setKeepLink] = useState(true);
+  const [keepCounterpart, setKeepCounterpart] = useState(true);
+  // Category, link and person only make sense for the type they were read with.
+  const sameType = type === (initial.type ?? 'expense');
+  const linkId = sameType ? (initial.linkId ?? null) : null;
+  const counterpart = sameType ? (initial.nicknameCounterpart ?? null) : null;
+  const unread = (field: UnreadField) => initial.unread?.includes(field) ?? false;
+  const optional = (field: UnreadField) => (unread(field) ? '' : ' (opcional)');
+  const hint = (field: UnreadField) => unread(field) && <p className="m-0 text-[15px] text-muted">Não entendi na mensagem. Preencha para salvar.</p>;
 
   async function save(e: FormEvent<HTMLFormElement>, confirmAnyway = false) {
     e.preventDefault();
@@ -54,20 +67,23 @@ export function TransactionForm({
     setSending(true);
     setError(null);
     setDuplicate(null);
-    const r = await requestJson<{ transaction_id: string; summary: string; effects: string[]; suspicions: string[] }>(send, '/api/transactions', {
+    const r = await requestJson<{ transaction_id: string; summary: string; effects: string[]; suspicions: string[]; repeated?: boolean }>(send, '/api/transactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         idempotency_key: key.current, confirm_anyway: confirmAnyway, type: text('type'), amount_text: String(f.get('amount') ?? ''),
         description: String(f.get('description') ?? ''), date_text: text('date'), payment_method_id: text('paymentMethod'), destination_id: null, installments_text: text('installments'),
-        interest_text: text('interest'), category: initial.category ?? null, reversed_transaction_id: null, link_id: initial.linkId ?? null, nickname_counterpart: initial.nicknameCounterpart ?? null,
+        interest_text: text('interest'), category: sameType ? (initial.category ?? null) : null, reversed_transaction_id: null,
+        link_id: keepLink ? linkId : null, nickname_counterpart: keepCounterpart ? counterpart : null,
         ...(replacesProposalId !== undefined && { replaces_proposal_id: replacesProposalId }),
       }),
     });
     const { body } = r;
     setSending(false);
     if (r.status === 201 || r.status === 200) {
-      const saved = { transactionId: body.transaction_id ?? '', summary: body.summary ?? '', effects: body.effects ?? [] };
+      // A retry of a request whose response was lost: the server kept the first version and sends no summary.
+      const summary = body.repeated ? REPEATED : `${body.summary ?? ''}`;
+      const saved = { transactionId: body.transaction_id ?? '', summary, effects: body.effects ?? [], repeated: body.repeated === true };
       setCreated(saved);
       setUndone(false);
       key.current = crypto.randomUUID();
@@ -91,7 +107,7 @@ export function TransactionForm({
       <h2 id={`${id}-title`} className={TITLE_SECAO}>{title}</h2>
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2">
         <label htmlFor={`${id}-type`} className={LABEL}>Tipo</label>
-        <select id={`${id}-type`} className={FIELD} name="type" defaultValue={initial.type ?? 'expense'}>
+        <select id={`${id}-type`} className={FIELD} name="type" value={type} onChange={(e) => setType(e.target.value as 'expense' | 'income')}>
           <option value="expense">Gasto</option>
           <option value="income">Entrada</option>
         </select>
@@ -104,12 +120,25 @@ export function TransactionForm({
           <option value="" disabled>Escolha…</option>
           {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-        <label htmlFor={`${id}-date`} className={LABEL}>Quando (opcional)</label>
-        <input id={`${id}-date`} className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" defaultValue={initial.dateText} />
-        <label htmlFor={`${id}-installments`} className={LABEL}>Parcelas (opcional)</label>
-        <input id={`${id}-installments`} className={FIELD} name="installments" placeholder="10x" defaultValue={initial.installmentsText} />
-        <label htmlFor={`${id}-interest`} className={LABEL}>Juros (opcional)</label>
-        <input id={`${id}-interest`} className={FIELD} name="interest" placeholder="2% ao mês" defaultValue={initial.interestText} />
+        <label htmlFor={`${id}-date`} className={LABEL}>Quando{optional('date')}</label>
+        <input id={`${id}-date`} className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" defaultValue={initial.dateText} required={unread('date')} />
+        {hint('date')}
+        <label htmlFor={`${id}-installments`} className={LABEL}>Parcelas{optional('installments')}</label>
+        <input id={`${id}-installments`} className={FIELD} name="installments" placeholder="10x" defaultValue={initial.installmentsText} required={unread('installments')} />
+        {hint('installments')}
+        <label htmlFor={`${id}-interest`} className={LABEL}>Juros{optional('interest')}</label>
+        <input id={`${id}-interest`} className={FIELD} name="interest" placeholder="2% ao mês" defaultValue={initial.interestText} required={unread('interest')} />
+        {hint('interest')}
+        {linkId !== null && (
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={keepLink} onChange={(e) => setKeepLink(e.target.checked)} />Manter ligado ao cadastro
+          </label>
+        )}
+        {counterpart !== null && (
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={keepCounterpart} onChange={(e) => setKeepCounterpart(e.target.checked)} />Anotar que {counterpart} te deve
+          </label>
+        )}
         <Button type="submit" className="mt-2 h-[52px] text-lg" disabled={sending}>Salvar</Button>
         {duplicate && (
           <div role="alert" className="flex flex-col gap-2 rounded-xl bg-sky px-4 py-3">
@@ -123,7 +152,7 @@ export function TransactionForm({
       </form>
       {created && !undone && (
         <div role="status" className="flex flex-col gap-1 rounded-2xl bg-sky p-4">
-          <p className="m-0 font-bold">Salvei: {created.summary}</p>
+          <p className="m-0 font-bold">{created.repeated ? created.summary : `Salvei: ${created.summary}`}</p>
           {created.effects.map((ef) => <p key={ef} className="m-0 text-[15px] text-muted">{ef}</p>)}
           <button type="button" onClick={() => void undo()} className={BUTTON_TEXT}>Desfazer</button>
         </div>

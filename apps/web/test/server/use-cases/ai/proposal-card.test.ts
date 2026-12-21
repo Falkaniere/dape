@@ -7,7 +7,7 @@ const data = (over: Record<string, unknown> = {}) => ({
   installments: 1, interestPpm: null, category: null, reversedId: null, linkId: null, linkType: null, nicknameCounterpart: null, source: 'chat',
   kind: 'transaction', transactionProposalId: null, documentInstallment: null, ...over,
 });
-const proposal = (d: unknown, over: Partial<ConversationProposal> = {}): ConversationProposal => ({ id: 'p1', messageId: 'm1', status: 'pending', data: d, transactionId: null, ...over });
+const proposal = (d: unknown, over: Partial<ConversationProposal> = {}): ConversationProposal => ({ id: 'p1', messageId: 'm1', status: 'pending', data: d, missingFields: [], transactionId: null, ...over });
 const paymentMethods = new Map([['cc', 'Conta Itaú']]);
 
 describe('buildProposalCard', () => {
@@ -33,13 +33,18 @@ describe('buildProposalCard', () => {
     const c = buildProposalCard(proposal(data({ amount: 180000, totalAmount: 200000, installments: 10, interestPpm: 25000, category: 'compras', linkId: 'b1' })), paymentMethods);
     expect(c?.correction).toEqual({
       type: 'expense', amountText: '1.800,00', description: 'Mercado', dateText: '05/01/2027', paymentMethodId: 'cc', installmentsText: '10x',
-      interestText: '2,5% ao mês', category: 'compras', linkId: 'b1', nicknameCounterpart: null,
+      interestText: '2,5% ao mês', category: 'compras', linkId: 'b1', nicknameCounterpart: null, unread: [],
     });
   });
 
   it('a proposal with missing data can still be corrected', () => {
     expect(buildProposalCard(proposal(data({ amount: null, totalAmount: null, date: null, paymentMethodId: null })), paymentMethods)?.correction)
       .toMatchObject({ amountText: '', dateText: '', paymentMethodId: '', installmentsText: '', interestText: '' });
+  });
+
+  it('tells the form which optional texts could not be read, so blank is not taken as a default', () => {
+    const p = proposal(data({ date: null }), { missingFields: ['date', 'installments', 'amount', 'link'] });
+    expect(buildProposalCard(p, paymentMethods)?.correction?.unread).toEqual(['date', 'installments']);
   });
 
   it('types the form does not have bring no correction', () => {

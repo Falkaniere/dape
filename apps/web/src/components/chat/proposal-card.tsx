@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requestJson } from '../../client/request-json';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { CreatedTransaction, PaymentMethodOption } from '../accounts/transaction-form';
@@ -42,6 +42,16 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
   const [correctedSummary, setCorrectedSummary] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Opening, closing and saving a correction unmount the focused button: keyboard focus moves to what replaced it.
+  const focusTarget = useRef<HTMLElement | null>(null);
+  const moveFocus = useRef(false);
+  const takeFocus = (element: HTMLElement | null) => { focusTarget.current = element ?? focusTarget.current; };
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    focusTarget.current?.focus();
+  }, [state]);
 
   async function confirm(anyway = false) {
     if (busy) return;
@@ -64,6 +74,7 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
   }
 
   function corrected(saved: CreatedTransaction) {
+    moveFocus.current = true;
     setTransactionId(saved.transactionId);
     setCorrectedSummary(saved.summary);
     setState('confirmed');
@@ -72,6 +83,7 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
 
   function toggleCorrection(open: boolean) {
     setError(null);
+    moveFocus.current = true;
     setState(open ? 'correcting' : 'pending');
   }
 
@@ -107,11 +119,11 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
       {state === 'pending' && (
         <div className="flex gap-2">
           <Button type="button" className="h-[46px] flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
-          <button type="button" className={`${BUTTON_CONTORNO} h-[46px] flex-1`} disabled={busy} onClick={() => toggleCorrection(true)}>Corrigir</button>
+          <button type="button" className={`${BUTTON_CONTORNO} h-[46px] flex-1`} disabled={busy} onClick={() => toggleCorrection(true)} ref={takeFocus}>Corrigir</button>
         </div>
       )}
       {state === 'correcting' && (
-        <div className="flex flex-col gap-2 border-t border-line-light pt-3">
+        <div ref={takeFocus} tabIndex={-1} className="flex flex-col gap-2 border-t border-line-light pt-3">
           {card.correction === null
             ? <p className="m-0">Escreva na conversa o que está errado, e eu preparo de novo.</p>
             : <TransactionForm title="Corrigir lançamento" paymentMethods={paymentMethods} initial={card.correction} replacesProposalId={card.id} onSaved={corrected} send={send} />}
@@ -121,7 +133,7 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
       {state === 'confirmed' && (
         <div className="flex flex-wrap items-center gap-4">
           <span role="status" className="font-bold">Anotado.</span>
-          <button type="button" disabled={busy} onClick={() => void undo()} className={BUTTON_TEXT}>Desfazer</button>
+          <button type="button" disabled={busy} onClick={() => void undo()} className={BUTTON_TEXT} ref={takeFocus}>Desfazer</button>
         </div>
       )}
       {state === 'undone' && <p role="status" className="m-0 text-muted">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
