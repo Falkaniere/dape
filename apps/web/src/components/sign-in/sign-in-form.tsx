@@ -18,7 +18,6 @@ const STYLE_LABEL = 'text-[15px] font-bold';
 const STYLE_FIELD = 'h-[50px] w-full rounded-xl border-0 bg-white px-4 text-base text-plum';
 const STYLE_MAIN_BUTTON = 'mt-1.5 h-[52px] rounded-xl border-0 bg-accent text-lg font-bold text-plum disabled:opacity-60';
 const STYLE_BUTTON_SECONDARY = 'h-12 rounded-xl border border-plum-soft bg-transparent text-base text-white';
-const STYLE_FOCUS = '[&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-destaque';
 
 /** Passwordless sign-in: e-mail → 6-digit code. The format is validated before any call to the server. */
 export function SignInForm({ authenticator, onSuccess }: Props) {
@@ -58,7 +57,7 @@ export function SignInForm({ authenticator, onSuccess }: Props) {
   }
 
   return (
-    <form onSubmit={step === 'email' ? sendEmail : sendCode} noValidate className={`m-0 flex flex-col gap-3 ${STYLE_FOCUS}`}>
+    <form onSubmit={step === 'email' ? sendEmail : sendCode} noValidate className="m-0 flex flex-col gap-3">
       {step === 'email' ? (
         <>
           <h1 className={STYLE_TITLE}>Comece seu mapa</h1>

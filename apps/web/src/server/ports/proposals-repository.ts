@@ -26,6 +26,8 @@ export interface ProposalsRepository extends ProposalPersistence {
   /** `select … for update`: serializes concurrent confirmations of the same proposal. */
   lock(tx: Tx, id: string): Promise<LockedProposal | null>;
   markConfirmed(tx: Tx, id: string, transactionId: string): Promise<void>;
+  /** Takes proposals out of play without deleting them; they can no longer be confirmed. */
+  discard(tx: Tx, ids: readonly string[]): Promise<void>;
   /** Pending `receivables` proposals tied to the transaction's proposal. */
   siblingReceivables(tx: Tx, proposalId: string): Promise<{ id: string; data: unknown }[]>;
 }

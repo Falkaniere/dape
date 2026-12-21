@@ -1,9 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { BUTTON_TEXT, FIELD, LABEL, TITLE_SECAO } from '../styles';
+import type { TransactionDraft } from '@/server/validation/transaction-input';
 
 export interface PaymentMethodOption {
   id: string;
@@ -15,11 +17,15 @@ interface Props {
   paymentMethods: PaymentMethodOption[];
   onChange?: () => void;
   send?: typeof fetch;
-  /** Original chat text, when the AI failed: fills in "O que foi". */
-  initialDescription?: string;
+  title?: string;
+  /** Starting values: the original chat text when the AI failed, or the proposal being corrected. */
+  initial?: Partial<TransactionDraft>;
+  /** Proposal this transaction takes the place of: the server discards it together with the save. */
+  replacesProposalId?: string;
+  onSaved?: (created: CreatedTransaction) => void;
 }
 
-interface Created {
+export interface CreatedTransaction {
   transactionId: string;
   summary: string;
   effects: string[];
@@ -29,12 +35,15 @@ interface Created {
  * Manual form: same input as the AI (`TransactionInput`), sent to POST /api/transactions, which creates the proposal
  * and then confirms it. The `idempotency_key` stays stable per attempt: a double click creates only 1 transaction.
  */
-export function TransactionForm({ paymentMethods, onChange, send = (...a) => fetch(...a), initialDescription = '' }: Props) {
+export function TransactionForm({
+  paymentMethods, onChange, send = (...a) => fetch(...a), title = 'Lançar um gasto ou uma entrada', initial = {}, replacesProposalId, onSaved,
+}: Props) {
+  const id = useId();
   const key = useRef(crypto.randomUUID());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<string[] | null>(null);
-  const [created, setCreated] = useState<Created | null>(null);
+  const [created, setCreated] = useState<CreatedTransaction | null>(null);
   const [undone, setUndone] = useState(false);
 
   async function save(e: FormEvent<HTMLFormElement>, confirmAnyway = false) {
@@ -45,23 +54,24 @@ export function TransactionForm({ paymentMethods, onChange, send = (...a) => fet
     setSending(true);
     setError(null);
     setDuplicate(null);
-    const r = await send('/api/transactions', {
+    const r = await requestJson<{ transaction_id: string; summary: string; effects: string[]; suspicions: string[] }>(send, '/api/transactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         idempotency_key: key.current, confirm_anyway: confirmAnyway, type: text('type'), amount_text: String(f.get('amount') ?? ''),
         description: String(f.get('description') ?? ''), date_text: text('date'), payment_method_id: text('paymentMethod'), destination_id: null, installments_text: text('installments'),
-        interest_text: text('interest'), category: null, reversed_transaction_id: null, link_id: null, nickname_counterpart: null,
+        interest_text: text('interest'), category: initial.category ?? null, reversed_transaction_id: null, link_id: initial.linkId ?? null, nickname_counterpart: initial.nicknameCounterpart ?? null,
+        ...(replacesProposalId !== undefined && { replaces_proposal_id: replacesProposalId }),
       }),
     });
-    const body = (await r.json()) as {
-      transaction_id?: string; summary?: string; effects?: string[]; error?: { message: string }; suspicions?: string[];
-    };
+    const { body } = r;
     setSending(false);
     if (r.status === 201 || r.status === 200) {
-      setCreated({ transactionId: body.transaction_id ?? '', summary: body.summary ?? '', effects: body.effects ?? [] });
+      const saved = { transactionId: body.transaction_id ?? '', summary: body.summary ?? '', effects: body.effects ?? [] };
+      setCreated(saved);
       setUndone(false);
       key.current = crypto.randomUUID();
+      onSaved?.(saved);
       onChange?.();
     } else if (r.status === 409 && body.suspicions) setDuplicate(body.suspicions);
     else setError(body.error?.message ?? 'Não deu para salvar agora.');
@@ -69,37 +79,37 @@ export function TransactionForm({ paymentMethods, onChange, send = (...a) => fet
 
   async function undo() {
     if (!created) return;
-    const r = await send(`/api/transactions/${created.transactionId}/undo`, { method: 'POST' });
+    const r = await requestJson(send, `/api/transactions/${created.transactionId}/undo`, { method: 'POST' });
     if (r.ok) {
       setUndone(true);
       onChange?.();
-    } else setError('Não deu para desfazer agora.');
+    } else setError(r.body.error?.message ?? 'Não deu para desfazer agora.');
   }
 
   return (
-    <section aria-labelledby="title-transaction" className="flex flex-col gap-3">
-      <h2 id="title-transaction" className={TITLE_SECAO}>Lançar um gasto ou uma entrada</h2>
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
+      <h2 id={`${id}-title`} className={TITLE_SECAO}>{title}</h2>
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2">
-        <label htmlFor="type" className={LABEL}>Tipo</label>
-        <select id="type" className={FIELD} name="type" defaultValue="expense">
+        <label htmlFor={`${id}-type`} className={LABEL}>Tipo</label>
+        <select id={`${id}-type`} className={FIELD} name="type" defaultValue={initial.type ?? 'expense'}>
           <option value="expense">Gasto</option>
           <option value="income">Entrada</option>
         </select>
-        <label htmlFor="amount" className={LABEL}>Valor</label>
-        <input id="amount" className={FIELD} name="amount" inputMode="decimal" placeholder="84,90" required />
-        <label htmlFor="description" className={LABEL}>O que foi</label>
-        <input id="description" className={FIELD} name="description" defaultValue={initialDescription} required />
-        <label htmlFor="paymentMethod" className={LABEL}>Conta ou cartão</label>
-        <select id="paymentMethod" className={FIELD} name="paymentMethod" defaultValue="">
+        <label htmlFor={`${id}-amount`} className={LABEL}>Valor</label>
+        <input id={`${id}-amount`} className={FIELD} name="amount" inputMode="decimal" placeholder="84,90" defaultValue={initial.amountText} required />
+        <label htmlFor={`${id}-description`} className={LABEL}>O que foi</label>
+        <input id={`${id}-description`} className={FIELD} name="description" defaultValue={initial.description} required />
+        <label htmlFor={`${id}-paymentMethod`} className={LABEL}>Conta ou cartão</label>
+        <select id={`${id}-paymentMethod`} className={FIELD} name="paymentMethod" defaultValue={initial.paymentMethodId ?? ''}>
           <option value="" disabled>Escolha…</option>
           {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-        <label htmlFor="date" className={LABEL}>Quando (opcional)</label>
-        <input id="date" className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" />
-        <label htmlFor="installments" className={LABEL}>Parcelas (opcional)</label>
-        <input id="installments" className={FIELD} name="installments" placeholder="10x" />
-        <label htmlFor="interest" className={LABEL}>Juros (opcional)</label>
-        <input id="interest" className={FIELD} name="interest" placeholder="2% ao mês" />
+        <label htmlFor={`${id}-date`} className={LABEL}>Quando (opcional)</label>
+        <input id={`${id}-date`} className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" defaultValue={initial.dateText} />
+        <label htmlFor={`${id}-installments`} className={LABEL}>Parcelas (opcional)</label>
+        <input id={`${id}-installments`} className={FIELD} name="installments" placeholder="10x" defaultValue={initial.installmentsText} />
+        <label htmlFor={`${id}-interest`} className={LABEL}>Juros (opcional)</label>
+        <input id={`${id}-interest`} className={FIELD} name="interest" placeholder="2% ao mês" defaultValue={initial.interestText} />
         <Button type="submit" className="mt-2 h-[52px] text-lg" disabled={sending}>Salvar</Button>
         {duplicate && (
           <div role="alert" className="flex flex-col gap-2 rounded-xl bg-sky px-4 py-3">

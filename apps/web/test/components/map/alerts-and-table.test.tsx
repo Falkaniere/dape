@@ -21,6 +21,16 @@ describe('AlertasMes', () => {
     expect(alert).toHaveTextContent('Em março de 2027 o caixa fica negativo');
     expect(alert).toHaveAttribute('data-alert', 'negative_cash');
   });
+  it('the same alert in many months is one sentence, with the months folded away', () => {
+    const checked = steps.map((d) => ({ ...d, alerts: ['negative_cash' as const] }));
+    const { container } = render(<MonthAlerts steps={checked} />);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('De janeiro a junho de 2027 o caixa fica negativo, mesmo que a sua posição melhore. São os meses que não fecham.');
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details).toHaveTextContent('Ver os 6 meses');
+    expect(details.querySelectorAll('li')).toHaveLength(6);
+  });
   it('oferece "Ver como resolver" na Conversa', () => {
     const checked = steps.map((d) => (d.referenceMonth === '2027-03' ? { ...d, alerts: ['negative_cash' as const] } : d));
     render(<MonthAlerts steps={checked} />);

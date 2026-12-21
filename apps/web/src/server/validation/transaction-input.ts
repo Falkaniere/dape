@@ -54,3 +54,17 @@ export const proposalDataSchema = z.strictObject({
   documentInstallment: z.object({ number: z.number().int(), total: z.number().int() }).nullable(),
 });
 export type ProposalData = z.infer<typeof proposalDataSchema>;
+
+/** Starting values of the manual form, as the texts a person would type. The last three have no field: they are only carried along. */
+export interface TransactionDraft {
+  type: 'expense' | 'income';
+  amountText: string;
+  description: string;
+  dateText: string;
+  paymentMethodId: string;
+  installmentsText: string;
+  interestText: string;
+  category: Category | null;
+  linkId: string | null;
+  nicknameCounterpart: string | null;
+}

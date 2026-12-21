@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { getRequestUser } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
+import type { Tx } from '../../ports/db-transaction-executor';
 import type { ResponseHttp } from '../registry/handle-registry';
 import { transactionInputSchema } from '../../validation/transaction-input';
 import type { ProposalsHandlerDependencies } from './proposals-handler';
 import { recordManualTransaction } from './record-manual-transaction';
 import type { ManualResult } from './record-manual-transaction';
 
-const schema = transactionInputSchema.extend({ idempotency_key: z.uuid(), confirm_anyway: z.boolean().optional() });
+const schema = transactionInputSchema.extend({ idempotency_key: z.uuid(), confirm_anyway: z.boolean().optional(), replaces_proposal_id: z.uuid().optional() });
 
 /** Aborts the transaction (rollback) without storing an orphan proposal when there is a duplicate or data is missing. */
 class Abort extends Error {
@@ -23,6 +24,19 @@ function response(r: ManualResult): ResponseHttp {
     case 'duplicate': return { status: 409, body: { error: { field: 'duplicate', message: 'Parece que isso já foi lançado.' }, suspicions: r.suspicions } };
     case 'unavailable': return { status: 409, body: { error: { field: 'status', message: 'Não foi possível confirmar agora.' } } };
   }
+}
+
+/** Correction of a chat proposal: only a pending one can be replaced, so the same purchase never counts twice. */
+async function lockReplaced(dep: ProposalsHandlerDependencies, tx: Tx, id: string): Promise<void> {
+  const replaced = await dep.proposals.lock(tx, id);
+  if (replaced?.status !== 'pending') {
+    throw new Abort({ status: 409, body: { error: { field: 'replaces_proposal_id', message: 'Essa proposta não está mais pendente. Recarregue a conversa.' } } });
+  }
+}
+
+async function discardReplaced(dep: ProposalsHandlerDependencies, tx: Tx, id: string): Promise<void> {
+  const siblings = await dep.proposals.siblingReceivables(tx, id);
+  await dep.proposals.discard(tx, [id, ...siblings.map((s) => s.id)]);
 }
 
 /** POST /api/transactions (manual form). Double click on "Salvar" creates 1 transaction (same `idempotency_key`). */
@@ -41,7 +55,7 @@ export async function handleManualTransaction(
     const field = issue?.code === 'unrecognized_keys' ? (issue.keys[0] ?? 'body') : String(issue?.path[0] ?? 'body');
     return { status: 422, body: { error: { field, message: issue?.code === 'unrecognized_keys' ? `O campo "${field}" não é aceito.` : `Confira o campo "${field}".` } } };
   }
-  const { idempotency_key: key, confirm_anyway: anyway, ...input } = parse.data;
+  const { idempotency_key: key, confirm_anyway: anyway, replaces_proposal_id: replacedId, ...input } = parse.data;
 
   try {
     return await dep.executor.withUserDbTransaction(
@@ -49,8 +63,10 @@ export async function handleManualTransaction(
       async (tx): Promise<ResponseHttp> => {
         const previous = await dep.operation.findIdempotency(tx, key);
         if (previous !== null) return { status: 200, body: { transaction_id: previous.resourceId, repeated: true } };
+        if (replacedId !== undefined) await lockReplaced(dep, tx, replacedId);
         const r = await recordManualTransaction(dep, tx, input, { confirmAnyway: anyway === true });
         if (r.type !== 'created') throw new Abort(response(r));
+        if (replacedId !== undefined) await discardReplaced(dep, tx, replacedId);
         await dep.operation.recordIdempotency(tx, key, '/api/transactions', 201, r.transactionId);
         await dep.operation.recordEvent(tx, 'create', 'transaction', r.transactionId);
         return response(r);

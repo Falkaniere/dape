@@ -35,6 +35,11 @@ describe('FormularioLancamento', () => {
     expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
   });
 
+  it('two forms on the same screen keep their own labels', () => {
+    render(<><TransactionForm paymentMethods={paymentMethods} initial={{ description: 'A' }} /><TransactionForm paymentMethods={paymentMethods} initial={{ description: 'B' }} /></>);
+    expect(screen.getAllByLabelText('O que foi').map((f) => (f as HTMLInputElement).value)).toEqual(['A', 'B']);
+  });
+
   it('the button stays disabled while sending: a double click sends once', async () => {
     let release: (r: Response) => void = () => undefined;
     const send = vi.fn(() => new Promise<Response>((r) => { release = r; }));

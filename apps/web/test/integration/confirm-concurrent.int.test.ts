@@ -7,6 +7,7 @@ import { OperationRepositorySql } from '@/server/adapters/db/operation-repositor
 import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
 import { createProposal } from '@/server/use-cases/proposals/create-proposal';
+import { handleManualTransaction } from '@/server/use-cases/proposals/manual-transaction-handler';
 import { handleConfirmation, handleUndo } from '@/server/use-cases/proposals/proposals-handler';
 import type { ProposalsHandlerDependencies } from '@/server/use-cases/proposals/proposals-handler';
 import { newId } from '@/server/infra/ids';
@@ -54,6 +55,17 @@ describe('confirm and undo (integration)', () => {
     expect([a.status, b.status].sort()).toEqual([200, 201]);
     expect(await countTransactions('Concorrente')).toBe(1);
     expect(await admin`select 1 from app.events where user_id = ${A} and action = 'confirm'`).toHaveLength(1);
+  });
+
+  it('a correction stores the new transaction and the old proposal can no longer be confirmed', async () => {
+    const p = await propose({ description: 'Errado', amount_text: '31', nickname_counterpart: 'Bia' });
+    const correct = () => handleManualTransaction(dep, { body: { ...input({ description: 'Corrigido', amount_text: '32' }), idempotency_key: newId(), replaces_proposal_id: p.proposal_id }, credentials: credA, headerKey: null });
+    expect((await correct()).status).toBe(201);
+    expect((await handleConfirmation(dep, { proposalId: p.proposal_id, body: null, credentials: credA })).status).toBe(409);
+    expect((await correct()).status).toBe(409);
+    expect(await countTransactions('Corrigido')).toBe(1);
+    expect(await countTransactions('Errado')).toBe(0);
+    expect(await admin`select 1 from app.proposals where user_id = ${A} and status = 'pending' and data ->> 'transactionProposalId' = ${p.proposal_id}`).toHaveLength(0);
   });
 
   it('likely duplicate → 409; with confirm_anyway → 201', async () => {

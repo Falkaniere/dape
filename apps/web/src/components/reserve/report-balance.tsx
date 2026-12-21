@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { FIELD } from '../styles';
 
@@ -22,17 +23,16 @@ export function ReportBalance({ accountId, accountName, send = (...a) => fetch(.
     setSending(true);
     setError(null);
     setOk(false);
-    const r = await send('/api/registry/balances', {
+    const r = await requestJson(send, '/api/registry/balances', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idempotency_key: key.current, account_id: accountId, amount_text: String(f.get('balance') ?? ''), negative: f.get('negative') === 'on' }),
     });
-    const body = (await r.json()) as { error?: { message: string } };
     setSending(false);
     if (r.ok) {
       setOk(true);
       key.current = crypto.randomUUID();
       (onChange ?? (() => router?.refresh()))();
-    } else setError(body.error?.message ?? 'Não deu para salvar agora.');
+    } else setError(r.body.error?.message ?? 'Não deu para salvar agora.');
   }
 
   const id = `saldo-${accountId}`;

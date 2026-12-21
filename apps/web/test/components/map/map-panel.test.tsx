@@ -52,6 +52,28 @@ describe('MapPanel', () => {
     expect(screen.getByText('Gasto por dia: R$ 54,40')).toBeInTheDocument();
   });
 
+  it('impossible target: nothing can be stored and the notice sits with the button', async () => {
+    const send = vi.fn(async () => new Response('{}'));
+    const user = userEvent.setup();
+    panel({ ...g2, snapshot: { ...g2.snapshot, incomes: [] } }, 3000, send);
+    await user.click(screen.getByLabelText(/Quando quero sair/));
+    const button = screen.getByRole('button', { name: 'Guardar este ritmo' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(/Nem sem gastar nada dá para sair/);
+    await user.click(screen.getByLabelText(/Quanto gasto por dia/));
+    expect(button).toBeEnabled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('the stored notice goes away when the pace changes', async () => {
+    const user = userEvent.setup();
+    panel();
+    await user.click(screen.getByRole('button', { name: 'Guardar este ritmo' }));
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('only the "Guardar este ritmo" button writes (the preferences)', async () => {
     const send = vi.fn(async () => new Response('{}', { status: 200 }));
     const user = userEvent.setup();

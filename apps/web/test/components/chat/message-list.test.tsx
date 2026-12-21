@@ -14,7 +14,7 @@ describe('ListaMensagens', () => {
     const { container } = render(
       <MessageList
         messages={[
-          { id: 'm1', role: 'user', text: '<img src=x onerror=alert(1)> mercado 84,90', cards: [{ id: 'p1', messageId: 'm1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null }] },
+          { id: 'm1', role: 'user', text: '<img src=x onerror=alert(1)> mercado 84,90', cards: [{ id: 'p1', messageId: 'm1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null, correction: null }] },
           { id: 'm2', role: 'assistant', text: 'Anotei. Está certo?', cards: [] },
         ]}
       />,

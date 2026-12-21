@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { pdfNeedsPassword } from '../../client/pdf/unlock';
+import { requestJson } from '../../client/request-json';
 import { UnlockPdf } from './unlock-pdf';
 import { LABEL, TITLE_SECAO } from '../styles';
 
@@ -25,8 +26,8 @@ export function FileSelector({ onSend, send = (...a) => fetch(...a), needsPasswo
     setMessage(null);
     const body = new FormData();
     body.append('file', new File([bytes as BlobPart], name));
-    const r = await send('/api/documents', { method: 'POST', body: body });
-    const json = (await r.json()) as { document_id?: string; duplicate?: boolean; message?: string; error?: { message: string } };
+    const r = await requestJson<{ document_id: string; duplicate: boolean; message: string }>(send, '/api/documents', { method: 'POST', body: body });
+    const json = r.body;
     setBusy(false);
     if (r.status === 201 && json.document_id) {
       setMessage('Recebi o arquivo.');

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { createAuthenticatorSupabase } from '../../client/supabase-authenticator';
+import { requestJson } from '../../client/request-json';
 import type { Authenticator } from '../../client/authenticator';
 import { Button } from '../button';
 import { FIELD, LABEL, TITLE_SECAO } from '../styles';
@@ -38,10 +39,10 @@ export function DeleteProfile({ email, send = (...a) => fetch(...a), authenticat
     if (!correctWord || !/^\d{6}$/.test(code) || busy) return;
     setBusy(true);
     setError(null);
-    const r = await send('/api/profile/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmation, code }) });
+    const r = await requestJson(send, '/api/profile/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmation, code }) });
     setBusy(false);
     if (r.ok) onDelete();
-    else setError(((await r.json()) as { error?: { message: string } }).error?.message ?? 'Não deu para excluir agora.');
+    else setError(r.body.error?.message ?? 'Não deu para excluir agora.');
   }
 
   return (

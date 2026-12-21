@@ -29,6 +29,23 @@ describe('buildProposalCard', () => {
     expect(buildProposalCard(proposal(data({ kind: 'receivables' })), paymentMethods)).toBeNull();
   });
 
+  it('brings the raw fields to correct an expense, with the amount before interest', () => {
+    const c = buildProposalCard(proposal(data({ amount: 180000, totalAmount: 200000, installments: 10, interestPpm: 25000, category: 'compras', linkId: 'b1' })), paymentMethods);
+    expect(c?.correction).toEqual({
+      type: 'expense', amountText: '1.800,00', description: 'Mercado', dateText: '05/01/2027', paymentMethodId: 'cc', installmentsText: '10x',
+      interestText: '2,5% ao mês', category: 'compras', linkId: 'b1', nicknameCounterpart: null,
+    });
+  });
+
+  it('a proposal with missing data can still be corrected', () => {
+    expect(buildProposalCard(proposal(data({ amount: null, totalAmount: null, date: null, paymentMethodId: null })), paymentMethods)?.correction)
+      .toMatchObject({ amountText: '', dateText: '', paymentMethodId: '', installmentsText: '', interestText: '' });
+  });
+
+  it('types the form does not have bring no correction', () => {
+    expect(buildProposalCard(proposal(data({ type: 'transfer' })), paymentMethods)?.correction).toBeNull();
+  });
+
   it('meio desconhecido vira null', () => {
     expect(buildProposalCard(proposal(data({ paymentMethodId: 'other' })), paymentMethods)?.paymentMethod).toBeNull();
   });
