@@ -1,12 +1,12 @@
 -- ============================================================================
 -- SHIM DO SUPABASE PARA TESTES LOCAIS (Postgres puro)
--- Imita só o que as migrations do dápé usam do Supabase:
---   * roles: anon, authenticated, service_role (nologin; service_role com bypassrls) e authenticator;
---   * schema auth com a tabela auth.users(id uuid primary key, email text);
---   * auth.uid(): lê o `sub` de current_setting('request.jwt.claims', true);
---   * schema storage mínimo (buckets, objects, storage.foldername): só para as migrations compilarem.
---     As policies de storage são testadas no projeto real (T28).
--- NÃO é aplicado em produção: o Supabase já fornece tudo isso.
+-- Mimics only what the dápé migrations use from Supabase:
+--   * roles: anon, authenticated, service_role (nologin; service_role with bypassrls) and authenticator;
+--   * schema auth with the table auth.users(id uuid primary key, email text);
+--   * auth.uid(): reads the `sub` from current_setting('request.jwt.claims', true);
+--   * minimal storage schema (buckets, objects, storage.foldername): only so the migrations compile.
+--     Storage policies are tested on the real project (T28).
+-- NOT applied in production: Supabase already provides all of this.
 -- ============================================================================
 
 do $$
