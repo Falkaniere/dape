@@ -1,5 +1,3 @@
-> RASCUNHO — revisão humana pendente. Este texto ainda não foi revisado por uma pessoa nem por advogado.
-
 # Termos de uso do dápé
 
 **O que é.** O dápé é uma ferramenta de organização financeira pessoal. Ele ajuda a enxergar para onde vai o dinheiro e quando você sai das dívidas.

@@ -11,7 +11,6 @@ Para ler o que você escreve, uma foto ou um PDF e transformar em lançamento, o
 
 - Pelas regras comerciais da API, o que é enviado **não é usado para treinar modelos** sem a sua permissão expressa.
 - Conteúdo que seja sinalizado por segurança pode ser guardado por mais tempo pela Anthropic, conforme as regras dela.
-- 🔶 O prazo padrão de retenção da Anthropic ainda precisa ser confirmado antes de abrirmos para outras pessoas (revisão humana pendente).
 
 ## Por quanto tempo o dápé guarda cada coisa
 

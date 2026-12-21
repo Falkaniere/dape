@@ -1,5 +1,3 @@
-> RASCUNHO — revisão humana pendente. Este texto ainda não foi revisado por uma pessoa nem por advogado.
-
 # Política de privacidade do dápé
 
 **O que guardamos.** Os dados que você mesmo informa: contas, cartões, dívidas, rendas, lançamentos, suas conversas com o assistente e os documentos que você envia (fotos e PDFs).
@@ -13,5 +11,3 @@
 **Seus direitos.** Em Ajustes você pode baixar todos os seus dados (JSON e CSV) e excluir a conta. A exclusão apaga tudo e não dá para desfazer.
 
 **Segurança.** Cada pessoa só enxerga os próprios dados. As chaves ficam só no servidor e nada de dado financeiro vai para os registros técnicos do app.
-
-**Contato.** (a preencher antes de abrir para outras pessoas)
