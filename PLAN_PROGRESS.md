@@ -369,6 +369,13 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - Migrations rewritten in place (`0001_identity_accounts`, `0002_transactions`, `0003_ai_operations`), keeping the hosted-Supabase fixes.
 - Verified after the refactor (same counts as before): 832 unit tests (139 files), 67 integration tests (12 files), 320 pgTAP tests, lint, typecheck, build and 7/7 e2e.
 
+## Guided first run (branch `feat/guided-onboarding`)
+
+- **Status:** DONE. Design: `docs/superpowers/specs/2026-12-21-guided-first-run-design.md`.
+- **DoD verified:** lint, typecheck, 919 unit tests, 69 integration tests, 320 pgTAP tests, build and 8/8 e2e (new: `e2e/first-run.spec.ts`, from an empty account to the Map); screens checked at 390×844 and 1280×860.
+- **Files:** `app/first-run`, `components/first-run/*`, `server/use-cases/first-run/*`, `server/adapters/db/latest-balance-per-day.ts`; changed: Map page redirect, `output-header`, `screen-forms`, `archive` (new `debt` target), snapshot and registry repositories. Mirrored unit tests; page files and the drizzle adapters are covered by e2e/integration.
+- **Decisions:** no AI in the first run; no migration; removing a debt sets `paid_off_at`; the last balance reported on a day wins (before, the highest did).
+
 ## Convite "adicionar à tela inicial" (branch `claude/install-prompt-modal`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal).

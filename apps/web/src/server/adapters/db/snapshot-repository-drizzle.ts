@@ -6,6 +6,7 @@ import { drizzleOf } from './with-user-db-transaction';
 import {
   toCents, toCentsOrNull, toReferenceMonth, toReferenceMonthOrNull, toDate, toDateOrNull, toPpmOrNull,
 } from './converters';
+import { latestBalancePerDay } from './latest-balance-per-day';
 import * as t from './schema';
 
 /** Reads the user's full snapshot from the transaction. RLS guarantees the scope; only current transactions and active registry rows. */
@@ -20,7 +21,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
 
     const [user] = await db.select({ version: t.profiles.dataVersion }).from(t.profiles);
     const accounts = await db.select().from(t.accounts).where(isNull(t.accounts.archivedAt));
-    const balances = await db.select().from(t.reportedBalances);
+    const balances = latestBalancePerDay(await db.select().from(t.reportedBalances).orderBy(t.reportedBalances.createdAt));
     const cards = await db.select().from(t.cards);
     const statements = await db.select().from(t.statements);
     const transactions = await db.select().from(t.transactions).where(isNull(t.transactions.undoneAt));

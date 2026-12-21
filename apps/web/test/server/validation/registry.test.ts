@@ -72,6 +72,7 @@ describe('validateRegistry', () => {
   });
 
   it('arquivar e tipo desconhecido', () => {
+    expect(v('archive', { type: 'debt', id: ACCOUNT })).toMatchObject({ ok: true, value: { target: 'debt' } });
     expect(v('archive', { type: 'account', id: ACCOUNT })).toMatchObject({ ok: true, value: { type: 'archive', target: 'account', id: ACCOUNT } });
     expect(v('banana', {})).toMatchObject({ ok: false, error: { field: 'type' } });
   });

@@ -1,11 +1,19 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { signInAsNewUser } from './support';
+import { db, signInAsNewUser } from './support';
 
 const USER = 'e2e00000-0000-4000-8000-000000000051';
 const TITLE = 'Deixe o dápé na tela inicial';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
+
+/** Without an account the Map leads to the guided first run, and the invite waits until the person is in the app. */
+test.beforeAll(async () => {
+  const sql = db();
+  await sql`insert into auth.users (id, email) values (${USER}, 'install@test.dev') on conflict do nothing`;
+  await sql`insert into app.accounts (user_id, name, type) values (${USER}, 'Conta', 'checking')`;
+  await sql.end();
+});
 
 /** The anonymous Playwright context never receives the real offer, so the test plays the browser's part. */
 const offerInstallation = (page: Page) => page.evaluate(() => {

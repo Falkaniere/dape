@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BUTTON_CONTORNO } from '../styles';
 import { RegistryForm } from './registry-form';
 import { TransactionForm } from './transaction-form';
 import type { PaymentMethodOption } from './transaction-form';
@@ -22,6 +24,7 @@ export function ScreenForms({ paymentMethods }: { paymentMethods: PaymentMethodO
           <RegistryForm type="bills" onChange={update} />
         </div>
       </details>
+      <Link href="/first-run" className={BUTTON_CONTORNO}>Cadastrar renda e dívidas</Link>
     </div>
   );
 }

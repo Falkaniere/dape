@@ -1,6 +1,8 @@
+import { redirect } from 'next/navigation';
 import { MapPanel } from '@/components/map/map-panel';
 import { mapDependencies } from '@/server/composition';
 import { loadUserData, requireSession } from '@/server/session/user-data';
+import { needsFirstRun } from '@/server/use-cases/first-run/get-first-run';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +13,7 @@ export default async function Page() {
     loadUserData(),
     dep.executor.withUserDbTransaction(claims, (tx) => dep.preferences.load(tx)),
   ]);
+  if (needsFirstRun(snapshot)) redirect('/first-run');
   return (
     <main className="flex flex-1 flex-col bg-mist pb-[72px] lg:pb-0">
       <h1 className="sr-only">Mapa</h1>

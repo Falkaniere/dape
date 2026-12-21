@@ -8,7 +8,8 @@ import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
 /**
  * EFFECTS OF TRANSACTIONS ON CASH (rules; only current transactions get here)
  *
- * - Expense on an account, paid in full: −totalAmount on the `date`.
+ * - Expense on an account, paid in full: −totalAmount on the `date` (category `account_installment`: a future one is
+ *   an obligation, like the last installment of a loan, and already weighs on the position).
  * - Expense on an account, in installments (bank slip or booklet): −installment on each `dueAt` (category `account_installment`).
  * - Expense on the card: no direct effect. The statement (sum of the reference month's installments, minus reversal
  *   credits) leaves the `paymentAccountId` on the adjusted `dueAt` — UNLESS a `statement_payment` already exists
@@ -122,7 +123,7 @@ function transactionMovements(l: TransactionSnapshot, s: Snapshot, byId: Map<str
     case 'expense': {
       if (l.accountId === null) return []; // card: effect via the statement
       const installments = s.installments.filter((p) => p.transactionId === l.id);
-      if (installments.length <= 1 && l.nInstallments <= 1) return [mov(l.accountId, l.date, -l.totalAmount)];
+      if (installments.length <= 1 && l.nInstallments <= 1) return [mov(l.accountId, l.date, -l.totalAmount, 'account_installment')];
       return installments.map((p) => mov(l.accountId as string, p.dueAt ?? l.date, -p.amount, 'account_installment'));
     }
     case 'reversal': {
