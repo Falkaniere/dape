@@ -1,0 +1,36 @@
+{
+  "totalCents": 96616,
+  "dueDate": "10/02/2027",
+  "lines": [
+    {
+      "date": "17/01",
+      "description": "SUPERMERCADO ALFA",
+      "cents": 22676
+    },
+    {
+      "date": "09/01",
+      "description": "POSTO BETA",
+      "cents": 9332
+    },
+    {
+      "date": "13/01",
+      "description": "FARMACIA GAMA",
+      "cents": 18772
+    },
+    {
+      "date": "21/01",
+      "description": "RESTAURANTE DELTA",
+      "cents": 16772
+    },
+    {
+      "date": "17/01",
+      "description": "APP DE TRANSPORTE",
+      "cents": 19428
+    },
+    {
+      "date": "27/01",
+      "description": "STREAMING EPSILON",
+      "cents": 9636
+    }
+  ]
+}

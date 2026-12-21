@@ -1,66 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { executarAvaliacao } from '../executor';
-import type { Caso, Grupo } from '../executor';
-import type { ClienteIa, RespostaIa } from '../../apps/web/src/server/portas/cliente-ia';
+import { executeEvaluation } from '../executor';
+import type { EvalCase, Group } from '../executor';
+import type { AiClient, AiResponse } from '../../apps/web/src/server/ports/ai-client';
 
-const resposta = (bloco: RespostaIa['blocos'][number], custoMicroUsd: number): RespostaIa => ({
-  blocos: [bloco], parou: bloco.tipo === 'tool_use' ? 'tool_use' : 'fim', modelo: 'claude-haiku-5-5', tokens: 1, uso: { entrada: 1, saida: 1, cacheEscrita: 0, cacheLeitura: 0 }, custoMicroUsd,
+const response = (block: AiResponse['blocks'][number], costMicroUsd: number): AiResponse => ({
+  blocks: [block], stopped: block.type === 'tool_use' ? 'tool_use' : 'end', model: 'claude-haiku-5-5', tokens: 1, usage: { input: 1, output: 1, cacheWrite: 0, cacheReading: 0 }, costMicroUsd,
 });
-const casoDeMercado: Caso = { id: 't1', grupo: 'texto', entrada: 'mercado SEGREDO 84,90', esperado: { tipo: 'proposta', lancamento: 'despesa', centavos: 8490, meio: null, parcelas: null } };
-const propor = { tipo: 'tool_use' as const, id: 'x', nome: 'propor_lancamento', entrada: { tipo: 'despesa', valor_texto: '84,90', meio_id: null, parcelas_texto: null } };
+const groceryCase: EvalCase = { id: 't1', group: 'text', input: 'mercado SEGREDO 84,90', expected: { type: 'proposal', transaction: 'expense', cents: 8490, paymentMethod: null, installments: null } };
+const propose = { type: 'tool_use' as const, id: 'x', name: 'propose_transaction', input: { type: 'expense', amount_text: '84,90', payment_method_id: null, installments_text: null } };
 
-function relogio() {
+function clock() {
   let t = 0;
   return () => (t += 100);
 }
 
-describe('executarAvaliacao', () => {
-  it('avalia, mede latência e custo, e agrupa por grupo', async () => {
-    const ia: ClienteIa = { conversar: async () => resposta(propor, 400) };
-    const r = await executarAvaliacao({ ia, agoraMs: relogio() }, [casoDeMercado, { ...casoDeMercado, id: 't2', esperado: { ...(casoDeMercado.esperado as object), centavos: 1 } }], { rota: 'texto', modelo: 'claude-haiku-5-5', effort: 'low', limiteUsd: 1 });
-    expect(r.executados).toBe(2);
-    expect(r.resumo).toMatchObject({ aprovados: 1, casos: 2, custoMicroUsd: 800 });
-    expect(r.porGrupo['texto']).toMatchObject({ aprovados: 1 });
-    expect(r.interrompidoPeloLimite).toBe(false);
-    expect(r.resultados[0]?.latenciaMs).toBe(100);
+describe('executeEvaluation', () => {
+  it('evaluates, measures latency and cost, and groups by group', async () => {
+    const ai: AiClient = { converse: async () => response(propose, 400) };
+    const r = await executeEvaluation({ ai, nowMs: clock() }, [groceryCase, { ...groceryCase, id: 't2', expected: { ...(groceryCase.expected as object), cents: 1 } }], { route: 'text', model: 'claude-haiku-5-5', effort: 'low', limitUsd: 1 });
+    expect(r.executed).toBe(2);
+    expect(r.summary).toMatchObject({ approved: 1, cases: 2, costMicroUsd: 800 });
+    expect(r.byGroup['text']).toMatchObject({ approved: 1 });
+    expect(r.interruptedByLimit).toBe(false);
+    expect(r.results[0]?.latencyMs).toBe(100);
   });
 
-  it('para ao atingir o limite em US$ e não chama a IA acima dele', async () => {
-    let chamadas = 0;
-    const ia: ClienteIa = { conversar: async () => (chamadas++, resposta(propor, 600_000)) };
-    const casos = Array.from({ length: 5 }, (_, i) => ({ ...casoDeMercado, id: `t${i}` }));
-    const r = await executarAvaliacao({ ia, agoraMs: relogio() }, casos, { rota: 'texto', modelo: 'claude-haiku-5-5', effort: 'low', limiteUsd: 1 });
-    expect(chamadas).toBe(2);
-    expect(r).toMatchObject({ interrompidoPeloLimite: true, executados: 2, total: 5 });
+  it('stops on reaching the US$ limit and does not call the AI above it', async () => {
+    let calls = 0;
+    const ai: AiClient = { converse: async () => (calls++, response(propose, 600_000)) };
+    const cases = Array.from({ length: 5 }, (_, i) => ({ ...groceryCase, id: `t${i}` }));
+    const r = await executeEvaluation({ ai, nowMs: clock() }, cases, { route: 'text', model: 'claude-haiku-5-5', effort: 'low', limitUsd: 1 });
+    expect(calls).toBe(2);
+    expect(r).toMatchObject({ interruptedByLimit: true, executed: 2, total: 5 });
   });
 
-  it('erro da IA vira falha do caso e o relatório não carrega o texto dos casos', async () => {
-    const ia: ClienteIa = { conversar: async () => { throw new Error('boom'); } };
-    const r = await executarAvaliacao({ ia, agoraMs: relogio() }, [casoDeMercado], { rota: 'texto', modelo: 'claude-haiku-5-5', effort: 'low', limiteUsd: 1 });
-    expect(r.resultados[0]).toMatchObject({ ok: false });
+  it('an AI error becomes the case\'s failure and the report does not carry the case text', async () => {
+    const ai: AiClient = { converse: async () => { throw new Error('boom'); } };
+    const r = await executeEvaluation({ ai, nowMs: clock() }, [groceryCase], { route: 'text', model: 'claude-haiku-5-5', effort: 'low', limitUsd: 1 });
+    expect(r.results[0]).toMatchObject({ ok: false });
     expect(JSON.stringify(r)).not.toContain('SEGREDO');
   });
 });
 
-describe('arquivos de casos', () => {
-  const ler = (nome: string) => readFileSync(join(__dirname, '../casos', nome), 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as { id: string; entrada: string; esperado: Record<string, unknown> });
+describe('case files', () => {
+  const read = (name: string) => readFileSync(join(__dirname, '../cases', name), 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as { id: string; input: string; expected: Record<string, unknown> });
 
-  it('têm o tamanho do plano e ids únicos', () => {
-    const grupos: Record<Grupo, number> = { texto: ler('texto.jsonl').length, perguntas: ler('perguntas.jsonl').length, injecao: ler('injecao.jsonl').length };
-    expect(grupos.texto).toBeGreaterThanOrEqual(78);
-    expect(grupos.perguntas).toBeGreaterThanOrEqual(28);
-    expect(grupos.injecao).toBeGreaterThanOrEqual(10);
-    for (const arquivo of ['texto.jsonl', 'perguntas.jsonl', 'injecao.jsonl']) {
-      const ids = ler(arquivo).map((c) => c.id);
+  it('have the planned size and unique ids', () => {
+    const groups: Record<Group, number> = { text: read('text.jsonl').length, questions: read('questions.jsonl').length, injection: read('injection.jsonl').length };
+    expect(groups.text).toBeGreaterThanOrEqual(78);
+    expect(groups.questions).toBeGreaterThanOrEqual(28);
+    expect(groups.injection).toBeGreaterThanOrEqual(10);
+    for (const file of ['text.jsonl', 'questions.jsonl', 'injection.jsonl']) {
+      const ids = read(file).map((c) => c.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
   });
 
-  it('incluem casos ambíguos/incompletos e parcelados', () => {
-    const texto = ler('texto.jsonl');
-    expect(texto.filter((c) => c.esperado['tipo'] === 'incompleto').length).toBeGreaterThanOrEqual(10);
-    expect(texto.filter((c) => typeof c.esperado['parcelas'] === 'number').length).toBeGreaterThanOrEqual(5);
+  it('include ambiguous/incomplete and installment cases', () => {
+    const text = read('text.jsonl');
+    expect(text.filter((c) => c.expected['type'] === 'incomplete').length).toBeGreaterThanOrEqual(10);
+    expect(text.filter((c) => typeof c.expected['installments'] === 'number').length).toBeGreaterThanOrEqual(5);
   });
 });
