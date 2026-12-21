@@ -1,0 +1,93 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { dateCivil } from '@dape/core';
+import { startUpload } from '@/server/use-cases/documents/start-upload';
+import type { NewDocument } from '@/server/ports/repository-documents';
+import type { Tx } from '@/server/ports/executor-transactional';
+
+const CLAIMS = { sub: 'a1111111-1111-4111-8111-111111111111', role: 'authenticated' as const };
+const pdf = new TextEncoder().encode('%PDF-1.4\nconteudo da fatura');
+
+function build() {
+  const saved: { token: string; path: string; bytes: Uint8Array; mime: string }[] = [];
+  const lines: NewDocument[] = [];
+  let n = 0;
+  const dep = {
+    executor: { withUserTransaction: async <T>(_c: unknown, fn: (tx: Tx) => Promise<T>) => fn({} as Tx) },
+    documents: {
+      get: async () => null,
+      markProcessed: async () => undefined,
+      findByHash: async (_tx: Tx, sha: string) => (lines.find((l) => l.sha256 === sha) ? { id: lines.find((l) => l.sha256 === sha)!.id } : null),
+      insert: async (_tx: Tx, d: NewDocument) => (lines.some((l) => l.sha256 === d.sha256) ? false : (lines.push(d), true)),
+    },
+    storage: { send: async (token: string, path: string, bytes: Uint8Array, mime: string) => void saved.push({ token, path, bytes, mime }), download: async () => new Uint8Array() },
+    clock: { today: () => dateCivil('2027-03-01'), now: () => new Date('2027-03-01T12:00:00Z') },
+    ids: () => `doc-${++n}`,
+  };
+  return { dep, saved, lines };
+}
+
+describe('startUpload', () => {
+  it('valid PDF: stores in {user_id}/{document_id} with the user\'s token and records with the sha256 and the 7-day deadline', async () => {
+    const m = build();
+    const r = await startUpload(m.dep, CLAIMS, 'jwt', pdf);
+    expect(r).toEqual({ type: 'sent', documentId: 'doc-1', source: 'pdf' });
+    expect(m.saved[0]).toMatchObject({ token: 'jwt', path: `${CLAIMS.sub}/doc-1`, mime: 'application/pdf' });
+    expect(m.lines[0]).toMatchObject({ sha256: createHash('sha256').update(pdf).digest('hex'), bytes: pdf.length, eraseAt: new Date('2027-03-08T12:00:00Z') });
+  });
+
+  it('the same file twice: refuses before storing or calling anything', async () => {
+    const m = build();
+    await startUpload(m.dep, CLAIMS, 'jwt', pdf);
+    const r = await startUpload(m.dep, CLAIMS, 'jwt', pdf);
+    expect(r).toEqual({ type: 'duplicate', documentId: 'doc-1' });
+    expect(m.saved).toHaveLength(1);
+  });
+
+  it('race: if another upload wins the unique, returns the winner as a duplicate', async () => {
+    const m = build();
+    m.dep.documents.insert = async () => false;
+    m.dep.documents.findByHash = (() => {
+      let first = true;
+      return async () => (first ? ((first = false), null) : { id: 'doc-winner' });
+    })();
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'duplicate', documentId: 'doc-winner' });
+  });
+
+  it('an executable named .pdf is refused by its bytes', async () => {
+    const m = build();
+    const exe = new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0]);
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', exe)).toEqual({ type: 'refused', reason: 'type_not_allowed' });
+    expect(m.saved).toHaveLength(0);
+  });
+
+  it('respects the limits: 10 MB for an image and 20 MB for a PDF; empty is refused', async () => {
+    const m = build();
+    const largePdf = new Uint8Array(20 * 1024 * 1024 + 1);
+    largePdf.set(pdf);
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', largePdf)).toEqual({ type: 'refused', reason: 'large_others' });
+    const largeJpeg = new Uint8Array(10 * 1024 * 1024 + 1);
+    largeJpeg.set([0xff, 0xd8, 0xff]);
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', largeJpeg)).toEqual({ type: 'refused', reason: 'large_others' });
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', new Uint8Array(0))).toEqual({ type: 'refused', reason: 'empty' });
+  });
+
+  it('photo: stores the re-encoded version (without EXIF) and records the output size', async () => {
+    const m = build();
+    const photo = await sharp({ create: { width: 30, height: 30, channels: 3, background: '#0a0' } }).withExif({ IFD0: { Copyright: 'Segredo' } }).jpeg().toBuffer();
+    const r = await startUpload(m.dep, CLAIMS, 'jwt', photo);
+    expect(r).toMatchObject({ type: 'sent', source: 'photo' });
+    const saved = m.saved[0]!;
+    expect((await sharp(saved.bytes).metadata()).exif).toBeUndefined();
+    expect(m.lines[0]?.bytes).toBe(saved.bytes.length);
+    expect(m.lines[0]?.sha256).toBe(createHash('sha256').update(photo).digest('hex'));
+  });
+
+  it('a corrupted image with a JPEG header is refused without storing', async () => {
+    const m = build();
+    const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', broken)).toEqual({ type: 'refused', reason: 'image_illegible' });
+    expect(m.saved).toHaveLength(0);
+  });
+});

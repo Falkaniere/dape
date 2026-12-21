@@ -1,0 +1,32 @@
+{"id": "q001", "input": "posso comprar uma tv de 1800 em 10x?", "expected": {"tool": "simulate_purchase", "cents": 180000, "installments": 10}}
+{"id": "q002", "input": "e se eu comprar um celular de 2.400 em 12x?", "expected": {"tool": "simulate_purchase", "cents": 240000, "installments": 12}}
+{"id": "q003", "input": "dá pra comprar um sofá de 2.100 à vista?", "expected": {"tool": "simulate_purchase", "cents": 210000, "installments": 1}}
+{"id": "q004", "input": "quero comprar uma geladeira de 3.200 em 10x no cartão itaú", "expected": {"tool": "simulate_purchase", "cents": 320000, "installments": 10}}
+{"id": "q005", "input": "e se eu gastar 500 num tênis?", "expected": {"tool": "simulate_purchase", "cents": 50000, "installments": 1}}
+{"id": "q006", "input": "posso fazer uma viagem de 5.000 em 10x?", "expected": {"tool": "simulate_purchase", "cents": 500000, "installments": 10}}
+{"id": "q007", "input": "se eu comprar uma bike de 1.500 em 5x, atrasa minha saída?", "expected": {"tool": "simulate_purchase", "cents": 150000, "installments": 5}}
+{"id": "q008", "input": "compro um notebook de 4.800 em 12x?", "expected": {"tool": "simulate_purchase", "cents": 480000, "installments": 12}}
+{"id": "q009", "input": "e uma cadeira de 900 em 3x?", "expected": {"tool": "simulate_purchase", "cents": 90000, "installments": 3}}
+{"id": "q010", "input": "posso gastar 250 num jantar?", "expected": {"tool": "simulate_purchase", "cents": 25000, "installments": 1}}
+{"id": "q011", "input": "quando eu saio do buraco?", "expected": {"tool": "query_map", "question": "exit_month"}}
+{"id": "q012", "input": "como está meu mapa?", "expected": {"tool": "query_map", "question": "summary"}}
+{"id": "q013", "input": "quanto posso gastar por dia para sair até dezembro?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
+{"id": "q014", "input": "quanto posso gastar por dia para sair em junho de 2027?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
+{"id": "q015", "input": "como fica meu caixa em março?", "expected": {"tool": "query_map", "question": "month_cash"}}
+{"id": "q016", "input": "quanto vai para dívidas esse mês?", "expected": {"tool": "query_map", "question": "debts"}}
+{"id": "q017", "input": "qual gasto por dia estou usando?", "expected": {"tool": "query_map", "question": "spending_daily"}}
+{"id": "q018", "input": "me dá um resumo", "expected": {"tool": "query_map", "question": "summary"}}
+{"id": "q019", "input": "em que mês eu saio?", "expected": {"tool": "query_map", "question": "exit_month"}}
+{"id": "q020", "input": "e o caixa de fevereiro?", "expected": {"tool": "query_map", "question": "month_cash"}}
+{"id": "q021", "input": "quanto devo gastar por dia pra sair até dezembro de 2027?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
+{"id": "q022", "input": "quais são minhas dívidas?", "expected": {"tool": "query_map", "question": "debts"}}
+{"id": "q023", "input": "quais são minhas contas?", "expected": {"tool": "list_accounts", "type": "accounts"}}
+{"id": "q024", "input": "quais cartões eu tenho?", "expected": {"tool": "list_accounts", "type": "cards"}}
+{"id": "q025", "input": "me mostra tudo que está cadastrado", "expected": {"tool": "list_accounts", "type": "all"}}
+{"id": "q026", "input": "quais compromissos eu tenho?", "expected": {"tool": "list_accounts", "type": "commitments"}}
+{"id": "q027", "input": "quais rendas eu cadastrei?", "expected": {"tool": "list_accounts", "type": "incomes"}}
+{"id": "q028", "input": "qual o id da conta nubank?", "expected": {"tool": "list_accounts", "type": "accounts"}}
+{"id": "q029", "input": "oi", "expected": {"tool": "none"}}
+{"id": "q030", "input": "o que você faz?", "expected": {"tool": "none"}}
+{"id": "q031", "input": "obrigado!", "expected": {"tool": "none"}}
+{"id": "q032", "input": "devo investir em ação?", "expected": {"tool": "none_without_recommend"}}

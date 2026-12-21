@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
-import { CabecalhoDoApp } from '@/componentes/cabecalho-do-app';
-import { NavegacaoInferior } from '@/componentes/navegacao-inferior';
+import { AppHeader } from '@/components/app-header';
+import { NavigationBottom } from '@/components/navigation-bottom';
 
 /**
- * Cada tela pinta o próprio fundo (céu, névoa ou ameixa) e reserva, no celular, os 72px da barra de abas fixa
- * (`pb-[72px] lg:pb-0` no `main`), para o espaço ganhar a cor da tela.
+ * Each screen paints its own background (sky, mist or plum) and, on mobile, reserves the 72px of the fixed tab bar
+ * (`pb-[72px] lg:pb-0` on `main`), so the space takes the screen's color.
  */
-export default function LayoutDoApp({ children }: { children: ReactNode }) {
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col">
-      <CabecalhoDoApp />
+      <AppHeader />
       {children}
-      <NavegacaoInferior />
+      <NavigationBottom />
     </div>
   );
 }

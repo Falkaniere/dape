@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'dápé',
     description: 'Saia do buraco um mês de cada vez.',
     lang: 'pt-BR',
-    start_url: '/mapa',
+    start_url: '/map',
     display: 'standalone',
     background_color: '#FFFFFF',
     theme_color: '#FFC02E',

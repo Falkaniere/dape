@@ -1,0 +1,135 @@
+{
+ "description": "Golden 02: cartão + IPVA + rotativo a 14,5% a.m. com pagamento planejado de R$ 300,00 e sobra por avalanche",
+ "today": "2027-03-01",
+ "parameters": {
+  "spendingDaily": 3000,
+  "strategySurplus": "avalanche"
+ },
+ "snapshot": {
+  "accounts": [
+   {
+    "id": "cc",
+    "name": "Conta Itaú",
+    "type": "checking",
+    "entersInCash": true,
+    "entersInPosition": true
+   }
+  ],
+  "balancesProvided": [
+   {
+    "accountId": "cc",
+    "debtId": null,
+    "date": "2027-02-28",
+    "value": 20000
+   },
+   {
+    "accountId": null,
+    "debtId": "revolving",
+    "date": "2027-02-28",
+    "value": 300000
+   }
+  ],
+  "cards": [
+   {
+    "id": "cart",
+    "name": "Itaú",
+    "dayClosing": 3,
+    "dayDueDate": 10,
+    "accountPaymentId": "cc"
+   }
+  ],
+  "invoices": [],
+  "entries": [
+   {
+    "id": "purchase",
+    "type": "expense",
+    "value": 40000,
+    "valueTotal": 40000,
+    "date": "2027-02-20",
+    "accountId": null,
+    "cardId": "cart",
+    "accountDestinationId": null,
+    "invoiceId": null,
+    "debtId": null,
+    "commitmentId": null,
+    "period": null,
+    "incomeId": null,
+    "receivableId": null,
+    "reversesId": null,
+    "nInstallments": 1,
+    "source": "manual",
+    "idExternal": null,
+    "description": "purchase"
+   }
+  ],
+  "installments": [],
+  "commitments": [
+   {
+    "id": "ipva",
+    "description": "IPVA",
+    "value": 60000,
+    "recurrence": "yearly",
+    "dayDueDate": 20,
+    "monthDueDate": 3,
+    "start": "2026-01-01",
+    "end": null
+   }
+  ],
+  "incomes": [
+   {
+    "id": "salary",
+    "type": "fixed",
+    "value": 300000,
+    "floor": null,
+    "day": 5,
+    "period": null,
+    "start": "2027-01-01",
+    "end": null
+   }
+  ],
+  "receivable": [],
+  "debts": [
+   {
+    "id": "revolving",
+    "description": "Rotativo",
+    "rate": 145000,
+    "paymentPlanned": 30000,
+    "dayDueDate": 15,
+    "priority": 1,
+    "settledAt": null
+   }
+  ]
+ },
+ "expected": {
+  "exitMonth": "2027-05",
+  "steps": [
+   {
+    "period": "2027-03",
+    "interestDebt": 43500,
+    "paymentsDebt": 107000,
+    "surplus": 77000,
+    "cashEndMonth": 20000,
+    "positionEndMonth": -216500,
+    "explanation": "juros 300000×14,5% = 43500; gasto 31×3000 = 93000; sobra = 300000 − (40000 fatura + 60000 IPVA + 30000 planejado + 93000) = 77000; pagamentos = 30000 + 77000 = 107000; dívida = 300000 + 43500 − 107000 = 236500; caixa = 20000 (a sobra toda vai para a dívida); posição = 20000 − 236500"
+   },
+   {
+    "period": "2027-04",
+    "interestDebt": 34293,
+    "paymentsDebt": 210000,
+    "surplus": 180000,
+    "cashEndMonth": 20000,
+    "positionEndMonth": -40793,
+    "explanation": "juros 236500×14,5% = 34292,5 → 34293 (half-up); gasto 30×3000 = 90000; sobra = 300000 − 90000 − 30000 = 180000; pagamentos = 30000 + 180000; dívida = 236500 + 34293 − 210000 = 60793"
+   },
+   {
+    "period": "2027-05",
+    "interestDebt": 8815,
+    "paymentsDebt": 69608,
+    "surplus": 177000,
+    "cashEndMonth": 157392,
+    "positionEndMonth": 157392,
+    "explanation": "juros 60793×14,5% = 8814,985 → 8815; dívida com juros = 69608; planejado 30000 + alocação 39608 (a sobra de 177000 passa do saldo); caixa = 20000 + 177000 − 39608 = 157392"
+   }
+  ]
+ }
+}

@@ -397,3 +397,21 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **Arquivos novos (com teste):** `componentes/abas-do-app.tsx`, `componentes/cabecalho-do-app.tsx`, `componentes/meses.ts`, `componentes/reserva/piramide-reserva.tsx`. **Sem teste, só declarativo:** `componentes/estilos.ts` (constantes de classes CSS, sem lógica) e `app/globals.css` (tokens de cor). **Alterados:** páginas de `app/(app)/*`, `app/comeco`, e componentes de mapa, conversa, contas, documentos, reserva e ajustes, com os testes correspondentes atualizados ou ampliados.
 
 **SOLID / Clean Architecture:** abas e nomes de mês extraídos para módulos únicos (sem duplicação entre a barra inferior e o cabeçalho, e entre o gráfico e as parcelas); a conversa recebe o painel de anexo por composição (`anexo`), sem depender de documentos.
+
+## Ajuste pós-plano: código e nomes de arquivo em inglês
+
+**Pedido:** "todos os nomes de arquivos e todo o código precisa estar em inglês" (refatoração sem mudança de comportamento).
+
+**Status:** DONE
+
+**Escopo e decisões:**
+- Em inglês: nomes de arquivos e pastas, identificadores, schema do banco (tabelas, colunas, funções, valores de enum), rotas (`/start`, `/login`, `/map`, `/chat`, `/accounts`, `/reserve`, `/settings`, `/api/entries`, `/api/registries`, `/api/proposals`, `/api/batches`, `/api/documents`, `/api/account/{export,delete}`, `/api/map`, `/api/tasks/purge`), comentários, títulos de testes, mensagens internas de erro, scripts, CI e `.env.example`.
+- Continuam em português, por serem o que o usuário vê ou digita: textos da interface, prompts da IA (que agora citam as tools em inglês: `propose_entry`, `query_map`, `simulate_purchase`, `list_accounts`), vocabulário da entrada do usuário (`hoje`, `ontem`, `amanhã`, nomes de mês, a palavra `excluir` da confirmação, `PARC 03/10`), e os documentos (`docs/`, `MAIN_PLAN.md`, este arquivo, `README.md`).
+- `PLANO_PRINCIPAL.md` virou `MAIN_PLAN.md`; `CLAUDE.md` agora diz que o código é inglês e mapeia os nomes em português da spec para os do código (`lancamentos` → `entries`, `lerValorBR` → `parseValueBR`).
+- As colunas `inicio`/`fim` viraram `start_date`/`end_date` (`end` é palavra reservada do SQL).
+- Jobs do CI renomeados: `verificar` → `verify`, `integracao` → `integration` (os nomes dos checks mudam).
+- A migração foi feita por script (AST do TypeScript + glossário) e depois revisada à mão; as armadilhas encontradas (palavras da API/Postgres/Chrome que não podem ser traduzidas, valores de UUID/cores/hex, chaves JSON da Anthropic, `no-restricted-*` do ESLint, PDFs binários de fixture) foram corrigidas e cobertas pelos testes.
+
+**DoD verificado:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (868), `pnpm test:int` (67), `pnpm test:db` (pgTAP) e `pnpm e2e` (7) verdes; `next build` ok. Nenhum texto de interface, prompt ou regra de negócio mudou.
+
+**Para revisão humana do diff:** é um diff grande (renomeações quase todas por `git mv`; use `git diff -M` e `--stat`). Vale conferir os textos de interface e os prompts da IA, e os nomes novos das tabelas e colunas antes de criar o projeto Supabase real (a migração ainda não foi aplicada em produção).

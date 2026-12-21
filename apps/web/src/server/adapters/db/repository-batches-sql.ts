@@ -1,0 +1,31 @@
+import type { Tx } from '../../ports/executor-transactional';
+import type { BatchProposal, RepositoryBatches } from '../../ports/repository-batches';
+import { sqlOf } from './with-user-transaction';
+
+export class RepositoryBatchesSql implements RepositoryBatches {
+  async create(tx: Tx, l: { id: string; documentId: string; source: 'photo' | 'pdf' }): Promise<void> {
+    await sqlOf(tx)`insert into app.batches (id, document_id, source) values (${l.id}, ${l.documentId}, ${l.source})`;
+  }
+
+  async batchProposals(tx: Tx, batchId: string): Promise<BatchProposal[] | null> {
+    const sql = sqlOf(tx);
+    const [batch] = await sql`select id from app.batches where id = ${batchId}`;
+    if (!batch) return null;
+    const lines = await sql<{ id: string; status: BatchProposal['status']; fields: string[]; suspicious: boolean }[]>`
+      select id, status::text as status, fields_missing as fields, suspicious_duplicate_of is not null as suspicious
+      from app.proposals where batch_id = ${batchId} order by created_at, id`;
+    return lines.map((l) => ({ id: l.id, status: l.status, fieldsMissing: l.fields, duplicateHasSuspicious: l.suspicious }));
+  }
+
+  async discard(tx: Tx, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await sqlOf(tx)`update app.proposals set status = 'discarded' where id = any(${ids as string[]}::uuid[]) and status = 'pending'`;
+  }
+
+  async decide(tx: Tx, batchId: string, when: Date, eraseAt: Date): Promise<void> {
+    const sql = sqlOf(tx);
+    const [q, a] = [when.toISOString(), eraseAt.toISOString()];
+    await sql`update app.batches set decided_at = ${q}::timestamptz where id = ${batchId} and decided_at is null`;
+    await sql`update app.documents set erase_at = ${a}::timestamptz where id = (select document_id from app.batches where id = ${batchId}) and erase_at > ${a}::timestamptz`;
+  }
+}

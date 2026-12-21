@@ -53,8 +53,8 @@ When the user requests autonomous / continuous execution of the main plan:
 
 ## Project context (dápé)
 
-- **Main Plan:** `PLANO_PRINCIPAL.md` (tasks). **Design spec:** `docs/plano.md` (the "why" behind every task; read the sections a task points to). **Screens:** `docs/telas/`.
-- Language: code identifiers, UI copy, domain terms and commit messages in **Brazilian Portuguese** (e.g. `lancamentos`, `lerValorBR`), as the spec defines them. Keep the exact names from the spec and the plan.
+- **Main Plan:** `MAIN_PLAN.md` (tasks). **Design spec:** `docs/plano.md` (the "why" behind every task; read the sections a task points to). **Screens:** `docs/telas/`.
+- Language: **everything in the code is English**: file and directory names, identifiers, database schema (tables, columns, functions, enum values), routes, comments and test titles (e.g. `entries`, `parseValueBR`). The only Portuguese allowed in code is what the user sees or types: UI copy, AI prompts, user-input vocabulary (e.g. `hoje`, month names) and the documents (`docs/`, `MAIN_PLAN.md`, `PLAN_PROGRESS.md`, `README.md`). Commit messages stay in Brazilian Portuguese. The spec and the plan still use the Portuguese names in their prose: map them to the English names already in the code (`lancamentos` → `entries`, `lerValorBR` → `parseValueBR`, `PLANO_PRINCIPAL.md` → `MAIN_PLAN.md`).
 - Non-negotiable rules from the spec (apply to every task):
   - "AI reads and explains. Code calculates." No number shown to the user is produced by the AI.
   - Money is integer cents (`Centavos`), never floating point. Interest intermediates in `BigInt`, one documented rounding rule (half-up).

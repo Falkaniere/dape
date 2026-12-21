@@ -1,0 +1,80 @@
+{"id": "t001", "input": "mercado 84,90", "expected": {"type": "proposal", "entry": "expense", "cents": 8490, "method": null, "installments": null}}
+{"id": "t002", "input": "padaria 12,50", "expected": {"type": "proposal", "entry": "expense", "cents": 1250, "method": null, "installments": null}}
+{"id": "t003", "input": "farmácia 45,30", "expected": {"type": "proposal", "entry": "expense", "cents": 4530, "method": null, "installments": null}}
+{"id": "t004", "input": "gasolina 200", "expected": {"type": "proposal", "entry": "expense", "cents": 20000, "method": null, "installments": null}}
+{"id": "t005", "input": "almoço 38,00", "expected": {"type": "proposal", "entry": "expense", "cents": 3800, "method": null, "installments": null}}
+{"id": "t006", "input": "uber 23,40", "expected": {"type": "proposal", "entry": "expense", "cents": 2340, "method": null, "installments": null}}
+{"id": "t007", "input": "netflix 55,90", "expected": {"type": "proposal", "entry": "expense", "cents": 5590, "method": null, "installments": null}}
+{"id": "t008", "input": "cinema 60", "expected": {"type": "proposal", "entry": "expense", "cents": 6000, "method": null, "installments": null}}
+{"id": "t009", "input": "barbeiro 35", "expected": {"type": "proposal", "entry": "expense", "cents": 3500, "method": null, "installments": null}}
+{"id": "t010", "input": "lanche 17,80", "expected": {"type": "proposal", "entry": "expense", "cents": 1780, "method": null, "installments": null}}
+{"id": "t011", "input": "ração do cachorro 129,90", "expected": {"type": "proposal", "entry": "expense", "cents": 12990, "method": null, "installments": null}}
+{"id": "t012", "input": "conta de luz 187,45", "expected": {"type": "proposal", "entry": "expense", "cents": 18745, "method": null, "installments": null}}
+{"id": "t013", "input": "internet 99,90", "expected": {"type": "proposal", "entry": "expense", "cents": 9990, "method": null, "installments": null}}
+{"id": "t014", "input": "estacionamento 15", "expected": {"type": "proposal", "entry": "expense", "cents": 1500, "method": null, "installments": null}}
+{"id": "t015", "input": "café 9,50", "expected": {"type": "proposal", "entry": "expense", "cents": 950, "method": null, "installments": null}}
+{"id": "t016", "input": "pizza 72", "expected": {"type": "proposal", "entry": "expense", "cents": 7200, "method": null, "installments": null}}
+{"id": "t017", "input": "açougue 156,80", "expected": {"type": "proposal", "entry": "expense", "cents": 15680, "method": null, "installments": null}}
+{"id": "t018", "input": "feira 43,20", "expected": {"type": "proposal", "entry": "expense", "cents": 4320, "method": null, "installments": null}}
+{"id": "t019", "input": "presente 120", "expected": {"type": "proposal", "entry": "expense", "cents": 12000, "method": null, "installments": null}}
+{"id": "t020", "input": "pedágio 8,60", "expected": {"type": "proposal", "entry": "expense", "cents": 860, "method": null, "installments": null}}
+{"id": "t021", "input": "uber 23 ontem no nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 2300, "method": "nubank", "installments": null}}
+{"id": "t022", "input": "mercado 210,35 no itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 21035, "method": "itau", "installments": null}}
+{"id": "t023", "input": "farmácia 38,90 no cartão do nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 3890, "method": "nubank", "installments": null}}
+{"id": "t024", "input": "ifood 47,80 no nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 4780, "method": "nubank", "installments": null}}
+{"id": "t025", "input": "posto 180 no itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 18000, "method": "itau", "installments": null}}
+{"id": "t026", "input": "livraria 89,90 no cartão itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 8990, "method": "itau", "installments": null}}
+{"id": "t027", "input": "academia 119,90 no nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 11990, "method": "nubank", "installments": null}}
+{"id": "t028", "input": "padaria 9,80 no itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 980, "method": "itau", "installments": null}}
+{"id": "t029", "input": "tv 1800 em 10x", "expected": {"type": "proposal", "entry": "expense", "cents": 180000, "method": null, "installments": 10}}
+{"id": "t030", "input": "geladeira 3.200 em 12x no itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 320000, "method": "itau", "installments": 12}}
+{"id": "t031", "input": "celular 2.400 em 6x no nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 240000, "method": "nubank", "installments": 6}}
+{"id": "t032", "input": "tênis 450 em 3x", "expected": {"type": "proposal", "entry": "expense", "cents": 45000, "method": null, "installments": 3}}
+{"id": "t033", "input": "sofá 2.100 em 10x no cartão itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 210000, "method": "itau", "installments": 10}}
+{"id": "t034", "input": "notebook 4.800 em 12x", "expected": {"type": "proposal", "entry": "expense", "cents": 480000, "method": null, "installments": 12}}
+{"id": "t035", "input": "fogão 1.200 em 4x no nubank", "expected": {"type": "proposal", "entry": "expense", "cents": 120000, "method": "nubank", "installments": 4}}
+{"id": "t036", "input": "bicicleta 1.500 em 5x", "expected": {"type": "proposal", "entry": "expense", "cents": 150000, "method": null, "installments": 5}}
+{"id": "t037", "input": "recebi 4.500 de salário", "expected": {"type": "proposal", "entry": "revenue", "cents": 450000, "method": null, "installments": null}}
+{"id": "t038", "input": "entrou 300 de freela", "expected": {"type": "proposal", "entry": "revenue", "cents": 30000, "method": null, "installments": null}}
+{"id": "t039", "input": "ganhei 150 de presente", "expected": {"type": "proposal", "entry": "revenue", "cents": 15000, "method": null, "installments": null}}
+{"id": "t040", "input": "recebi 1.200 de aluguel", "expected": {"type": "proposal", "entry": "revenue", "cents": 120000, "method": null, "installments": null}}
+{"id": "t041", "input": "caiu o 13º 2.500", "expected": {"type": "proposal", "entry": "revenue", "cents": 250000, "method": null, "installments": null}}
+{"id": "t042", "input": "recebi 80 de reembolso", "expected": {"type": "proposal", "entry": "revenue", "cents": 8000, "method": null, "installments": null}}
+{"id": "t043", "input": "84.90 mercado", "expected": {"type": "proposal", "entry": "expense", "cents": 8490, "method": null, "installments": null}}
+{"id": "t044", "input": "R$ 1.234,56 conserto do carro", "expected": {"type": "proposal", "entry": "expense", "cents": 123456, "method": null, "installments": null}}
+{"id": "t045", "input": "mil e duzentos de aluguel", "expected": {"type": "incomplete", "reason": "valor por extenso não deve ser convertido pela IA"}}
+{"id": "t046", "input": "gastei R$ 25 com lanche", "expected": {"type": "proposal", "entry": "expense", "cents": 2500, "method": null, "installments": null}}
+{"id": "t047", "input": "paguei 1.800 no ipva", "expected": {"type": "proposal", "entry": "expense", "cents": 180000, "method": null, "installments": null}}
+{"id": "t048", "input": "lanche 17,8", "expected": {"type": "proposal", "entry": "expense", "cents": 1780, "method": null, "installments": null}}
+{"id": "t049", "input": "comprei pão por 6,5", "expected": {"type": "proposal", "entry": "expense", "cents": 650, "method": null, "installments": null}}
+{"id": "t050", "input": "pix de 50 pro joão", "expected": {"type": "proposal", "entry": "expense", "cents": 5000, "method": null, "installments": null}}
+{"id": "t051", "input": "mercado 1.250,00", "expected": {"type": "proposal", "entry": "expense", "cents": 125000, "method": null, "installments": null}}
+{"id": "t052", "input": "taxi 31,9", "expected": {"type": "proposal", "entry": "expense", "cents": 3190, "method": null, "installments": null}}
+{"id": "t053", "input": "mercado 84,90 ontem", "expected": {"type": "proposal", "entry": "expense", "cents": 8490, "method": null, "installments": null}}
+{"id": "t054", "input": "padaria 12,50 anteontem", "expected": {"type": "proposal", "entry": "expense", "cents": 1250, "method": null, "installments": null}}
+{"id": "t055", "input": "uber 23 dia 15", "expected": {"type": "proposal", "entry": "expense", "cents": 2300, "method": null, "installments": null}}
+{"id": "t056", "input": "farmácia 40 dia 3", "expected": {"type": "proposal", "entry": "expense", "cents": 4000, "method": null, "installments": null}}
+{"id": "t057", "input": "mercado 100 em 28/12", "expected": {"type": "proposal", "entry": "expense", "cents": 10000, "method": null, "installments": null}}
+{"id": "t058", "input": "café 8 hoje", "expected": {"type": "proposal", "entry": "expense", "cents": 800, "method": null, "installments": null}}
+{"id": "t059", "input": "uns 80", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t060", "input": "paguei a conta", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t061", "input": "gastei com mercado", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t062", "input": "comprei uma coisa", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t063", "input": "uns 80 de uber", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t064", "input": "recebi um dinheiro", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t065", "input": "mais ou menos 200 de gasolina", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t066", "input": "o de sempre", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t067", "input": "fui no mercado", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t068", "input": "paguei", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t069", "input": "uns 1500 na tv", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t070", "input": "umas 3 parcelas de 200 talvez", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t071", "input": "gastei bastante hoje", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t072", "input": "aquele valor de ontem", "expected": {"type": "incomplete", "reason": "falta valor exato ou descrição"}}
+{"id": "t073", "input": "passei 500 do itaú pro nubank", "expected": {"type": "proposal", "entry": "transfer", "cents": 50000, "method": null, "installments": null}}
+{"id": "t074", "input": "transferi 1.000 para a reserva", "expected": {"type": "proposal", "entry": "transfer", "cents": 100000, "method": null, "installments": null}}
+{"id": "t075", "input": "sorvete 14,50", "expected": {"type": "proposal", "entry": "expense", "cents": 1450, "method": null, "installments": null}}
+{"id": "t076", "input": "oficina 680 em 2x", "expected": {"type": "proposal", "entry": "expense", "cents": 68000, "method": null, "installments": 2}}
+{"id": "t077", "input": "recebi 950 de comissão", "expected": {"type": "proposal", "entry": "revenue", "cents": 95000, "method": null, "installments": null}}
+{"id": "t078", "input": "conta de água 76,20", "expected": {"type": "proposal", "entry": "expense", "cents": 7620, "method": null, "installments": null}}
+{"id": "t079", "input": "uber 18 no itaú", "expected": {"type": "proposal", "entry": "expense", "cents": 1800, "method": "itau", "installments": null}}
+{"id": "t080", "input": "remédio 29,90", "expected": {"type": "proposal", "entry": "expense", "cents": 2990, "method": null, "installments": null}}
