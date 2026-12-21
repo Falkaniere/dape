@@ -6,10 +6,10 @@ import type { BatchProposal } from '@/server/ports/batches-repository';
 
 const CLAIMS = { sub: 'u1', role: 'authenticated' as const };
 const BATCH: BatchProposal[] = [
-  { id: 'p-ok', status: 'pending', missingFields: [], hasDuplicateSuspicion: false },
-  { id: 'p-dup', status: 'pending', missingFields: [], hasDuplicateSuspicion: true },
-  { id: 'p-falta', status: 'pending', missingFields: ['amount_text'], hasDuplicateSuspicion: false },
-  { id: 'p-antiga', status: 'confirmed', missingFields: [], hasDuplicateSuspicion: false },
+  { id: 'p-ok', status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data: null },
+  { id: 'p-dup', status: 'pending', missingFields: [], hasDuplicateSuspicion: true, data: null },
+  { id: 'p-falta', status: 'pending', missingFields: ['amount_text'], hasDuplicateSuspicion: false, data: null },
+  { id: 'p-antiga', status: 'confirmed', missingFields: [], hasDuplicateSuspicion: false, data: null },
 ];
 
 function build(batch: BatchProposal[] | null = BATCH) {

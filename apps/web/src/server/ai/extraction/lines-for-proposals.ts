@@ -50,15 +50,35 @@ export function linesToInputs(extraction: Extraction, paymentMethodId: string | 
  * A due date without a year takes the one closest to today.
  */
 export function statementMonthOf(extraction: Extraction, today: CivilDate): ReferenceMonth | null {
-  const text = extraction.due_date_text;
-  if (extraction.document_type !== 'card_statement' || text === null) return null;
+  if (extraction.document_type !== 'card_statement') return null;
+  const due = closestDate(extraction.due_date_text, today);
+  return due === null ? null : referenceMonthOf(due);
+}
+
+export interface CardSuggestion {
+  name: string;
+  closingDay: number | null;
+  dueDay: number | null;
+}
+
+/** What a card statement says about the card itself, to fill the registration the user confirms. */
+export function cardSuggestionOf(extraction: Extraction, today: CivilDate): CardSuggestion | null {
+  if (extraction.document_type !== 'card_statement') return null;
+  const day = (text: string | null): number | null => {
+    const date = closestDate(text, today);
+    return date === null ? null : Number(date.slice(8, 10));
+  };
+  return { name: extraction.issuer_text?.trim().slice(0, 80) ?? '', closingDay: day(extraction.closing_text), dueDay: day(extraction.due_date_text) };
+}
+
+function closestDate(text: string | null, today: CivilDate): CivilDate | null {
+  if (text === null) return null;
   const distance = (date: CivilDate): number => Math.abs(toEpochDays(date) - toEpochDays(today));
   const readings = (['past', 'future'] as const).flatMap((preference) => {
     const d = parseDateText(text, today, preference);
     return d.ok ? [d.value] : [];
   });
-  const closest = readings.sort((a, b) => distance(a) - distance(b))[0];
-  return closest === undefined ? null : referenceMonthOf(closest);
+  return readings.sort((a, b) => distance(a) - distance(b))[0] ?? null;
 }
 
 export type Reconciliation =

@@ -146,7 +146,8 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
     installments = printed.total;
     amount = (amount * printed.total) as Cents;
   }
-  const statementMonth = paymentMethodType === 'card' ? (ctx.statementMonth ?? null) : null;
+  // Kept even without a payment method: the card may be registered from the statement itself, after the reading.
+  const statementMonth = paymentMethodType === 'account' ? null : (ctx.statementMonth ?? null);
 
   // Link (statement, debt, bill, income, receivable)
   let linkType: ProposalData['linkType'] = null;

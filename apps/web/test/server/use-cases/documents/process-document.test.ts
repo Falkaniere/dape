@@ -50,7 +50,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
       findByHash: async () => null,
       insert: async () => true,
     },
-    batches: { create: async (_tx, l) => void batches.push(l), batchProposals: async () => null, discard: async () => undefined, decide: async () => undefined },
+    batches: { create: async (_tx, l) => void batches.push(l), batchProposals: async () => null, pendingId: async () => null, updateProposal: async () => undefined, discard: async () => undefined, decide: async () => undefined },
     storage: { download: async () => new TextEncoder().encode('%PDF-1.4 fake') },
     ai: { converse: async () => { const p = steps[Math.min(i++, steps.length - 1)] as AiResponse | Error; if (p instanceof Error) throw p; return p; } },
     usage: {
