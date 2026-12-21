@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Atkinson_Hyperlegible, Gabarito } from 'next/font/google';
+import { CaptureInstallPrompt } from '@/components/install/capture-install-prompt';
 import { RecordServiceWorker } from '@/components/register-service-worker';
 import './globals.css';
 
@@ -16,6 +17,7 @@ export default function LayoutRoot({ children }: { children: ReactNode }) {
       <body className="font-sans">
         {children}
         <RecordServiceWorker />
+        <CaptureInstallPrompt />
       </body>
     </html>
   );
