@@ -14,7 +14,7 @@ const CARD = 'c0000000-0000-4000-8000-000000000002';
 const baseData = {
   type: 'expense', amount: 8490, totalAmount: 8490, description: 'Mercado', date: '2027-01-05', paymentMethodId: ACCOUNT, paymentMethodType: 'account', destinationId: null,
   installments: 1, interestPpm: null, category: null, reversedId: null, linkId: null, linkType: null, nicknameCounterpart: null, source: 'chat',
-  kind: 'transaction', transactionProposalId: null, documentInstallment: null,
+  kind: 'transaction', transactionProposalId: null, documentInstallment: null, statementMonth: null,
 };
 
 function snapshot(extra: Partial<Snapshot> = {}): Snapshot {

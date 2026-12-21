@@ -1,4 +1,5 @@
-import { formatBrl, parseBrlAmount } from '@dape/core';
+import { formatBrl, parseBrlAmount, parseDateText, referenceMonthOf, toEpochDays } from '@dape/core';
+import type { CivilDate, ReferenceMonth } from '@dape/core';
 import type { TransactionInput } from '../../validation/transaction-input';
 import type { Extraction, ExtractedLine } from './extraction-schema';
 
@@ -42,6 +43,22 @@ export function linesToInputs(extraction: Extraction, paymentMethodId: string | 
     },
     documentInstallment: parseDocumentInstallment(l.installment_text),
   }));
+}
+
+/**
+ * Month of the due date printed on a card statement: the statement its lines belong to.
+ * A due date without a year takes the one closest to today.
+ */
+export function statementMonthOf(extraction: Extraction, today: CivilDate): ReferenceMonth | null {
+  const text = extraction.due_date_text;
+  if (extraction.document_type !== 'card_statement' || text === null) return null;
+  const distance = (date: CivilDate): number => Math.abs(toEpochDays(date) - toEpochDays(today));
+  const readings = (['past', 'future'] as const).flatMap((preference) => {
+    const d = parseDateText(text, today, preference);
+    return d.ok ? [d.value] : [];
+  });
+  const closest = readings.sort((a, b) => distance(a) - distance(b))[0];
+  return closest === undefined ? null : referenceMonthOf(closest);
 }
 
 export type Reconciliation =

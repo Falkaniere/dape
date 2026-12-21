@@ -1,5 +1,5 @@
 import {
-  referenceMonthOf, statementDefaultDates, detectDuplicates, purchaseStatement, nationalBankHolidays, generateInstallments,
+  referenceMonthOf, statementDefaultDates, detectDuplicates, nationalBankHolidays, generateInstallments,
   formatBrl, formatBrDate, addMonths, lastValidDay,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
@@ -8,6 +8,7 @@ import type { NewStatement, NewInstallment, NewTransaction, TransactionsReposito
 import type { ProposalsRepository } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
+import { duplicateAmount, firstStatementMonth } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData } from '../../validation/transaction-input';
 
@@ -48,8 +49,11 @@ function buildInstallments(
     const card = find(s.cards, d.paymentMethodId);
     if (!card) throw new Error('Proposal card no longer exists');
     const known = s.statements.filter((f) => f.cardId === card.id);
-    const first = purchaseStatement(date, card, known, holidays);
-    const g = generateInstallments({ total: amount, n: d.installments, rate, firstReferenceMonth: first.referenceMonth });
+    const first = firstStatementMonth({
+      date, card, statements: s.statements, statementMonth: d.statementMonth as ReferenceMonth | null,
+      documentInstallment: d.installments > 1 ? d.documentInstallment : null,
+    });
+    const g = generateInstallments({ total: amount, n: d.installments, rate, firstReferenceMonth: first });
     const newItems = new Map<string, NewStatement>();
     const installments = g.installments.map((p): NewInstallment => {
       const knownItem = known.find((f) => f.referenceMonth === p.referenceMonth);
@@ -131,7 +135,7 @@ export async function confirmProposal(
   if ((d.type === 'expense' || d.type === 'income') && d.paymentMethodId !== null && (d.installments === 1 || d.documentInstallment !== null)) {
     const suspicions = detectDuplicates(
       {
-        amount: (d.totalAmount ?? d.amount) as Cents, date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
+        amount: duplicateAmount(d), date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
         cardId: d.paymentMethodType === 'card' ? d.paymentMethodId : null, source: d.source, externalId: null, installment: d.documentInstallment,
       },
       snapshot.transactions, snapshot.installments,

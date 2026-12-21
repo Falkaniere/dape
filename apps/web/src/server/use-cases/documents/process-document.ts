@@ -6,7 +6,7 @@ import type { DocumentsRepository } from '../../ports/documents-repository';
 import type { BatchesRepository } from '../../ports/batches-repository';
 import { extractDocument } from '../../ai/extraction/extract-document';
 import type { AccumulatedUsage } from '../../ai/extraction/extract-document';
-import { reconcileBatch, linesToInputs } from '../../ai/extraction/lines-for-proposals';
+import { reconcileBatch, linesToInputs, statementMonthOf } from '../../ai/extraction/lines-for-proposals';
 import type { Reconciliation } from '../../ai/extraction/lines-for-proposals';
 import type { Extraction } from '../../ai/extraction/extraction-schema';
 import { TEMPLATES } from '../../ai/templates';
@@ -91,8 +91,9 @@ export async function processDocument(
   const items = await run(async (tx) => {
     await dep.batches.create(tx, { id: batchId, documentId: input.documentId, source });
     const created: ItemBatch[] = [];
+    const statementMonth = statementMonthOf(extraction, dep.proposals.clock.today());
     for (const l of linesToInputs(extraction, input.paymentMethodId)) {
-      const p = await createProposal(dep.proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment });
+      const p = await createProposal(dep.proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth });
       created.push({
         proposalId: p.proposal_id, status: p.status, summary: p.summary, effects: p.effects, missing: p.missing,
         duplicateSuspicions: p.duplicate_suspicions, checkedByDefault: p.status === 'pending' && p.duplicate_suspicions.length === 0,
