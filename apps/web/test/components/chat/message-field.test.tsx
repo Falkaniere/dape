@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MessageField } from '@/components/chat/message-field';
+
+describe('CampoMensagem', () => {
+  it('envia o texto aparado e limpa o campo', async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    render(<MessageField onSend={onSend} />);
+    await user.type(screen.getByLabelText('Mensagem'), '  mercado 84,90 ');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onSend).toHaveBeenCalledWith('mercado 84,90');
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('');
+  });
+
+  it('empty or disabled does not send', async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<MessageField onSend={onSend} />);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    rerender(<MessageField onSend={onSend} disabled />);
+    await userEvent.setup().type(screen.getByLabelText('Mensagem'), 'oi');
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('limita o tamanho a 2.000 caracteres', () => {
+    render(<MessageField onSend={vi.fn()} />);
+    expect(screen.getByLabelText('Mensagem')).toHaveAttribute('maxlength', '2000');
+  });
+  it('the send button is icon-only, with an accessible name', () => {
+    render(<MessageField onSend={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Enviar' });
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(button.textContent).toBe('');
+  });
+
+  it('with onAttach, the "Enviar foto ou PDF" paperclip calls the attachment and reports whether it is open', async () => {
+    const onAnexar = vi.fn();
+    const { rerender } = render(<MessageField onSend={vi.fn()} onAnexar={onAnexar} attachmentAberto={false} />);
+    const clipe = screen.getByRole('button', { name: 'Enviar foto ou PDF' });
+    expect(clipe).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.setup().click(clipe);
+    expect(onAnexar).toHaveBeenCalledOnce();
+    rerender(<MessageField onSend={vi.fn()} onAnexar={onAnexar} attachmentAberto />);
+    expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('without onAttach, there is no paperclip', () => {
+    render(<MessageField onSend={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Enviar foto ou PDF' })).toBeNull();
+  });
+});

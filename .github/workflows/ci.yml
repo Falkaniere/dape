@@ -1,0 +1,58 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+  db:
+    # Runner-local Postgres (apt) instead of a service container: pgTAP must be installed on the server.
+    # Assumes PG 16 (Ubuntu 24.04 default); Supabase runs 15/17, the real version is confirmed in T28.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+      - run: sudo -E scripts/db-test.sh
+  integration:
+    # apps/web integration tests against a disposable Postgres with the Supabase shim and the migrations.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+      - name: Start the test Postgres
+        run: |
+          OUTPUT="$(sudo scripts/pg-temp.sh start)"
+          echo "DATABASE_URL_TESTE=$(sed -n 's/^DATABASE_URL_TESTE=//p' <<<"$OUTPUT")" >> "$GITHUB_ENV"
+      - run: pnpm test:int
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
+      - run: pnpm --filter @dape/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @dape/web build
+      # The Playwright config starts the disposable Postgres (needs root for initdb as `postgres`).
+      - run: sudo -E env "PATH=$PATH" pnpm --filter @dape/web e2e

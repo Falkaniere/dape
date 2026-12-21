@@ -1,0 +1,14 @@
+node_modules
+.next
+.env*
+!.env.example
+real-goldens/*
+!real-goldens/README.md
+coverage
+playwright-report
+test-results
+*.pdf
+!**/fixtures/synthetic/**/*.pdf
+!eval/cases/documents/synthetic/**/*.pdf
+*.tsbuildinfo
+apps/web/public/sw.js

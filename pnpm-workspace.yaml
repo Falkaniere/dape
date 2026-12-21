@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "eval"
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"

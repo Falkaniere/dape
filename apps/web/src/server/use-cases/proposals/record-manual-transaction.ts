@@ -1,0 +1,36 @@
+import type { Tx } from '../../ports/db-transaction-executor';
+import type { TransactionInput } from '../../validation/transaction-input';
+import { confirmProposal } from './confirm-proposal';
+import type { ConfirmationDependencies } from './confirm-proposal';
+import { createProposal } from './create-proposal';
+import type { ProposalOutput } from './create-proposal';
+
+export type ManualResult =
+  | { type: 'created'; transactionId: string; summary: string; effects: string[] }
+  | { type: 'missing'; missing: ProposalOutput['missing']; summary: string }
+  | { type: 'duplicate'; suspicions: string[] }
+  | { type: 'unavailable' };
+
+/**
+ * Manual form: uses the SAME input as the AI (`TransactionInput`), creates the proposal and then confirms it.
+ * Imports nothing from `ai/` (the manual route works without AI, and this is tested).
+ */
+export async function recordManualTransaction(
+  dep: ConfirmationDependencies,
+  tx: Tx,
+  input: TransactionInput,
+  options: { confirmAnyway: boolean },
+): Promise<ManualResult> {
+  const proposal = await createProposal({ repo: dep.proposals, snapshot: dep.snapshot, clock: dep.clock, ids: dep.ids }, tx, input, 'manual');
+  if (proposal.status === 'needs_data') return { type: 'missing', missing: proposal.missing, summary: proposal.summary };
+  const r = await confirmProposal(dep, tx, proposal.proposal_id, options);
+  switch (r.type) {
+    case 'confirmed':
+    case 'already_confirmed':
+      return { type: 'created', transactionId: r.transactionId, summary: proposal.summary, effects: proposal.effects };
+    case 'duplicate':
+      return { type: 'duplicate', suspicions: r.suspicions };
+    default:
+      return { type: 'unavailable' };
+  }
+}

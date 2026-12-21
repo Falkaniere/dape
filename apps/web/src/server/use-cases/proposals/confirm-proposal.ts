@@ -1,0 +1,165 @@
+import {
+  referenceMonthOf, statementDefaultDates, detectDuplicates, purchaseStatement, nationalBankHolidays, generateInstallments,
+  formatBrl, formatBrDate, addMonths, lastValidDay,
+} from '@dape/core';
+import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
+import type { Tx } from '../../ports/db-transaction-executor';
+import type { NewStatement, NewInstallment, NewTransaction, TransactionsRepository } from '../../ports/transactions-repository';
+import type { ProposalsRepository } from '../../ports/proposals-repository';
+import type { Clock } from '../../ports/clock';
+import type { ReaderSnapshot } from '../../ports/snapshot-repository';
+import { proposalDataSchema } from '../../validation/transaction-input';
+import type { ProposalData } from '../../validation/transaction-input';
+
+export interface ConfirmationDependencies {
+  proposals: ProposalsRepository;
+  transactions: TransactionsRepository;
+  snapshot: ReaderSnapshot;
+  clock: Clock;
+  ids: () => string;
+}
+
+export type ConfirmationResult =
+  | { type: 'confirmed'; transactionId: string }
+  | { type: 'already_confirmed'; transactionId: string }
+  | { type: 'not_found' }
+  | { type: 'unavailable'; status: string }
+  | { type: 'missing_data'; fields: string[] }
+  | { type: 'duplicate'; suspicions: string[] };
+
+function isReceivable(d: ProposalData): boolean {
+  return d.kind === 'receivables';
+}
+
+function find<T extends { id: string }>(list: readonly T[], id: string | null): T | undefined {
+  return id === null ? undefined : list.find((x) => x.id === id);
+}
+
+/** New installments and statements, all through the core (same rule as `createProposal`). */
+function buildInstallments(
+  d: ProposalData, transactionId: string, s: Snapshot, ids: () => string,
+): { installments: NewInstallment[]; newStatements: NewStatement[] } {
+  const amount = d.amount as Cents;
+  const date = d.date as CivilDate;
+  const rate = d.interestPpm === null ? null : (d.interestPpm as Ppm);
+  const holidays = nationalBankHolidays;
+
+  if (d.paymentMethodType === 'card') {
+    const card = find(s.cards, d.paymentMethodId);
+    if (!card) throw new Error('Proposal card no longer exists');
+    const known = s.statements.filter((f) => f.cardId === card.id);
+    const first = purchaseStatement(date, card, known, holidays);
+    const g = generateInstallments({ total: amount, n: d.installments, rate, firstReferenceMonth: first.referenceMonth });
+    const newItems = new Map<string, NewStatement>();
+    const installments = g.installments.map((p): NewInstallment => {
+      const knownItem = known.find((f) => f.referenceMonth === p.referenceMonth);
+      let statementId = knownItem?.id ?? null;
+      if (statementId === null) {
+        const existing = newItems.get(p.referenceMonth);
+        if (existing) statementId = existing.id;
+        else {
+          const dates = statementDefaultDates(p.referenceMonth, card, holidays(Number(p.referenceMonth.slice(0, 4))));
+          const newItem: NewStatement = { id: ids(), cardId: card.id, referenceMonth: p.referenceMonth, ...dates };
+          newItems.set(p.referenceMonth, newItem);
+          statementId = newItem.id;
+        }
+      }
+      return { id: ids(), transactionId, number: p.number, total: p.total, amount: p.amount, statementId, dueAt: null, referenceMonth: p.referenceMonth };
+    });
+    return { installments, newStatements: [...newItems.values()] };
+  }
+
+  if (d.installments <= 1) return { installments: [], newStatements: [] };
+  const base = referenceMonthOf(date);
+  const day = Number(date.slice(8, 10));
+  const g = generateInstallments({ total: amount, n: d.installments, rate, firstReferenceMonth: base });
+  return {
+    installments: g.installments.map((p) => ({
+      id: ids(), transactionId, number: p.number, total: p.total, amount: p.amount, statementId: null,
+      dueAt: p.number === 1 ? date : lastValidDay(addMonths(base, p.number - 1), day), referenceMonth: p.referenceMonth,
+    })),
+    newStatements: [],
+  };
+}
+
+function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Snapshot, duplicateOfId: string | null): NewTransaction {
+  const date = d.date as CivilDate;
+  const original = find(s.transactions, d.reversedId);
+  const isCard = d.paymentMethodType === 'card';
+  const comp: ReferenceMonth | null = d.linkType === 'bill' || d.linkType === 'income' ? referenceMonthOf(date) : null;
+  return {
+    id, type: d.type, amount: d.amount as Cents, totalAmount: (d.totalAmount ?? d.amount) as Cents, date, description: d.description,
+    category: d.category,
+    accountId: d.type === 'reversal' ? (original?.accountId ?? null) : isCard ? null : d.paymentMethodId,
+    cardId: d.type === 'reversal' ? (original?.cardId ?? null) : isCard ? d.paymentMethodId : null,
+    destinationAccountId: d.destinationId,
+    statementId: d.linkType === 'statement' ? d.linkId : null,
+    debtId: d.linkType === 'debt' ? d.linkId : null,
+    billId: d.linkType === 'bill' ? d.linkId : null,
+    incomeId: d.linkType === 'income' ? d.linkId : null,
+    referenceMonth: comp, reversedId: d.reversedId, installments: d.installments, interestPpm: d.interestPpm, source: d.source, proposalId,
+    documentId: null, duplicateOfId,
+  };
+}
+
+/**
+ * Confirmation, inside the user transaction ALREADY locked (`app.lock_user()`):
+ * `select … for update` on the proposal → if not pending, returns the previous result (idempotent) → revalidates →
+ * `detectDuplicates` again (409 without `confirmAnyway`) → inserts transaction, installments and new statements →
+ * marks the proposal as confirmed. Sibling `receivables` proposals are confirmed together.
+ */
+export async function confirmProposal(
+  dep: ConfirmationDependencies,
+  tx: Tx,
+  proposalId: string,
+  options: { confirmAnyway: boolean },
+): Promise<ConfirmationResult> {
+  const proposal = await dep.proposals.lock(tx, proposalId);
+  if (!proposal) return { type: 'not_found' };
+  if (proposal.status === 'confirmed' && proposal.transactionId !== null) return { type: 'already_confirmed', transactionId: proposal.transactionId };
+  if (proposal.status !== 'pending') return { type: 'unavailable', status: proposal.status };
+
+  const parse = proposalDataSchema.safeParse(proposal.data);
+  if (!parse.success) return { type: 'missing_data', fields: ['data'] };
+  const d = parse.data;
+  if (isReceivable(d)) return { type: 'unavailable', status: 'receivable_follows_purchase' };
+  const missing = proposal.missingFields;
+  if (missing.length > 0 || d.amount === null || d.date === null) return { type: 'missing_data', fields: missing.length > 0 ? missing : ['amount'] };
+
+  const { snapshot } = await dep.snapshot.load(tx);
+  let duplicateOfId: string | null = null;
+  if ((d.type === 'expense' || d.type === 'income') && d.paymentMethodId !== null && (d.installments === 1 || d.documentInstallment !== null)) {
+    const suspicions = detectDuplicates(
+      {
+        amount: (d.totalAmount ?? d.amount) as Cents, date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
+        cardId: d.paymentMethodType === 'card' ? d.paymentMethodId : null, source: d.source, externalId: null, installment: d.documentInstallment,
+      },
+      snapshot.transactions, snapshot.installments,
+    );
+    if (suspicions.length > 0) {
+      if (!options.confirmAnyway) {
+        const texts = suspicions.flatMap((s) => {
+          const l = snapshot.transactions.find((x) => x.id === s.transactionId);
+          return l ? [`"${l.description}" de ${formatBrl(l.totalAmount)} em ${formatBrDate(l.date)}`] : [];
+        });
+        return { type: 'duplicate', suspicions: texts };
+      }
+      duplicateOfId = suspicions[0]?.transactionId ?? null;
+    }
+  }
+
+  const transactionId = dep.ids();
+  const transaction = buildTransaction(d, transactionId, proposalId, snapshot, duplicateOfId);
+  const { installments, newStatements } = buildInstallments(d, transactionId, snapshot, dep.ids);
+  await dep.transactions.insert(tx, transaction, installments, newStatements);
+  await dep.proposals.markConfirmed(tx, proposalId, transactionId);
+
+  for (const sibling of await dep.proposals.siblingReceivables(tx, proposalId)) {
+    const siblingData = proposalDataSchema.parse(sibling.data);
+    if (siblingData.nicknameCounterpart === null) continue;
+    const counterpartId = await dep.transactions.findOrCreateCounterpart(tx, siblingData.nicknameCounterpart, dep.ids());
+    await dep.transactions.insertReceivable(tx, { id: dep.ids(), counterpartId, transactionId, amount: siblingData.amount === null ? null : (siblingData.amount as Cents) });
+    await dep.proposals.markConfirmed(tx, sibling.id, transactionId);
+  }
+  return { type: 'confirmed', transactionId };
+}

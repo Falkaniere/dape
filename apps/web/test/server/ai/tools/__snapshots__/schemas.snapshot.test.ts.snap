@@ -1,0 +1,224 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Tools JSON Schema > snapshot of the generated JSON Schema 1`] = `
+[
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_text": {
+          "type": "string",
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "mercado",
+                "restaurantes",
+                "transporte",
+                "moradia",
+                "accounts",
+                "saude",
+                "educacao",
+                "lazer",
+                "compras",
+                "debts",
+                "outros",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "date_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "description": {
+          "type": "string",
+        },
+        "destination_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "installments_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "interest_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "link_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "nickname_counterpart": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "payment_method_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "reversed_transaction_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "type": {
+          "enum": [
+            "expense",
+            "income",
+            "transfer",
+            "statement_payment",
+            "debt_payment",
+            "reversal",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "type",
+        "amount_text",
+        "description",
+        "date_text",
+        "payment_method_id",
+        "destination_id",
+        "installments_text",
+        "interest_text",
+        "category",
+        "reversed_transaction_id",
+        "link_id",
+        "nickname_counterpart",
+      ],
+      "type": "object",
+    },
+    "name": "propose_transaction",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "enum": [
+            "summary",
+            "output_month",
+            "daily_spending",
+            "month_cash",
+            "debts",
+            "spending_for_date",
+          ],
+          "type": "string",
+        },
+        "reference_month_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "target_date_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+      },
+      "required": [
+        "question",
+        "reference_month_text",
+        "target_date_text",
+      ],
+      "type": "object",
+    },
+    "name": "query_map",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_text": {
+          "type": "string",
+        },
+        "date_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "installments_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "interest_text": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "payment_method_id": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+      },
+      "required": [
+        "amount_text",
+        "installments_text",
+        "interest_text",
+        "payment_method_id",
+        "date_text",
+      ],
+      "type": "object",
+    },
+    "name": "simulate_purchase",
+    "strict": true,
+  },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "all",
+            "accounts",
+            "cards",
+            "bills",
+            "debts",
+            "incomes",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "type",
+      ],
+      "type": "object",
+    },
+    "name": "list_accounts",
+    "strict": true,
+  },
+]
+`;
