@@ -362,3 +362,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 5. **Infra do repositório:** `ignoredOptionalDependencies: ["@napi-rs/canvas"]` em `pnpm-workspace.yaml` (corrige a duplicação do vitest causada pelo `pdfjs-dist`); novo pacote `@dape/eval`; `tsx` e `@dape/core` como devDependencies da raiz.
 
 **Para a pessoa (HUMANO):** T28 (projeto Supabase real, bucket `documentos` e policy, JWKS ou segredo), T19/T47 (extratos e faturas reais em `golden-reais/`), T43 (rodar a avaliação com `--limite-usd`), T50 (SMTP, deploy, testers, medição de custo). O roteiro está em `docs/deploy.md`.
+
+---
+
+## Ajuste pós-plano: visual da tela Entrar (`/entrar`) — DONE
+
+**Pedido:** a tela de login estava sem estilo; aplicar o design do canvas (artboard "Entrar ou criar conta").
+
+**Decisão registrada:** o artboard mostra senha, abas "Criar conta / Entrar" e "Continuar com Google". A spec (`docs/plano.md`, login por **código OTP de 6 dígitos**, sem senha) e a T27 prevalecem: foi aplicado o **visual** (céu, escada, painel ameixa, campos brancos, botão amarelo, aviso de privacidade), mantendo o fluxo e-mail → código. Senha, abas e Google ficaram de fora.
+
+**DoD verificado:** visual conferido no navegador em 390×844 e 1280×800 (etapas e-mail e código, com erro); títulos por etapa ("Comece seu mapa" / "Confira seu e-mail"); fluxo e textos dos testes anteriores sem mudança; `pnpm lint`, `pnpm typecheck`, `pnpm test` (837) e `pnpm build` verdes.
+
+**Arquivos:** `apps/web/src/componentes/entrar/tela-entrar.tsx` (novo, moldura visual) + `test/componentes/tela-entrar.test.tsx`; `componentes/entrar/formulario-entrar.tsx` (estilos e títulos) + `test/componentes/formulario-entrar.test.tsx` (2 testes novos); `app/entrar/pagina-entrar.tsx` (usa a moldura, sem lógica nova: coberta pelos testes dos dois componentes); `app/globals.css` (tokens de cor `ceu`, `ameixa`, `ameixa-2`, `ameixa-suave`; só declarativo, sem teste).
+
+**SOLID / Clean Architecture:** `TelaEntrar` só cuida da moldura (SRP) e recebe o formulário por composição; o formulário continua dependendo da abstração `Autenticador` (DIP).

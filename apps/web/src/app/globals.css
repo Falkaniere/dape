@@ -2,6 +2,10 @@
 
 @theme {
   --color-destaque: #FFC02E;
+  --color-ceu: #CFE4F4;
+  --color-ameixa: #3A1D28;
+  --color-ameixa-2: #5A3341;
+  --color-ameixa-suave: #DCC8CF;
   --font-titulo: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
 }

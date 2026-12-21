@@ -22,6 +22,23 @@ async function irParaOCodigo(auth: Autenticador, onSucesso = vi.fn()) {
 }
 
 describe('FormularioEntrar', () => {
+  it('cada etapa tem seu título', async () => {
+    const auth = autenticadorFalso();
+    const user = userEvent.setup();
+    render(<FormularioEntrar autenticador={auth} onSucesso={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Comece seu mapa' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Seu e-mail'), 'pessoa@exemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Confira seu e-mail' })).toBeInTheDocument();
+  });
+
+  it('"Usar outro e-mail" volta para a etapa do e-mail', async () => {
+    const auth = autenticadorFalso();
+    const { user } = await irParaOCodigo(auth);
+    await user.click(await screen.findByRole('button', { name: 'Usar outro e-mail' }));
+    expect(screen.getByLabelText('Seu e-mail')).toBeInTheDocument();
+  });
+
   it('começa pedindo o e-mail e envia o código', async () => {
     const auth = autenticadorFalso();
     await irParaOCodigo(auth);
