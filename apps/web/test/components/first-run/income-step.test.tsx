@@ -42,6 +42,15 @@ describe('IncomeStep', () => {
     expect(calls()).toMatchObject([{ url: '/api/registry/incomes', body: { type: 'variable', account_id: 'cc', floor_text: '1.800' } }]);
     expect(screen.getByLabelText('Como você recebe')).toHaveValue('variable');
   });
+  it('after "no income", the form still works once the account exists', async () => {
+    const user = userEvent.setup();
+    const { send } = fakeSend();
+    const { rerender } = render(<IncomeStep accounts={[]} onChange={() => undefined} send={send} />);
+    await user.selectOptions(screen.getByLabelText('Como você recebe'), 'none');
+    rerender(<IncomeStep accounts={[ACCOUNT]} onChange={() => undefined} send={send} />);
+    expect(screen.getByLabelText('Quanto cai na conta')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar renda' })).toBeInTheDocument();
+  });
   it('if the income fails, keeps what was typed and still reloads the account just created', async () => {
     const { send } = fakeSend({ status: 201, body: { id: 'acc' } }, { status: 422, body: { error: { message: 'Não entendi esse valor.' } } });
     const onChange = vi.fn();

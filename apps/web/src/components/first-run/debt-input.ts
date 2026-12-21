@@ -10,7 +10,7 @@ const AMOUNT_MESSAGES = {
 } as const;
 
 /** What is left of a loan or booklet: an installment expense that starts at the next due date. */
-export function installmentPlanInput(p: { description: string; amount: string; remaining: string; nextDue: string; accountId: string }): DebtInput {
+export function installmentPlanInput(p: { description: string; amount: string; remaining: string; nextDue: string; accountId: string; today: string }): DebtInput {
   const amount = parseBrlAmount(p.amount);
   if (!amount.ok) return { ok: false, message: AMOUNT_MESSAGES[amount.error] };
   const remaining = parseInstallmentsText(p.remaining);
@@ -19,6 +19,7 @@ export function installmentPlanInput(p: { description: string; amount: string; r
   if (!Number.isSafeInteger(total)) return { ok: false, message: AMOUNT_MESSAGES.invalid };
   const due = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.nextDue);
   if (!due) return { ok: false, message: 'Em que dia vence a próxima parcela?' };
+  if (p.nextDue <= p.today) return { ok: false, message: 'A próxima parcela precisa vencer depois de hoje. Se vence hoje, pague e conte só as que sobram.' };
   return {
     ok: true,
     url: '/api/transactions',
@@ -32,6 +33,8 @@ export function installmentPlanInput(p: { description: string; amount: string; r
 
 /** A debt that grows with interest. "14,5" is read as a monthly rate, which is what the label asks for. */
 export function growingDebtInput(p: { type: GrowingDebtType; creditor: string; balance: string; rate: string; payment: string }): DebtInput {
+  if (p.balance.trim() === '') return { ok: false, message: 'Quanto você deve hoje?' };
+  if (p.payment.trim() === '') return { ok: false, message: 'Quanto você consegue pagar por mês?' };
   const rate = p.rate.trim().replace(/\s*%$/, '');
   if (/^0+([.,]0+)?$/.test(rate)) return { ok: false, message: 'Se a dívida não tem juros, escolha "Parcelas fixas".' };
   return {

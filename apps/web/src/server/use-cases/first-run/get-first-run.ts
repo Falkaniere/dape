@@ -54,7 +54,8 @@ function growingDebts(s: Snapshot, today: CivilDate): RecordedItem[] {
 }
 
 function installmentPlans(s: Snapshot, today: CivilDate): RecordedItem[] {
-  const plans = getAccountsPayable(s, today).installments.items.map((i): RecordedItem => ({
+  const onAccount = new Set(s.transactions.filter((l) => l.accountId !== null).map((l) => l.id));
+  const plans = getAccountsPayable(s, today).installments.items.filter((i) => onAccount.has(i.transactionId)).map((i): RecordedItem => ({
     id: i.transactionId, label: i.description, detail: `${i.remaining} de ${formatBrl(i.installmentAmount)}`, removal: 'transaction',
   }));
   const lastInstallments = s.transactions

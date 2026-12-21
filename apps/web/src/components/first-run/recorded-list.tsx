@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { RecordedItem } from '@/server/use-cases/first-run/get-first-run';
 import { FormError } from './form-field';
 import { useRegistration } from './use-registration';
@@ -13,6 +14,7 @@ interface Props {
 /** What is already saved in the step, each with "Remover" (archives or undoes; nothing is deleted). */
 export function RecordedList({ items, onChange, send }: Props) {
   const { register, sending, error } = useRegistration(send);
+  const [asking, setAsking] = useState<string | null>(null);
   if (items.length === 0) return null;
 
   async function remove(item: RecordedItem) {
@@ -29,10 +31,11 @@ export function RecordedList({ items, onChange, send }: Props) {
           <li key={item.id} className="flex items-center justify-between gap-3 border-t border-line-light py-2 first:border-t-0">
             <span className="min-w-0 break-words"><strong>{item.label}</strong><br />{item.detail}</span>
             <button
-              type="button" disabled={sending} onClick={() => void remove(item)} aria-label={`Remover ${item.label}`}
+              type="button" disabled={sending} onClick={() => (asking === item.id ? void remove(item) : setAsking(item.id))}
+              aria-label={`${asking === item.id ? 'Confirmar remoção de' : 'Remover'} ${item.label}`}
               className="min-h-11 border-0 bg-transparent px-1 text-plum underline underline-offset-[3px]"
             >
-              Remover
+              {asking === item.id ? 'Confirmar remoção' : 'Remover'}
             </button>
           </li>
         ))}

@@ -49,8 +49,8 @@ describe('getFirstRun', () => {
   it('debts bring installment plans, the last installment and debts with interest, without the settled ones', () => {
     const s: Snapshot = {
       ...withAccount(),
-      transactions: [expense('Empréstimo', 2, 62000, '2027-01-10'), expense('Carnê', 1, 9000, '2027-01-20'), expense('Mercado', 1, 5000, '2027-01-05')],
-      installments: [1, 2].map((n) => ({ transactionId: 'Empréstimo', number: n, total: 2, amount: cents(31000), statementId: null, dueAt: civilDate(`2027-0${n}-10`), referenceMonth: referenceMonth(`2027-0${n}`) })),
+      transactions: [expense('Empréstimo', 2, 62000, '2027-01-10'), expense('Carnê', 1, 9000, '2027-01-20'), expense('Mercado', 1, 5000, '2027-01-05'), { ...expense('TV', 2, 40000, '2027-01-05'), accountId: null, cardId: 'k' }],
+      installments: ['Empréstimo', 'TV'].flatMap((id) => [1, 2].map((n) => ({ transactionId: id, number: n, total: 2, amount: cents(31000), statementId: null, dueAt: civilDate(`2027-0${n}-10`), referenceMonth: referenceMonth(`2027-0${n}`) }))),
       debts: [debt, { ...debt, id: 'q', paidOffAt: today }, { ...debt, id: 'n', description: 'Sem saldo' }],
       reportedBalances: [{ accountId: null, debtId: 'd', date: today, amount: cents(300000) }],
     };

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 const GENERIC_ERROR = 'Não deu para salvar agora. Tente de novo.';
 
-export type Registration = { ok: true; id: string } | { ok: false };
+export type Registration = { ok: true; id: string } | { ok: false; duplicate?: boolean };
 
 /** Sends one registration at a time. The idempotency key of each route only changes after a success, so a retry never duplicates. */
 export function useRegistration(send: typeof fetch) {
@@ -19,10 +19,10 @@ export function useRegistration(send: typeof fetch) {
     setError(null);
     try {
       const r = await send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotency_key: key, ...body }) });
-      const response = (await r.json()) as { id?: string; transaction_id?: string; error?: { message: string } };
+      const response = (await r.json()) as { id?: string; transaction_id?: string; error?: { message: string }; suspicions?: string[] };
       if (!r.ok) {
         setError(response.error?.message ?? GENERIC_ERROR);
-        return { ok: false };
+        return r.status === 409 && response.suspicions ? { ok: false, duplicate: true } : { ok: false };
       }
       keys.current.delete(url);
       return { ok: true, id: response.id ?? response.transaction_id ?? '' };

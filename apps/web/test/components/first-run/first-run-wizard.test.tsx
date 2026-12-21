@@ -41,6 +41,7 @@ describe('FirstRunWizard', () => {
   it('reloads the data after a removal', async () => {
     show({ accounts: [account], incomes: [{ id: 'r', label: 'Renda fixa', detail: 'R$ 1,00', removal: 'income' }] });
     await userEvent.click(screen.getByRole('button', { name: 'Remover Renda fixa' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar remoção de Renda fixa' }));
     expect(refresh).toHaveBeenCalledOnce();
   });
 });

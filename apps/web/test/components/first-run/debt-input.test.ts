@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { growingDebtInput, installmentPlanInput } from '@/components/first-run/debt-input';
 
-const plan = { description: 'Empréstimo', amount: '310', remaining: '9', nextDue: '2027-01-10', accountId: 'cc' };
+const plan = { description: 'Empréstimo', amount: '310', remaining: '9', nextDue: '2027-01-10', accountId: 'cc', today: '2027-01-05' };
 const debt = { type: 'revolving' as const, creditor: 'Banco X', balance: '3.000', rate: '14,5', payment: '300' };
 
 describe('installmentPlanInput', () => {
@@ -17,6 +17,7 @@ describe('installmentPlanInput', () => {
     [{ amount: '90000000000000' }, 'Não entendi esse valor.'],
     [{ remaining: '121' }, 'Use um número de 1 a 120.'],
     [{ nextDue: '' }, 'Em que dia vence a próxima parcela?'],
+    [{ nextDue: '2027-01-05' }, 'depois de hoje'],
   ])('refuses %o', (change, message) => {
     const r = installmentPlanInput({ ...plan, ...change });
     expect(r).toMatchObject({ ok: false, message: expect.stringContaining(message) });
@@ -28,6 +29,9 @@ describe('growingDebtInput', () => {
     expect(growingDebtInput({ ...debt, rate })).toMatchObject({
       ok: true, url: '/api/registry/debts', body: { type: 'revolving', creditor: 'Banco X', balance_text: '3.000', planned_payment_text: '300', rate_text: text },
     });
+  });
+  it.each([{ balance: '  ' }, { payment: ' ' }])('refuses a blank field %o', (change) => {
+    expect(growingDebtInput({ ...debt, ...change })).toMatchObject({ ok: false });
   });
   it.each(['0', '0%', '0,00'])('without interest (%s), points to the fixed installments', (rate) => {
     expect(growingDebtInput({ ...debt, rate })).toMatchObject({ ok: false, message: expect.stringContaining('Parcelas fixas') });

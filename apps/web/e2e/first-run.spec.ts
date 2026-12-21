@@ -29,6 +29,7 @@ test('a new user goes through the guided steps and gets the Map', async ({ page,
   await page.getByRole('button', { name: 'Salvar dívida' }).click();
   await expect(page.getByRole('list', { name: 'Já salvo' })).toContainText('R$ 3.000,00 hoje, com juros');
   await page.getByRole('button', { name: 'Remover Banco X' }).click();
+  await page.getByRole('button', { name: 'Confirmar remoção de Banco X' }).click();
   await expect(page.getByText('Banco X', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Continuar' }).click();
 

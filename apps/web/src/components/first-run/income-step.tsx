@@ -18,10 +18,11 @@ interface Props {
 
 /** Income needs an account to land in, so the first income also creates the first account. */
 export function IncomeStep({ accounts, onChange, send }: Props) {
-  const [kind, setKind] = useState<IncomeKind>('fixed');
+  const [chosen, setKind] = useState<IncomeKind>('fixed');
   const [saved, setSaved] = useState(0); // remounts the form, empty, after each save
   const { register, sending, error } = useRegistration(send);
   const firstAccount = accounts.length === 0;
+  const kind = !firstAccount && chosen === 'none' ? 'fixed' : chosen;
 
   async function resolveAccount(f: FormData): Promise<string | null> {
     if (!firstAccount) return String(f.get('income-account'));

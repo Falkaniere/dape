@@ -34,6 +34,18 @@ describe('DebtsStep', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar dívida' }));
     expect(calls()).toMatchObject([{ url: '/api/registry/debts', body: { type: 'revolving', rate_text: '14,5% ao mês' } }]);
   });
+  it('a look-alike debt can be saved anyway', async () => {
+    const { send, calls } = fakeSend({ status: 409, body: { error: { message: 'Parece que isso já foi lançado.' }, suspicions: ['x'] } }, { status: 201, body: { transaction_id: 't' } });
+    const user = userEvent.setup();
+    render(<DebtsStep {...props} onChange={() => undefined} send={send} />);
+    await user.type(screen.getByLabelText('O que é'), 'Carnê');
+    await user.type(screen.getByLabelText('Valor de cada parcela'), '90');
+    await user.type(screen.getByLabelText('Quantas parcelas faltam'), '1');
+    fireEvent.change(screen.getByLabelText('Quando vence a próxima'), { target: { value: '2027-01-10' } });
+    await user.click(screen.getByRole('button', { name: 'Salvar dívida' }));
+    await user.click(screen.getByRole('button', { name: 'É outra dívida, salvar mesmo assim' }));
+    expect(calls()[1]).toMatchObject({ url: '/api/transactions', body: { confirm_anyway: true } });
+  });
   it('an unreadable amount shows the message without calling the server', async () => {
     const { send, calls } = fakeSend();
     const user = userEvent.setup();
