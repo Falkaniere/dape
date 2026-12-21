@@ -8,7 +8,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 
 import { AppHeader } from '@/components/app-header';
 
-describe('CabecalhoDoApp', () => {
+describe('AppHeader', () => {
   it('mostra a marca, as 4 abas e Ajustes', () => {
     render(<AppHeader />);
     expect(screen.getByText('dápé')).toBeInTheDocument();

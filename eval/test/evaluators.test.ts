@@ -12,7 +12,7 @@ const use = (name: string, input: unknown): ModelResponse => ({ blocks: [{ type:
 const proposal = (over = {}) => ({ type: 'proposal' as const, transaction: 'expense', cents: 8490, paymentMethod: null, installments: null, ...over });
 
 describe('evaluateTransaction', () => {
-  it('acerta: valor exato, tipo certo', () => {
+  it('hits: exact amount, right type', () => {
     expect(evaluateTransaction(proposal(), propose(), 'mercado 84,90')).toEqual({ ok: true, reasons: [] });
   });
 

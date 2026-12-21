@@ -31,7 +31,7 @@ beforeAll(async () => {
   verifier = new JwksVerifier({ jwks: createLocalJWKSet({ keys: [jwk] }), issuer: ISSUER });
 });
 
-describe('VerificadorJwks (ES256)', () => {
+describe('JwksVerifier (ES256)', () => {
   it('valid token → user claims', async () => {
     expect(await verifier.verify(await sign(privateValue))).toEqual({ sub: SUB, email: 'pessoa@exemplo.com', role: 'authenticated' });
   });
@@ -64,7 +64,7 @@ describe('VerificadorJwks (ES256)', () => {
   });
 });
 
-describe('VerificadorSegredoHs256 (fallback documentado)', () => {
+describe('Hs256SecretVerifier (documented fallback)', () => {
   const secret = 'segredo-de-teste-com-mais-de-32-caracteres-aqui';
   const v = new Hs256SecretVerifier({ secret, issuer: ISSUER });
   const token = (exp = '1h') =>

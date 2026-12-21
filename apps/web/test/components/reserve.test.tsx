@@ -14,7 +14,7 @@ const reserve: Reserve = {
   reserveTotal: 0 as never, reserveEffect: { inPosition: 0 as never, inCash: 0 as never }, currentPosition: null, currentCash: null, goals: [], coveredMonths: 0,
 };
 
-describe('OndeEstaODinheiro', () => {
+describe('WhereIsTheMoney', () => {
   it('shows the core\'s balances and what each account feeds', () => {
     render(<WhereIsTheMoney reserve={reserve} />);
     expect(screen.getByText('R$ 1.918,00')).toBeInTheDocument();

@@ -66,7 +66,7 @@ describe('simulatePurchase', () => {
     expect(JSON.stringify(s)).toBe(copy);
   });
 
-  it('dados incompletes → incompleta', () => {
+  it('incomplete data → incomplete', () => {
     const s = golden01WithCard();
     s.reportedBalances = [];
     expect(simulatePurchase(s, today, params, tv)).toEqual({ ok: false, error: 'incomplete' });

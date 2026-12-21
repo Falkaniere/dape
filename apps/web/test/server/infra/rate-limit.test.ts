@@ -4,7 +4,7 @@ import type { Tx } from '@/server/ports/db-transaction-executor';
 
 const claims = (sub: string) => ({ sub, role: 'authenticated' as const });
 
-describe('JanelaDeslizante', () => {
+describe('SlidingWindow', () => {
   it('accepts 10 and blocks the 11th within a minute; frees up when the window passes', () => {
     const j = new SlidingWindow(10);
     for (let i = 0; i < 10; i++) expect(j.tryValue('u1', i * 1000)).toBe(true);

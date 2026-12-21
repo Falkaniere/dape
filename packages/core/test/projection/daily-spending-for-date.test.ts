@@ -34,7 +34,7 @@ describe('dailySpendingForDate', () => {
   it('respeita o teto', () => {
     expect(dailySpendingForDate(golden01(), d('2027-01-01'), c('2027-02'), params, cents(3000))).toEqual({ ok: true, value: 3000 });
   });
-  it('dados incompletes → incompleta', () => {
+  it('incomplete data → incomplete', () => {
     const s = snapshotEmpty();
     s.accounts.push(checkingAccount('cc'));
     expect(dailySpendingForDate(s, d('2027-01-01'), c('2027-03'), params)).toEqual({ ok: false, error: 'incomplete' });

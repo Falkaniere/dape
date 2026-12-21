@@ -9,7 +9,7 @@ const goals = [
   { months: 3 as const, amount: 1230000 as never, reached: false },
 ];
 
-describe('PiramideReserva', () => {
+describe('ReservePyramid', () => {
   it('one layer per goal, with the core\'s amount and how many months it covers', () => {
     const { container } = render(<ReservePyramid goals={goals} />);
     expect(container.querySelectorAll('[data-layer]')).toHaveLength(3);

@@ -7,7 +7,7 @@ import { StepsChart } from '@/components/map/steps-chart';
 
 const g1 = loadGolden('01-loan-bank-slip.json');
 
-describe('GraficoDegraus', () => {
+describe('StepsChart', () => {
   const p = project(g1.snapshot, g1.today, { dailySpending: cents(5000), surplusStrategy: 'avalanche' });
   if (p.type !== 'complete') throw new Error('golden incomplete');
   it('has one step per month (2 or more) and labels zero as "o chão"', () => {

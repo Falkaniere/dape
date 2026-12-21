@@ -12,7 +12,7 @@ const g2 = loadGolden('02-card-ipva-revolving.json');
 const panel = (g = g1, spending = 5000, send = vi.fn(async () => new Response('{}', { status: 200 }))) =>
   render(<MapPanel snapshot={g.snapshot} today={g.today} initialDailySpending={cents(spending)} initialStrategy="avalanche" send={send as never} />);
 
-describe('PainelDoMapa', () => {
+describe('MapPanel', () => {
   it('golden 01: the header shows "fevereiro de 2027" and the chart has 2+ steps', () => {
     const { container } = panel();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('fevereiro de 2027');

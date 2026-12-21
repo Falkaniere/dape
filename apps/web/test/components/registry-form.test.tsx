@@ -6,7 +6,7 @@ import { RegistryForm } from '@/components/accounts/registry-form';
 
 beforeEach(() => vi.stubGlobal('crypto', { randomUUID: () => 'chave-1' }));
 
-describe('FormularioCadastro', () => {
+describe('RegistryForm', () => {
   it('card: sends days as numbers and the chosen account', async () => {
     const send = vi.fn(async () => new Response(JSON.stringify({ id: 'x' }), { status: 201 }));
     const user = userEvent.setup();

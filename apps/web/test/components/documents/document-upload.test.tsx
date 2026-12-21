@@ -23,7 +23,7 @@ function router(process: Response) {
   });
 }
 
-describe('EnvioDeDocumento', () => {
+describe('DocumentSubmission', () => {
   it('uploads the file, reads with the chosen payment method and shows the batch review', async () => {
     const send = router(json(200, { type: 'batch', batchId: 'l1', reconciliation: { type: 'without_total' }, warnings: [], items: [{ proposalId: 'p1', status: 'pending', summary: 'R$ 10,00 · CAFE', effects: [], missing: [], duplicateSuspicions: [], checkedByDefault: true }] }));
     const user = userEvent.setup();
