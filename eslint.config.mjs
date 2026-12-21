@@ -1,7 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-const restritosNoCore = {
+const restrictedInCore = {
   'no-restricted-globals': [
     'error',
     { name: 'Date', message: 'O core é puro: "hoje" é parâmetro.' },
@@ -31,24 +31,24 @@ const restritosNoCore = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'golden-reais/**', '**/playwright-report/**', '**/test-results/**', 'apps/web/public/sw.js'] },
+  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'real-goldens/**', '**/playwright-report/**', '**/test-results/**', 'apps/web/public/sw.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],
     rules: { '@typescript-eslint/consistent-type-imports': 'error' },
   },
-  { files: ['packages/core/src/**/*.ts'], rules: restritosNoCore },
-  // Servidor: nada de console.log (dado financeiro vazaria). Só o logger com allowlist.
+  { files: ['packages/core/src/**/*.ts'], rules: restrictedInCore },
+  // Server: no console.log (financial data would leak). Only the allowlist logger.
   { files: ['apps/web/src/server/**/*.ts'], rules: { 'no-console': 'error' } },
-  // service_role: só o expurgo de arquivos e a exclusão de conta (e o próprio diretório `privilegiado`) podem importá-lo.
+  // service_role: only the file purge and profile deletion (and the `privileged` directory itself) may import it.
   {
     files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/server/privilegiado/**', 'apps/web/src/app/api/tarefas/expurgo/**', 'apps/web/src/app/api/conta/excluir/**'],
+    ignores: ['apps/web/src/server/privileged/**', 'apps/web/src/app/api/tasks/purge/**', 'apps/web/src/app/api/profile/delete/**'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/privilegiado', '**/privilegiado/*'], message: 'O cliente service_role só pode ser importado pelo expurgo de arquivos e pela exclusão de conta.' }] },
+        { patterns: [{ group: ['**/privileged', '**/privileged/*'], message: 'O cliente service_role só pode ser importado pelo expurgo de arquivos e pela exclusão de conta.' }] },
       ],
     },
   },

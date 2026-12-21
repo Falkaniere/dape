@@ -2,13 +2,13 @@ node_modules
 .next
 .env*
 !.env.example
-golden-reais/*
-!golden-reais/README.md
+real-goldens/*
+!real-goldens/README.md
 coverage
 playwright-report
 test-results
 *.pdf
-!**/fixtures/sinteticos/**/*.pdf
-!eval/casos/documentos/sinteticos/**/*.pdf
+!**/fixtures/synthetic/**/*.pdf
+!eval/cases/documents/synthetic/**/*.pdf
 *.tsbuildinfo
 apps/web/public/sw.js
