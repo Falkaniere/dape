@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { Button } from '../button';
+import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 
 export interface ProposalCardInfo {
   id: string;
@@ -66,29 +67,36 @@ export function ProposalCard({ card, onChange, send = (...a) => fetch(...a) }: P
     } else setError('Não deu para desfazer agora.');
   }
 
-  const lines = [card.amount === null ? null : `${card.amount}${card.installments > 1 ? ` em ${card.installments}x` : ''}`, card.date, card.paymentMethod].filter((x) => x !== null);
+  const largeAmount = card.amount === null ? null : `${card.amount}${card.installments > 1 ? ` em ${card.installments}x` : ''}`;
+  const detalhes = [card.date, card.paymentMethod].filter((x) => x !== null);
 
   return (
-    <article aria-label={`Proposta: ${card.description}`} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-      <p className="font-bold">{card.description}</p>
-      <p className="text-sm text-[var(--cor-texto-2)]">{card.amount === null ? 'Falta o valor.' : lines.join(' · ')}</p>
+    <article
+      aria-label={`Proposta: ${card.description}`}
+      className="flex w-[300px] max-w-full flex-col gap-2 rounded-[4px_18px_18px_18px] bg-white px-4 py-3.5 text-base leading-[1.4] text-plum"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="m-0">{card.description}</p>
+        {largeAmount !== null && <p className="m-0 font-heading text-2xl font-bold whitespace-nowrap">{largeAmount}</p>}
+      </div>
+      <p className="m-0 border-t border-line-light pt-2 text-muted">{card.amount === null ? 'Falta o valor.' : detalhes.join(' · ')}</p>
       {state === 'pending' && (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
-          <Link href="/accounts" className="inline-flex min-h-11 items-center px-4 font-bold underline">Corrigir</Link>
+        <div className="flex gap-2">
+          <Button type="button" className="h-[46px] flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
+          <Link href="/accounts" className={`${BUTTON_CONTORNO} h-[46px] flex-1`}>Corrigir</Link>
         </div>
       )}
       {state === 'confirmed' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status">Anotado.</span>
-          <Button type="button" disabled={busy} onClick={() => void undo()}>Desfazer</Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <span role="status" className="font-bold">Anotado.</span>
+          <button type="button" disabled={busy} onClick={() => void undo()} className={BUTTON_TEXT}>Desfazer</button>
         </div>
       )}
-      {state === 'undone' && <p role="status">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
-      {state === 'unavailable' && <p role="status">Essa proposta não está mais disponível.</p>}
+      {state === 'undone' && <p role="status" className="m-0 text-muted">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
+      {state === 'unavailable' && <p role="status" className="m-0 text-muted">Essa proposta não está mais disponível.</p>}
       {error !== null && (
-        <div role="alert">
-          <p>{error}</p>
+        <div role="alert" className="flex flex-col gap-2">
+          <p className="m-0">{error}</p>
           {error.startsWith('Parece') && <Button type="button" onClick={() => void confirm(true)}>Lançar mesmo assim</Button>}
         </div>
       )}

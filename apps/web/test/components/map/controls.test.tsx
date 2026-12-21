@@ -10,13 +10,13 @@ import { SurplusChoice } from '@/components/map/surplus-choice';
 describe('GastoPorDia', () => {
   it('shows the formatted value and returns cents when moved', () => {
     const onChange = vi.fn();
-    render(<SpendingByDay amount={cents(5000)} onChange={onChange} />);
+    render(<SpendingByDay value={cents(5000)} onChange={onChange} />);
     expect(screen.getByText('Gasto por dia: R$ 50,00')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('slider'), { target: { value: '80' } });
     expect(onChange).toHaveBeenCalledWith(8000);
   });
   it('disabled in date mode', () => {
-    render(<SpendingByDay amount={cents(0)} onChange={() => undefined} disabled />);
+    render(<SpendingByDay value={cents(0)} onChange={() => undefined} disabled />);
     expect(screen.getByRole('slider')).toBeDisabled();
   });
 });
@@ -39,7 +39,7 @@ describe('ControleModo', () => {
 describe('EscolhaSobra', () => {
   it('presents the avalanche as an option, not as a recommendation', async () => {
     const onChange = vi.fn();
-    render(<SurplusChoice amount="avalanche" onChange={onChange} />);
+    render(<SurplusChoice value="avalanche" onChange={onChange} />);
     expect(screen.getByText(/É uma opção, não uma recomendação/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/ordem de prioridade/));
     expect(onChange).toHaveBeenCalledWith('manual_order');

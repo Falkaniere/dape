@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../button';
+import { FIELD, LABEL } from '../styles';
 
 type RegistryType = 'accounts' | 'cards' | 'bills';
 
@@ -87,27 +88,27 @@ export function RegistryForm({ type, accounts = [], onChange, send = (...a) => f
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-3" aria-label={def.title}>
-      <h3 className="font-titulo text-lg font-bold">{def.title}</h3>
+    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2 rounded-2xl bg-white p-4" aria-label={def.title}>
+      <h3 className="m-0 font-heading text-lg font-bold">{def.title}</h3>
       {def.fields.map((c) => {
         const id = `${type}-${c.name}`;
         const options = c.name === 'payment_account_id' ? accounts.map((x) => ({ value: x.id, label: x.name })) : c.options;
         return (
           <div key={c.name} className="flex flex-col gap-1">
-            <label htmlFor={id}>{c.label}</label>
+            <label htmlFor={id} className={LABEL}>{c.label}</label>
             {c.type === 'select' ? (
-              <select id={id} name={c.name} defaultValue={options?.[0]?.value ?? ''}>
+              <select id={id} className={FIELD} name={c.name} defaultValue={options?.[0]?.value ?? ''}>
                 {options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             ) : (
-              <input id={id} name={c.name} inputMode={c.type === 'number' ? 'numeric' : 'text'} placeholder={c.placeholder} />
+              <input id={id} className={FIELD} name={c.name} inputMode={c.type === 'number' ? 'numeric' : 'text'} placeholder={c.placeholder} />
             )}
           </div>
         );
       })}
-      <Button type="submit" disabled={sending}>{def.button}</Button>
-      {ok && <p role="status">Salvo.</p>}
-      {error !== null && <p role="alert">{error}</p>}
+      <Button type="submit" className="mt-2 h-12" disabled={sending}>{def.button}</Button>
+      {ok && <p role="status" className="text-green font-bold">Salvo.</p>}
+      {error !== null && <p role="alert" className="rounded-xl bg-sky px-4 py-3">{error}</p>}
     </form>
   );
 }

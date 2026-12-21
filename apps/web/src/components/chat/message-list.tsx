@@ -8,16 +8,20 @@ export interface ScreenMessage {
   cards: (ProposalCardInfo & { messageId: string })[];
 }
 
+const BUBBLE = 'm-0 px-4 py-3 text-base leading-[1.4] whitespace-pre-wrap';
+const PERSON = `${BUBBLE} max-w-[270px] rounded-[18px_18px_4px_18px] bg-plum text-white`;
+const APP = `${BUBBLE} max-w-[300px] rounded-[4px_18px_18px_18px] bg-white text-plum`;
+
 /** Messages as PLAIN TEXT (React escapes). The card sits under the user message that originated it. */
 export function MessageList({ messages, onChange, send }: { messages: readonly ScreenMessage[]; onChange?: () => void; send?: typeof fetch }) {
   if (messages.length === 0) {
-    return <p className="text-[var(--cor-texto-2)]">Escreva o que aconteceu, como “mercado 84,90”, e eu preparo o lançamento para você conferir.</p>;
+    return <p className={`${APP} self-start`}>Escreva o que aconteceu, como “mercado 84,90”, e eu preparo o lançamento para você conferir.</p>;
   }
   return (
-    <ol className="flex flex-col gap-3" aria-label="Conversa">
+    <ol className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label="Conversa">
       {messages.map((m) => (
-        <li key={m.id} className={`flex flex-col gap-2 ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
-          <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 ${m.role === 'user' ? 'bg-[var(--cor-destaque)]' : 'bg-white shadow-sm'}`}>{m.text}</p>
+        <li key={m.id} className={`flex flex-col gap-2.5 ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+          <p className={m.role === 'user' ? PERSON : APP}>{m.text}</p>
           {m.cards.map((c) => <ProposalCard key={c.id} card={c} {...(onChange ? { onChange } : {})} {...(send ? { send } : {})} />)}
         </li>
       ))}

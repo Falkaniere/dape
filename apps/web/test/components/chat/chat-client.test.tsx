@@ -54,4 +54,13 @@ describe('ConversaCliente', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Entre de novo');
   });
+  it('o clipe abre e fecha o painel de foto ou PDF', async () => {
+    const user = userEvent.setup();
+    render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<p>painel de anexo</p>} />);
+    expect(screen.queryByText('painel de anexo')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    expect(screen.getByText('painel de anexo')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    expect(screen.queryByText('painel de anexo')).toBeNull();
+  });
 });

@@ -22,6 +22,23 @@ async function goToCode(auth: Authenticator, onSuccess = vi.fn()) {
 }
 
 describe('FormularioEntrar', () => {
+  it('each step has its own title', async () => {
+    const auth = fakeAuthenticator();
+    const user = userEvent.setup();
+    render(<SignInForm authenticator={auth} onSuccess={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Comece seu mapa' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Seu e-mail'), 'pessoa@exemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Confira seu e-mail' })).toBeInTheDocument();
+  });
+
+  it('"Usar outro e-mail" goes back to the e-mail step', async () => {
+    const auth = fakeAuthenticator();
+    const { user } = await goToCode(auth);
+    await user.click(await screen.findByRole('button', { name: 'Usar outro e-mail' }));
+    expect(screen.getByLabelText('Seu e-mail')).toBeInTheDocument();
+  });
+
   it('starts by asking for the e-mail and sends the code', async () => {
     const auth = fakeAuthenticator();
     await goToCode(auth);

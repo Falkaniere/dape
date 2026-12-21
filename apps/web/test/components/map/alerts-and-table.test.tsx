@@ -4,6 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { cents, project } from '@dape/core';
 import type { Step } from '@dape/core';
 import { loadGolden } from './golden';
+import { vi } from 'vitest';
+vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 import { MonthAlerts } from '@/components/map/month-alerts';
 import { MonthsTable } from '@/components/map/months-table';
 
@@ -19,7 +21,12 @@ describe('AlertasMes', () => {
     expect(alert).toHaveTextContent('Em março de 2027 o caixa fica negativo');
     expect(alert).toHaveAttribute('data-alert', 'negative_cash');
   });
-  it('without alerts, nothing appears', () => {
+  it('oferece "Ver como resolver" na Conversa', () => {
+    const checked = steps.map((d) => (d.referenceMonth === '2027-03' ? { ...d, alerts: ['negative_cash' as const] } : d));
+    render(<MonthAlerts steps={checked} />);
+    expect(screen.getByRole('link', { name: 'Ver como resolver' })).toHaveAttribute('href', '/chat');
+  });
+  it('sem alertas, nada aparece', () => {
     const { container } = render(<MonthAlerts steps={steps} />);
     expect(container).toBeEmptyDOMElement();
   });

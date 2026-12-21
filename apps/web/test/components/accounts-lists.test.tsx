@@ -10,7 +10,8 @@ describe('ListaContasAPagar', () => {
       { billId: 'a', description: 'Luz e condomínio', amount: 31000 as never, due: '2026-12-18' as never, day: 18, weekDay: 'sex' },
     ] }]} />);
     expect(screen.getByRole('heading', { name: 'Até 31 de dezembro' })).toBeInTheDocument();
-    expect(screen.getByText('18 sex · Luz e condomínio')).toBeInTheDocument();
+    expect(screen.getByText('Luz e condomínio').closest('li')).toHaveTextContent('18 sex');
+    expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('R$ 310,00')).toBeInTheDocument();
     expect(screen.getByText('R$ 1.100,00')).toBeInTheDocument();
   });
@@ -30,6 +31,20 @@ describe('ListaParcelas', () => {
     expect(screen.getByText('Celular e mais duas: R$ 740,00 por mês')).toBeInTheDocument();
     expect(screen.getByText('Em julho de 2027 não sobra nenhuma parcela.')).toBeInTheDocument();
     expect(screen.getByText(/Celular · acaba em junho de 2027/)).toBeInTheDocument();
+  });
+  it('the bar of each installment spans the months left on the timeline (up to its end)', () => {
+    const timeline = ['2027-01', '2027-02', '2027-03', '2027-04'].map((c) => ({ referenceMonth: c as never, active: ['c'] }));
+    const { container } = render(<InstallmentList installments={{
+      title: 'Celular e mais duas', monthlyTotal: 74000 as never, monthWithoutInstallments: '2027-07' as never, timeline,
+      items: [
+        { transactionId: 'c', description: 'Celular', installmentAmount: 19000 as never, remaining: 1, endAt: '2027-01' as never },
+        { transactionId: 'e', description: 'Empréstimo', installmentAmount: 31000 as never, remaining: 9, endAt: '2027-09' as never },
+      ],
+    }} />);
+    expect((container.querySelector('[data-barra="c"]') as HTMLElement).style.width).toBe('25%');
+    expect((container.querySelector('[data-barra="e"]') as HTMLElement).style.width).toBe('100%');
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(screen.getByText('Abr')).toBeInTheDocument();
   });
   it('with no installments renders nothing', () => {
     const { container } = render(<InstallmentList installments={{ title: '', monthlyTotal: 0 as never, monthWithoutInstallments: null, items: [], timeline: [] }} />);

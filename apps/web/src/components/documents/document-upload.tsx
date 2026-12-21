@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
+import { FIELD, LABEL } from '../styles';
 import { BatchReview } from './batch-review';
 import type { BatchForReview } from './batch-review';
 import { FileSelector } from './file-selector';
@@ -33,17 +34,17 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <label htmlFor="document-payment-method">De qual conta ou cartão é o documento?</label>
-      <select id="document-payment-method" value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)}>
+    <div className="flex flex-col gap-3">
+      <label htmlFor="document-payment-method" className={LABEL}>De qual conta ou cartão é o documento?</label>
+      <select id="document-payment-method" className={FIELD} value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)}>
         <option value="">Não sei (eu pergunto depois)</option>
         {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
       <FileSelector send={send} onSend={(id) => setDocumentId(id)} />
-      {documentId !== null && batch === null && !reading && <Button type="button" onClick={() => void read(documentId)}>Ler o documento</Button>}
-      {reading && <p role="status">Lendo o documento…</p>}
+      {documentId !== null && batch === null && !reading && <Button type="button" className="h-12" onClick={() => void read(documentId)}>Ler o documento</Button>}
+      {reading && <p role="status" className="text-muted">Lendo o documento…</p>}
       {failure !== null && (
-        <section aria-label="Lançar manualmente" className="flex flex-col gap-2">
+        <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
           <p role="alert">{failure}</p>
           <TransactionForm paymentMethods={paymentMethods} onChange={() => router.refresh()} />
         </section>

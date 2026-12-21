@@ -10,7 +10,7 @@ export interface MoneyAccount {
   balance: Cents | null;
   inCash: boolean;
 }
-export interface MetaReserve {
+export interface ReserveGoal {
   months: 1 | 2 | 3;
   amount: Cents;
   reached: boolean;
@@ -22,7 +22,7 @@ export interface Reserve {
   reserveEffect: { inPosition: Cents; inCash: Cents };
   currentPosition: Cents | null;
   currentCash: Cents | null;
-  metas: MetaReserve[];
+  goals: ReserveGoal[];
   coveredMonths: number;
 }
 
@@ -40,7 +40,7 @@ export function getReserve(s: Snapshot, today: CivilDate): Reserve {
   const first = projection.type === 'complete' ? projection.steps[0] : undefined;
 
   const monthlyCost = s.bills.filter((c) => c.recurrence === 'monthly').reduce((t, c) => t + c.amount, 0);
-  const metas: MetaReserve[] = monthlyCost === 0 ? [] : ([1, 2, 3] as const).map((months) => ({
+  const goals: ReserveGoal[] = monthlyCost === 0 ? [] : ([1, 2, 3] as const).map((months) => ({
     months, amount: cents(monthlyCost * months), reached: reserveTotal >= monthlyCost * months,
   }));
 
@@ -49,7 +49,7 @@ export function getReserve(s: Snapshot, today: CivilDate): Reserve {
     reserveEffect: { inPosition: reserveTotal, inCash: cents(0) },
     currentPosition: first?.monthEndPosition ?? null,
     currentCash: first?.monthEndCash ?? null,
-    metas,
+    goals,
     coveredMonths: monthlyCost === 0 ? 0 : Math.floor(reserveTotal / monthlyCost),
   };
 }

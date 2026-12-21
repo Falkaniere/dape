@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { pdfNeedsPassword } from '../../client/pdf/unlock';
 import { UnlockPdf } from './unlock-pdf';
+import { LABEL, TITLE_SECAO } from '../styles';
 
 interface Props {
   onSend?: (documentId: string) => void;
@@ -44,9 +45,11 @@ export function FileSelector({ onSend, send = (...a) => fetch(...a), needsPasswo
 
   return (
     <section aria-labelledby="title-file" className="flex flex-col gap-3">
-      <h2 id="title-file" className="font-titulo text-xl font-bold">Enviar foto ou PDF</h2>
-      <label htmlFor="file">Escolha uma foto ou um PDF</label>
-      <input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy} onChange={(e) => void choose(e)} />
+      <h2 id="title-file" className={TITLE_SECAO}>Enviar foto ou PDF</h2>
+      <label htmlFor="file" className={LABEL}>Escolha uma foto ou um PDF</label>
+      <input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy} onChange={(e) => void choose(e)}
+        className="block w-full text-[15px] text-plum file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-accent file:px-4 file:font-bold file:text-plum"
+      />
       {locked !== null && (
         <UnlockPdf
           bytes={locked.bytes}
@@ -57,7 +60,7 @@ export function FileSelector({ onSend, send = (...a) => fetch(...a), needsPasswo
           }}
         />
       )}
-      {message !== null && <p role="status">{message}</p>}
+      {message !== null && <p role="status" className="text-muted">{message}</p>}
     </section>
   );
 }

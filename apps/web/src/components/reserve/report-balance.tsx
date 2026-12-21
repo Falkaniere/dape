@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '../button';
+import { FIELD } from '../styles';
 
 export function ReportBalance({ accountId, accountName, send = (...a) => fetch(...a), onChange }: {
   accountId: string; accountName: string; send?: typeof fetch; onChange?: () => void;
@@ -36,13 +37,13 @@ export function ReportBalance({ accountId, accountName, send = (...a) => fetch(.
 
   const id = `saldo-${accountId}`;
   return (
-    <form onSubmit={(e) => void save(e)} aria-label={`Informar saldo de ${accountName}`} className="mt-2 flex flex-col gap-2">
-      <label htmlFor={id}>Saldo de hoje de {accountName}</label>
-      <input id={id} name="balance" inputMode="decimal" placeholder="1.918" required />
-      <label><input type="checkbox" name="negative" /> Está no vermelho (negativo)</label>
-      <Button type="submit" disabled={sending}>Informar saldo</Button>
-      {ok && <p role="status">Saldo atualizado.</p>}
-      {error !== null && <p role="alert">{error}</p>}
+    <form onSubmit={(e) => void save(e)} aria-label={`Informar saldo de ${accountName}`} className="flex flex-col gap-2 pb-2">
+      <label htmlFor={id} className="text-[15px] font-bold">Saldo de hoje de {accountName}</label>
+      <input id={id} className={FIELD} name="balance" inputMode="decimal" placeholder="1.918" required />
+      <label className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" className="size-5 accent-accent" name="negative" /> Está no vermelho (negativo)</label>
+      <Button type="submit" className="h-12" disabled={sending}>Informar saldo</Button>
+      {ok && <p role="status" className="font-bold">Saldo atualizado.</p>}
+      {error !== null && <p role="alert" className="rounded-xl bg-sky px-4 py-3 text-plum">{error}</p>}
     </form>
   );
 }

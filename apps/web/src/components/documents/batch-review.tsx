@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '../button';
+import { BUTTON_CONTORNO } from '../styles';
 
 export interface ItemReview {
   proposalId: string;
@@ -67,12 +68,12 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       {batch.reconciliation.type === 'reconciled' && <p role="status">A soma das linhas fecha com o total do documento ({batch.reconciliation.total}).</p>}
       {batch.reconciliation.type === 'difference' && <p role="alert">{batch.reconciliation.warning}</p>}
       {batch.reconciliation.type === 'without_total' && <p>O documento não trouxe um total para conferir.</p>}
-      {batch.warnings.map((a) => <p key={a} className="text-sm text-[var(--cor-texto-2)]">{a}</p>)}
-      <ul className="flex flex-col gap-2">
+      {batch.warnings.map((a) => <p key={a} className="text-sm text-muted">{a}</p>)}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {batch.items.map((item) => (
-          <li key={item.proposalId} className="flex flex-col gap-1 rounded-2xl bg-white p-3 shadow-sm">
+          <li key={item.proposalId} className="flex flex-col gap-1 rounded-2xl bg-white p-3">
             <label className="flex min-h-11 items-start gap-2">
-              <input type="checkbox" checked={checked.has(item.proposalId)} disabled={item.status === 'needs_data'} onChange={() => toggle(item.proposalId)} />
+              <input type="checkbox" className="mt-0.5 size-5 flex-none accent-plum" checked={checked.has(item.proposalId)} disabled={item.status === 'needs_data'} onChange={() => toggle(item.proposalId)} />
               <span className="font-bold">{item.summary || 'Linha sem resumo'}</span>
             </label>
             {item.duplicateSuspicions.map((s) => <p key={s} className="text-sm">⚠ {s}</p>)}
@@ -83,7 +84,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={busy} onClick={() => void decide({ mode: 'all' })}>Confirmar todas</Button>
         <Button type="button" disabled={busy || checked.size === 0} onClick={() => void decide({ mode: 'selected', ids: [...checked] })}>Confirmar selecionadas</Button>
-        <Button type="button" disabled={busy} onClick={() => void decide({ mode: 'discard' })}>Descartar</Button>
+        <button type="button" disabled={busy} onClick={() => void decide({ mode: 'discard' })} className={BUTTON_CONTORNO}>Descartar</button>
       </div>
       {error !== null && <p role="alert">{error}</p>}
     </section>

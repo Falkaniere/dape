@@ -19,6 +19,16 @@ describe('PainelDoMapa', () => {
     expect(container.querySelectorAll('[data-step]').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('the chart flag marks the exit month', () => {
+    panel();
+    expect(screen.getByText('Fevereiro')).toBeInTheDocument();
+  });
+
+  it('the month-by-month table has its own title', () => {
+    panel();
+    expect(screen.getByRole('heading', { level: 3, name: 'Mês a mês' })).toBeInTheDocument();
+  });
+
   it('moving the slider recalculates in the browser and makes NO request', () => {
     const send = vi.fn(async () => new Response('{}'));
     panel(g1, 5000, send);

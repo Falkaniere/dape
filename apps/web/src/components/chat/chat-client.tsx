@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { MessageField } from './message-field';
@@ -19,13 +20,22 @@ async function readLastLine(r: Response): Promise<Result> {
   return last === undefined ? { error: { message: 'Sem resposta.' } } : (JSON.parse(last) as Result);
 }
 
-/** Chat: sends to /api/chat (NDJSON), shows "thinking" and reloads from the database. AI failure → pre-filled manual form. */
-export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(...a) }: { messages: ScreenMessage[]; paymentMethods: PaymentMethodOption[]; send?: typeof fetch }) {
+/** Chat: sends to /api/chat (NDJSON), shows "pensando" and reloads from the database. AI failure → pre-filled manual form. */
+interface Props {
+  messages: ScreenMessage[];
+  paymentMethods: PaymentMethodOption[];
+  send?: typeof fetch;
+  /** Painel aberto pelo clipe (foto ou PDF). */
+  attachment?: ReactNode;
+}
+
+export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(...a), attachment }: Props) {
   const router = useRouter();
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attachmentAberto, setAttachmentAberto] = useState(false);
 
   async function onSend(text: string) {
     setThinking(true);
@@ -47,18 +57,26 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <MessageList messages={messages} onChange={() => router.refresh()} />
-      {pending !== null && <p className="self-end rounded-2xl bg-[var(--cor-destaque)] px-4 py-2">{pending}</p>}
-      {thinking && <p role="status" className="text-[var(--cor-texto-2)]">Pensando…</p>}
-      {error !== null && <p role="alert">{error}</p>}
-      {failure !== null && (
-        <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-          <p role="alert">{failure.text}</p>
-          <TransactionForm paymentMethods={paymentMethods} initialDescription={failure.description} onChange={() => router.refresh()} />
-        </section>
-      )}
-      <MessageField onSend={(t) => void onSend(t)} disabled={thinking} />
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col justify-end gap-2.5 px-5 pt-2 pb-4">
+        <MessageList messages={messages} onChange={() => router.refresh()} />
+        {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
+        {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
+        {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
+        {failure !== null && (
+          <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
+            <p role="alert">{failure.text}</p>
+            <TransactionForm paymentMethods={paymentMethods} initialDescription={failure.description} onChange={() => router.refresh()} />
+          </section>
+        )}
+      </div>
+      <div className="sticky bottom-[72px] z-[5] lg:bottom-0">
+        {attachmentAberto && attachment !== undefined && <div className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">{attachment}</div>}
+        <MessageField
+          onSend={(t) => void onSend(t)} disabled={thinking}
+          {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
+        />
+      </div>
     </div>
   );
 }

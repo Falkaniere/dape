@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { createAuthenticatorSupabase } from '../../client/supabase-authenticator';
 import type { Authenticator } from '../../client/authenticator';
 import { Button } from '../button';
+import { FIELD, LABEL, TITLE_SECAO } from '../styles';
 
 interface Props {
   email: string;
@@ -44,21 +45,21 @@ export function DeleteProfile({ email, send = (...a) => fetch(...a), authenticat
   }
 
   return (
-    <form onSubmit={(e) => void deleteValue(e)} aria-labelledby="title-delete" className="flex flex-col gap-3 rounded-2xl border border-red-300 p-4">
-      <h2 id="title-delete" className="font-titulo text-xl font-bold">Excluir minha conta</h2>
-      <p>Isso apaga todos os seus dados e arquivos e não dá para desfazer. Baixe uma cópia antes, se quiser.</p>
-      <label htmlFor="deletion-confirmation">Digite &quot;excluir&quot; para confirmar</label>
-      <input id="deletion-confirmation" value={confirmation} autoComplete="off" onChange={(e) => setConfirmation(e.target.value)} className="min-h-11 rounded-full border px-4" />
+    <form onSubmit={(e) => void deleteValue(e)} aria-labelledby="title-delete" className="flex flex-col gap-3 rounded-2xl border-2 border-plum bg-white p-4">
+      <h2 id="title-delete" className={TITLE_SECAO}>Excluir minha conta</h2>
+      <p className="m-0 leading-[1.4]">Isso apaga todos os seus dados e arquivos e não dá para desfazer. Baixe uma cópia antes, se quiser.</p>
+      <label htmlFor="deletion-confirmation" className={LABEL}>Digite &quot;excluir&quot; para confirmar</label>
+      <input id="deletion-confirmation" value={confirmation} autoComplete="off" onChange={(e) => setConfirmation(e.target.value)} className={FIELD} />
       {!sentCode ? (
         <Button type="button" disabled={!correctWord || busy} onClick={() => void requestCode()}>Enviar código para meu e-mail</Button>
       ) : (
         <>
-          <label htmlFor="deletion-code">Código de 6 dígitos enviado para {email}</label>
-          <input id="deletion-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="min-h-11 rounded-full border px-4" />
+          <label htmlFor="deletion-code" className={LABEL}>Código de 6 dígitos enviado para {email}</label>
+          <input id="deletion-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className={FIELD} />
           <Button type="submit" disabled={!correctWord || code.length !== 6 || busy}>Excluir tudo e sair</Button>
         </>
       )}
-      {error !== null && <p role="alert">{error}</p>}
+      {error !== null && <p role="alert" className="rounded-xl bg-sky px-4 py-3">{error}</p>}
     </form>
   );
 }

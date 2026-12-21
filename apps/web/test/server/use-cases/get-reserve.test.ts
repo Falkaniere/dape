@@ -44,7 +44,7 @@ describe('getReserve', () => {
   });
   it('targets of 1, 2 and 3 months of bills (monthly bills only) and how many months the reserve covers', () => {
     const r = getReserve(withReserve(400000), today);
-    expect(r.metas).toEqual([
+    expect(r.goals).toEqual([
       { months: 1, amount: 171000, reached: true },
       { months: 2, amount: 342000, reached: true },
       { months: 3, amount: 513000, reached: false },
@@ -54,7 +54,7 @@ describe('getReserve', () => {
   it('without monthly bills there are no targets', () => {
     const s = base();
     s.bills = [];
-    expect(getReserve(s, today).metas).toEqual([]);
+    expect(getReserve(s, today).goals).toEqual([]);
   });
   it('the no-recommendation text is fixed', () => {
     expect(NO_RECOMMENDATION_TEXT).toBe('O app acompanha o que você tem e quanto rendeu. Ele não indica onde investir.');

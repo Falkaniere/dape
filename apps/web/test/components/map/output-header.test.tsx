@@ -12,6 +12,7 @@ describe('CabecalhoSaida', () => {
   it('with an exit: "Você sai do buraco em fevereiro de 2027"', () => {
     render(<OutputHeader projection={project(g1.snapshot, g1.today, { dailySpending: cents(5000), surplusStrategy: 'avalanche' })} />);
     expect(screen.getByRole('heading')).toHaveTextContent('Você sai do buraco em fevereiro de 2027');
+    expect(screen.getByText('O que você tem menos o que você deve, no fim de cada mês.')).toBeInTheDocument();
   });
   it('growing debt: right message, link to Chat and no exit month', () => {
     render(<OutputHeader projection={{ type: 'complete', steps: [], exitMonth: null, noExitReason: 'grows_debt' }} />);

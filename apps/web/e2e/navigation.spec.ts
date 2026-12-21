@@ -4,7 +4,8 @@ test('on /onboarding, "Montar meu mapa" leads to /sign-in without a session', as
   await page.goto('/onboarding');
   await page.getByRole('link', { name: 'Montar meu mapa' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comece seu mapa' })).toBeVisible();
+  await expect(page.getByLabel('Seu e-mail')).toBeVisible();
 });
 
 test('without a session, an app page redirects to /sign-in', async ({ page }) => {

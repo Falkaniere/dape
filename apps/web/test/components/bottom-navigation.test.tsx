@@ -28,4 +28,12 @@ describe('NavegacaoInferior', () => {
     render(<BottomNavigation />);
     for (const l of screen.getAllByRole('link')) expect(l.className).toMatch(/min-h-11|h-11|min-h-\[44px\]/);
   });
+  it('each tab has a decorative icon (outside the accessibility tree)', () => {
+    render(<BottomNavigation />);
+    for (const l of screen.getAllByRole('link')) expect(l.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('disappears on wide screens (there the top header does the navigation)', () => {
+    render(<BottomNavigation />);
+    expect(screen.getByRole('navigation').className).toMatch(/lg:hidden/);
+  });
 });

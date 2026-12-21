@@ -1,46 +1,85 @@
 import { formatBrl, monthInWords } from '@dape/core';
-import type { Step } from '@dape/core';
+import type { ReferenceMonth, Step } from '@dape/core';
+import { fullMonth, shortMonth } from '../months';
 
-const WIDTH = 320;
-const HEIGHT = 180;
-const MARGIN = 24;
-const MAX_STEPS = 24;
+const WIDTH = 390;
+const HEIGHT = 300;
+const START = 38; // the floor before the hole, on the left
+const TOPO = 64; // room for the flag above the highest step
+const BASE = 250; // lowest step; below it sits the months strip
+const MAX_STEPS = 12;
+const AMEIXA = '#3A1D28';
+const AMARELO = '#FFC02E';
 
-/** Step chart (`stepAfter`) in hand-made SVG: one step per month, the zero line is "the floor". */
-export function StepsChart({ steps }: { steps: readonly Step[] }) {
+interface Props {
+  steps: readonly Step[];
+  exitMonth?: ReferenceMonth | null;
+}
+
+/**
+ * Step chart (docs/screens/map.dc.html): the plum terrain is each month's position (`stepAfter`); below the
+ * dashed line ("o chão") is the hole. The yellow dot is the current month and the flag is the exit month.
+ */
+export function StepsChart({ steps, exitMonth = null }: Props) {
   const shown = steps.slice(0, MAX_STEPS);
   if (shown.length === 0) return null;
   const amounts = shown.map((d) => d.monthEndPosition as number);
   const min = Math.min(0, ...amounts);
   const max = Math.max(0, ...amounts);
   const range = max - min || 1;
-  const width = (WIDTH - 2 * MARGIN) / shown.length;
-  const y = (v: number) => MARGIN + (HEIGHT - 2 * MARGIN) * (1 - (v - min) / range);
+  const step = (WIDTH - START) / shown.length;
+  const y = (v: number) => TOPO + (BASE - TOPO) * ((max - v) / range);
+  const xOf = (i: number) => START + i * step;
   const floor = y(0);
-
-  const path = shown
-    .map((d, i) => {
-      const x = MARGIN + i * width;
-      return `${i === 0 ? 'M' : 'L'}${x},${y(d.monthEndPosition)} L${x + width},${y(d.monthEndPosition)}`;
-    })
-    .join(' ');
+  const firstAcima = amounts.findIndex((v) => v >= 0);
+  const lineEnd = firstAcima <= 0 ? WIDTH : xOf(firstAcima);
+  const terreno = `M0 ${floor} H${START} ${amounts.map((v, i) => `V${y(v)} H${xOf(i + 1)}`).join(' ')} V${HEIGHT} H0 Z`;
+  const iOutput = exitMonth === null ? -1 : shown.findIndex((d) => d.referenceMonth === exitMonth);
+  const monthSize = shown.length > 9 ? 11 : 13;
 
   return (
-    <figure>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Posição mês a mês, em degraus" className="w-full">
-        <line x1={MARGIN} x2={WIDTH - MARGIN} y1={floor} y2={floor} stroke="var(--cor-texto-2)" strokeDasharray="4 3" />
-        <text x={WIDTH - MARGIN} y={floor - 4} textAnchor="end" fontSize="10" fill="var(--cor-texto-2)">o chão</text>
-        <path d={path} fill="none" stroke="var(--cor-texto)" strokeWidth="2" />
+    <figure className="m-0">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Posição mês a mês, em degraus" className="block h-auto w-full font-sans">
+        <line x1={START} x2={lineEnd} y1={floor} y2={floor} stroke={AMEIXA} strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+        <path data-terreno d={terreno} fill={AMEIXA} />
+        <text x={START + 8} y={floor - 10} fontSize="14" fill={AMEIXA}>o chão</text>
+        <circle cx={xOf(0) + step / 2} cy={y(amounts[0] as number) - 11} r="9" fill={AMARELO} />
         {shown.map((d, i) => (
           <rect
-            key={d.referenceMonth} data-step={d.referenceMonth} x={MARGIN + i * width} width={width} y={Math.min(floor, y(d.monthEndPosition))}
-            height={Math.abs(y(d.monthEndPosition) - floor)} fill={d.monthEndPosition >= 0 ? 'var(--cor-destaque)' : 'rgba(58,29,40,0.15)'}
+            key={d.referenceMonth} data-step={d.referenceMonth} x={xOf(i)} width={step} y={Math.min(floor, y(d.monthEndPosition))}
+            height={Math.abs(y(d.monthEndPosition) - floor)} fill="transparent"
           >
             <title>{`${monthInWords(d.referenceMonth)}: ${formatBrl(d.monthEndPosition)}`}</title>
           </rect>
         ))}
+        {shown.map((d, i) => (
+          <text key={`rotulo-${d.referenceMonth}`} x={xOf(i) + step / 2} y={HEIGHT - 8} textAnchor="middle" fontSize={monthSize} fill={i === 0 ? AMARELO : '#FFFFFF'}>
+            {shortMonth(d.referenceMonth)}
+          </text>
+        ))}
+        {iOutput >= 0 && <Bandeira x={xOf(iOutput) + step / 2} y={y(amounts[iOutput] as number)} step={shown[iOutput] as Step} />}
       </svg>
-      <figcaption className="text-sm text-[var(--cor-texto-2)]">Quanto falta para o chão, mês a mês.</figcaption>
+      <figcaption className="sr-only">Quanto falta para o chão, mês a mês.</figcaption>
     </figure>
+  );
+}
+
+const WIDTH_ETIQUETA = 104;
+
+/** Exit-month flag: the white label stays legible even when it covers the following steps. */
+function Bandeira({ x, y, step }: { x: number; y: number; step: Step }) {
+  const topo = y - 56;
+  const cabeAEsquerda = x - 30 - WIDTH_ETIQUETA >= 0;
+  const xEtiqueta = cabeAEsquerda ? x - 30 - WIDTH_ETIQUETA : Math.min(x + 30, WIDTH - WIDTH_ETIQUETA - 2);
+  const amount = step.monthEndPosition > 0 ? `+${formatBrl(step.monthEndPosition)}` : formatBrl(step.monthEndPosition);
+  const ponta = cabeAEsquerda ? -26 : 26;
+  return (
+    <g data-bandeira>
+      <path d={`M${x} ${y}V${topo}`} stroke={AMEIXA} strokeWidth="3" />
+      <path d={`M${x} ${topo}L${x + ponta} ${topo + 10}L${x} ${topo + 20}Z`} fill={AMARELO} />
+      <rect x={xEtiqueta} y={topo - 6} width={WIDTH_ETIQUETA} height="46" rx="8" fill="#FFFFFF" />
+      <text x={xEtiqueta + 10} y={topo + 11} fontSize="13" fill={AMEIXA}>{fullMonth(step.referenceMonth)}</text>
+      <text x={xEtiqueta + 10} y={topo + 31} fontSize="15" fontWeight="700" fill={AMEIXA}>{amount}</text>
+    </g>
   );
 }

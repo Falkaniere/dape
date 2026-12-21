@@ -14,18 +14,18 @@ describe('processImage', () => {
     const input = await jpegWithGps();
     expect((await sharp(input).metadata()).exif).toBeDefined();
     const output = await processImage(input);
-    const meta = await sharp(output).metadata();
-    expect(meta.exif).toBeUndefined();
-    expect(meta.icc).toBeUndefined();
-    expect(meta.format).toBe('jpeg');
+    const goal = await sharp(output).metadata();
+    expect(goal.exif).toBeUndefined();
+    expect(goal.icc).toBeUndefined();
+    expect(goal.format).toBe('jpeg');
     expect(output.includes(Buffer.from('Fulano'))).toBe(false);
     expect(output.includes(Buffer.from('GPS'))).toBe(false);
   });
 
   it('applies the EXIF orientation before discarding it', async () => {
     const rotated = await sharp({ create: { width: 40, height: 20, channels: 3, background: '#33c' } }).withMetadata({ orientation: 6 }).jpeg().toBuffer();
-    const meta = await sharp(await processImage(rotated)).metadata();
-    expect([meta.width, meta.height]).toEqual([20, 40]);
+    const goal = await sharp(await processImage(rotated)).metadata();
+    expect([goal.width, goal.height]).toEqual([20, 40]);
   });
 
   it('shrinks huge images and does not enlarge small ones', async () => {

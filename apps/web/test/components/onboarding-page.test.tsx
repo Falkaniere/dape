@@ -14,4 +14,12 @@ describe('onboarding screen', () => {
     render(<Page />);
     expect(screen.getByRole('link', { name: 'Montar meu mapa' })).toHaveAttribute('href', '/sign-in');
   });
+  it('the stairs illustration is described for screen readers', () => {
+    render(<Page />);
+    expect(screen.getByRole('img', { name: 'Um buraco com uma escada que sobe até passar do nível do chão' })).toBeInTheDocument();
+  });
+  it('shows the dápé brand', () => {
+    render(<Page />);
+    expect(screen.getByText('dápé')).toBeInTheDocument();
+  });
 });

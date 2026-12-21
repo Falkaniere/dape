@@ -26,17 +26,17 @@ export function Consent({ terms, version, send = (...a) => fetch(...a) }: { term
 
   return (
     <section aria-labelledby="title-terms" className="flex flex-col gap-4">
-      <h2 id="title-terms" className="font-titulo text-xl font-bold">Antes de conversar</h2>
-      <div className="whitespace-pre-line rounded-2xl bg-white p-4 text-sm shadow-sm">{terms}</div>
+      <h2 id="title-terms" className="m-0 font-heading text-xl font-bold">Antes de conversar</h2>
+      <div className="max-h-[50dvh] overflow-y-auto rounded-2xl bg-white p-4 text-[15px] leading-[1.5] whitespace-pre-line">{terms}</div>
       <form onSubmit={(e) => void accept(e)} className="flex flex-col gap-3">
-        <label className="flex min-h-11 items-start gap-2">
-          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+        <label className="flex min-h-11 items-start gap-3 leading-[1.4]">
+          <input type="checkbox" className="mt-0.5 size-5 flex-none accent-plum" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
           <span>Li e aceito que meus textos, fotos e PDFs passem pela IA da Anthropic.</span>
         </label>
-        <Button type="submit" disabled={!accepted || sending}>Aceitar e continuar</Button>
-        {error !== null && <p role="alert">{error}</p>}
+        <Button type="submit" className="h-[52px] text-lg" disabled={!accepted || sending}>Aceitar e continuar</Button>
+        {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
       </form>
-      <p>Prefere não usar a IA? <Link href="/accounts" className="font-bold underline">Lance manualmente em Contas</Link>.</p>
+      <p className="leading-[1.4]">Prefere não usar a IA? <Link href="/accounts" className="font-bold text-plum underline underline-offset-4">Lance manualmente em Contas</Link>.</p>
     </section>
   );
 }

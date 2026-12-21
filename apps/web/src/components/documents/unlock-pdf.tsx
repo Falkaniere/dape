@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { unlockPdf } from '../../client/pdf/unlock';
 import type { UnlockResult } from '../../client/pdf/unlock';
 import { Button } from '../button';
+import { FIELD, LABEL } from '../styles';
 
 interface Props {
   bytes: Uint8Array;
@@ -33,10 +34,10 @@ export function UnlockPdf({ bytes, onUnlock, unlock = (b, s) => unlockPdf(b, s) 
   }
 
   return (
-    <form onSubmit={(e) => void tryValue(e)} className="flex flex-col gap-3" aria-label="Desbloquear PDF">
+    <form onSubmit={(e) => void tryValue(e)} className="flex flex-col gap-3 rounded-2xl bg-white p-4" aria-label="Desbloquear PDF">
       <p>Este PDF tem senha. Digite a senha para eu ler a fatura. Ela fica só no seu aparelho e não é enviada.</p>
-      <label htmlFor="pdf-password">Senha do PDF</label>
-      <input id="pdf-password" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className="min-h-11 rounded-full border px-4" />
+      <label htmlFor="pdf-password" className={LABEL}>Senha do PDF</label>
+      <input id="pdf-password" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
       <Button type="submit" disabled={busy || password === ''}>Desbloquear</Button>
       {message !== null && <p role="alert">{message}</p>}
     </form>

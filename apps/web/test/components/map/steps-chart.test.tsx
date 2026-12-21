@@ -23,6 +23,26 @@ describe('GraficoDegraus', () => {
     expect(Number(jan.getAttribute('y'))).toBeCloseTo(floor, 5); // negative position: the rectangle goes down from the floor
     expect(Number(fev.getAttribute('y')) + Number(fev.getAttribute('height'))).toBeCloseTo(floor, 5); // positive: goes up to the floor
   });
+  it('shows at most 12 months, with each one\'s short name', () => {
+    const { container } = render(<StepsChart steps={p.steps} />);
+    expect(container.querySelectorAll('[data-step]').length).toBeLessThanOrEqual(12);
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(screen.getByText('Fev')).toBeInTheDocument();
+  });
+  it('draws the terrain (the hole and the stairs) and marks the current month with the yellow dot', () => {
+    const { container } = render(<StepsChart steps={p.steps} />);
+    expect(container.querySelector('[data-terreno]')?.getAttribute('d')).toMatch(/^M0 /);
+    expect(container.querySelector('circle')).toHaveAttribute('fill', '#FFC02E');
+  });
+  it('with an exit month, plants the flag on it with the month name', () => {
+    render(<StepsChart steps={p.steps} exitMonth={p.exitMonth} />);
+    expect(p.exitMonth).toBe('2027-02');
+    expect(screen.getByText('Fevereiro')).toBeInTheDocument();
+  });
+  it('without an exit month, there is no flag', () => {
+    const { container } = render(<StepsChart steps={p.steps} exitMonth={null} />);
+    expect(container.querySelector('[data-bandeira]')).toBeNull();
+  });
   it('without steps it renders nothing', () => {
     const { container } = render(<StepsChart steps={[]} />);
     expect(container).toBeEmptyDOMElement();
