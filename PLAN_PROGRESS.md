@@ -368,3 +368,11 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - Language rule changed (see `CLAUDE.md` and `docs/glossary.md`): code, files, DB, logs, comments, test titles and commits in English; user-visible text stays PT-BR. Behavior and numeric fixtures were not changed.
 - Migrations rewritten in place (`0001_identity_accounts`, `0002_transactions`, `0003_ai_operations`), keeping the hosted-Supabase fixes.
 - Verified after the refactor (same counts as before): 832 unit tests (139 files), 67 integration tests (12 files), 320 pgTAP tests, lint, typecheck, build and 7/7 e2e.
+
+## Convite "adicionar à tela inicial" (branch `claude/install-prompt-modal`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal).
+- **Comportamento:** modal nas telas com sessão, só no celular. No Android, aparece quando o navegador oferece a instalação (`beforeinstallprompt`) e o botão abre o instalador nativo; no iPhone/iPad, que não têm essa API, mostra o passo a passo. Não aparece no computador, no app já instalado nem em navegadores embutidos do iOS (ex.: Instagram). Dispensado, só volta depois de 30 dias.
+- **DoD verificado:** testes unitários de cada arquivo novo, e2e com perfil de iPhone e de Android (`e2e/install.spec.ts`), lint, typecheck e build. 🔶 A instalação em aparelhos reais precisa de conferência humana.
+- **Arquivos:** `client/install/{platform,snooze,prompt-store}.ts`, `components/install/{install-modal,capture-install-prompt}.tsx`, montados em `app/layout.tsx` (captura) e `app/(app)/layout.tsx` (modal); testes espelhados em `test/client/install` e `test/components/install`. Os dois layouts só compõem componentes já testados.
+- **Decisões:** a captura fica no layout raiz porque a oferta do navegador pode chegar ainda na tela de entrar; com o armazenamento bloqueado o convite não aparece, para não repetir a cada visita. O `<dialog>` nativo já cuida do foco e do Esc.

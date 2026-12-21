@@ -67,6 +67,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `inflows` / `outflows` (entradas / saídas), `monthEndCash` / `monthEndPosition` (fim de mês).
 - `parseBrlAmount`, `parseDateText`, `parseInterestText`, `parseInstallmentsText` (lerValorBR, lerDataTexto, …).
 - `confirmAnyway` / `confirm_anyway` (confirmarMesmoAssim), `reversedId` (estornaId), `transactionProposalId` (propostaDoLancamentoId).
+- `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 
 ## Deliberately kept in Portuguese

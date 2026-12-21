@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { signInAsNewUser } from './support';
+
+const USER = 'e2e00000-0000-4000-8000-000000000051';
+const TITLE = 'Deixe o dápé na tela inicial';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
+
+/** The anonymous Playwright context never receives the real offer, so the test plays the browser's part. */
+const offerInstallation = (page: Page) => page.evaluate(() => {
+  const prompt = async () => { document.documentElement.dataset['prompted'] = 'yes'; };
+  window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt }));
+});
+
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the steps show up after sign-in and do not come back once dismissed with Esc', async ({ page, context }) => {
+    await signInAsNewUser(context, USER);
+    await page.goto('/map');
+    const dialog = page.getByRole('dialog', { name: TITLE });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Adicionar à Tela de Início')).toBeVisible();
+    await page.screenshot({ path: 'test-results/install-ios.png' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
+});
+
+test.describe('on Android', () => {
+  test.use({ userAgent: ANDROID, viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  test('the button opens the native installation prompt', async ({ page, context }) => {
+    await signInAsNewUser(context, USER);
+    await page.goto('/map');
+    await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active));
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await offerInstallation(page);
+    await expect(page.getByRole('dialog', { name: TITLE })).toBeVisible();
+    await page.screenshot({ path: 'test-results/install-android.png' });
+    await page.getByRole('button', { name: 'Adicionar à tela inicial' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-prompted', 'yes');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+});
