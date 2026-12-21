@@ -375,3 +375,11 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD verified:** lint, typecheck, 919 unit tests, 69 integration tests, 320 pgTAP tests, build and 8/8 e2e (new: `e2e/first-run.spec.ts`, from an empty account to the Map); screens checked at 390×844 and 1280×860.
 - **Files:** `app/first-run`, `components/first-run/*`, `server/use-cases/first-run/*`, `server/adapters/db/latest-balance-per-day.ts`; changed: Map page redirect, `output-header`, `screen-forms`, `archive` (new `debt` target), snapshot and registry repositories. Mirrored unit tests; page files and the drizzle adapters are covered by e2e/integration.
 - **Decisions:** no AI in the first run; no migration; removing a debt sets `paid_off_at`; the last balance reported on a day wins (before, the highest did).
+
+## Convite "adicionar à tela inicial" (branch `claude/install-prompt-modal`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal).
+- **Comportamento:** modal nas telas com sessão, só no celular. No Android, aparece quando o navegador oferece a instalação (`beforeinstallprompt`) e o botão abre o instalador nativo; no iPhone/iPad, que não têm essa API, mostra o passo a passo. Não aparece no computador, no app já instalado nem em navegadores embutidos do iOS (ex.: Instagram). Dispensado, só volta depois de 30 dias.
+- **DoD verificado:** testes unitários de cada arquivo novo, e2e com perfil de iPhone e de Android (`e2e/install.spec.ts`), lint, typecheck e build. 🔶 A instalação em aparelhos reais precisa de conferência humana.
+- **Arquivos:** `client/install/{platform,snooze,prompt-store}.ts`, `components/install/{install-modal,capture-install-prompt}.tsx`, montados em `app/layout.tsx` (captura) e `app/(app)/layout.tsx` (modal); testes espelhados em `test/client/install` e `test/components/install`. Os dois layouts só compõem componentes já testados.
+- **Decisões:** a captura fica no layout raiz porque a oferta do navegador pode chegar ainda na tela de entrar; com o armazenamento bloqueado o convite não aparece, para não repetir a cada visita. O `<dialog>` nativo já cuida do foco e do Esc.

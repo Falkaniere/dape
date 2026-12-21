@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/app-header';
 import { BottomNavigation } from '@/components/bottom-navigation';
+import { InstallModal } from '@/components/install/install-modal';
 
 /**
  * Each screen paints its own background (sky, mist or plum) and, on mobile, reserves the 72px of the fixed tab bar
@@ -12,6 +13,7 @@ export default function LayoutApp({ children }: { children: ReactNode }) {
       <AppHeader />
       {children}
       <BottomNavigation />
+      <InstallModal />
     </div>
   );
 }
