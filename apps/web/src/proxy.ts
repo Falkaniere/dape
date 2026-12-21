@@ -1,34 +1,34 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { criarVerificadorDoAmbiente } from '@/server/adaptadores/sessao/verificador-jwks';
-import { obterUsuarioDaRequisicao } from '@/server/casos-de-uso/obter-usuario-da-requisicao';
-import type { VerificadorSessao } from '@/server/portas/verificador-sessao';
-import { decidirAcesso } from '@/server/sessao/decidir-acesso';
+import { createEnvironmentVerifier } from '@/server/adapters/session/jwks-verifier';
+import { getRequestUser } from '@/server/use-cases/get-request-user';
+import type { SessionVerifier } from '@/server/ports/session-verifier';
+import { decideAccess } from '@/server/session/decide-access';
 
 /**
- * Next 16: `proxy.ts` substitui `middleware.ts` e roda no runtime Node.
- * Sem sessão válida, páginas vão para /entrar e a API responde 401. A autorização fina é sempre da RLS.
+ * Next 16: `proxy.ts` replaces `middleware.ts` and runs on the Node runtime.
+ * Without a valid session, pages go to /sign-in and the API answers 401. Fine-grained authorization is always RLS's job.
  */
-export function criarProxy(obterVerificador: () => VerificadorSessao) {
+export function createProxy(getVerifier: () => SessionVerifier) {
   return async function proxy(request: NextRequest): Promise<NextResponse> {
-    const caminho = request.nextUrl.pathname;
+    const path = request.nextUrl.pathname;
     const cookies = Object.fromEntries(request.cookies.getAll().map((c) => [c.name, c.value]));
-    const claims = await obterUsuarioDaRequisicao(
+    const claims = await getRequestUser(
       { authorization: request.headers.get('authorization'), cookies },
-      obterVerificador(),
+      getVerifier(),
     );
-    switch (decidirAcesso(caminho, claims !== null)) {
-      case 'liberar':
+    switch (decideAccess(path, claims !== null)) {
+      case 'release':
         return NextResponse.next();
-      case 'negar_401':
-        return NextResponse.json({ erro: 'sessao_invalida' }, { status: 401 });
-      case 'redirecionar_entrar':
-        return NextResponse.redirect(new URL('/entrar', request.url));
+      case 'deny_401':
+        return NextResponse.json({ error: 'invalid_session' }, { status: 401 });
+      case 'redirect_sign_in':
+        return NextResponse.redirect(new URL('/sign-in', request.url));
     }
   };
 }
 
-let verificador: VerificadorSessao | undefined;
-export const proxy = criarProxy(() => (verificador ??= criarVerificadorDoAmbiente()));
+let verifier: SessionVerifier | undefined;
+export const proxy = createProxy(() => (verifier ??= createEnvironmentVerifier()));
 
 export const config = { matcher: ['/((?!_next/static|_next/image).*)'] };

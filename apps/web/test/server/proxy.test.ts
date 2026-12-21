@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
-import { criarProxy } from '@/proxy';
-import { SessaoInvalida } from '@/server/portas/verificador-sessao';
+import { createProxy } from '@/proxy';
+import { InvalidSession } from '@/server/ports/session-verifier';
 
 const claims = { sub: '11111111-1111-1111-1111-111111111111', role: 'authenticated' as const };
-const proxy = criarProxy(() => ({ verificar: async (t) => (t === 'bom' ? claims : Promise.reject(new SessaoInvalida())) }));
-const req = (caminho: string, auth?: string) =>
-  new NextRequest(`http://localhost${caminho}`, auth ? { headers: { authorization: auth } } : {});
+const proxy = createProxy(() => ({ verify: async (t) => (t === 'bom' ? claims : Promise.reject(new InvalidSession())) }));
+const req = (path: string, auth?: string) =>
+  new NextRequest(`http://localhost${path}`, auth ? { headers: { authorization: auth } } : {});
 
 describe('proxy', () => {
-  it('sem sessão, página redireciona para /entrar', async () => {
-    const r = await proxy(req('/mapa'));
+  it('without a session, a page redirects to /sign-in', async () => {
+    const r = await proxy(req('/map'));
     expect(r.status).toBe(307);
-    expect(r.headers.get('location')).toBe('http://localhost/entrar');
+    expect(r.headers.get('location')).toBe('http://localhost/sign-in');
   });
-  it('sem sessão, API responde 401', async () => {
-    expect((await proxy(req('/api/mapa'))).status).toBe(401);
+  it('without a session, the API answers 401', async () => {
+    expect((await proxy(req('/api/map'))).status).toBe(401);
   });
-  it('token inválido também é 401', async () => {
-    expect((await proxy(req('/api/mapa', 'Bearer ruim'))).status).toBe(401);
+  it('an invalid token is also 401', async () => {
+    expect((await proxy(req('/api/map', 'Bearer ruim'))).status).toBe(401);
   });
-  it('com sessão válida, libera', async () => {
-    const r = await proxy(req('/api/mapa', 'Bearer bom'));
+  it('with a valid session, lets through', async () => {
+    const r = await proxy(req('/api/map', 'Bearer bom'));
     expect(r.status).toBe(200);
   });
-  it('/entrar é público', async () => {
-    expect((await proxy(req('/entrar'))).status).toBe(200);
+  it('/sign-in is public', async () => {
+    expect((await proxy(req('/sign-in'))).status).toBe(200);
   });
 });

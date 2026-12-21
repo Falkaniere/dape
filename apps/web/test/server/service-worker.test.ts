@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { ehRotaDeApi, regrasDeCache } from '@/sw/regras-de-cache';
+import { isApiRoute, cacheRules } from '@/sw/cache-rules';
 
-const requisicao = (caminho: string, destino = 'document') =>
-  ({ url: new URL(`https://app.exemplo${caminho}`), request: { destination: destino } as Request });
+const request = (path: string, destination = 'document') =>
+  ({ url: new URL(`https://app.example${path}`), request: { destination: destination } as Request });
 
-describe('service worker: nunca cacheia /api', () => {
-  it('reconhece rotas de API', () => {
-    expect(ehRotaDeApi(new URL('https://app.exemplo/api/mapa'))).toBe(true);
-    expect(ehRotaDeApi(new URL('https://app.exemplo/api'))).toBe(true);
-    expect(ehRotaDeApi(new URL('https://app.exemplo/apiario'))).toBe(false);
+describe('service worker: never caches /api', () => {
+  it('recognizes API routes', () => {
+    expect(isApiRoute(new URL('https://app.example/api/map'))).toBe(true);
+    expect(isApiRoute(new URL('https://app.example/api'))).toBe(true);
+    expect(isApiRoute(new URL('https://app.example/apiario'))).toBe(false);
   });
-  it('a 1ª regra manda /api para a rede, sem cache', () => {
-    const [primeira] = regrasDeCache;
-    expect(primeira?.estrategia).toBe('somente_rede');
-    expect(primeira?.casa(requisicao('/api/chat', 'empty') as never)).toBe(true);
+  it('the 1st rule sends /api to the network, without cache', () => {
+    const [first] = cacheRules;
+    expect(first?.strategy).toBe('network_only');
+    expect(first?.matches(request('/api/chat', 'empty') as never)).toBe(true);
   });
-  it('nenhuma regra de cache casa com /api, qualquer destino', () => {
-    for (const destino of ['script', 'style', 'image', 'font', 'document', 'empty']) {
-      const cacheaveis = regrasDeCache.filter((r) => r.estrategia !== 'somente_rede' && r.casa(requisicao('/api/mapa', destino) as never));
-      expect(cacheaveis, destino).toEqual([]);
+  it('no cache rule matches /api, whatever the destination', () => {
+    for (const destination of ['script', 'style', 'image', 'font', 'document', 'empty']) {
+      const cacheable = cacheRules.filter((r) => r.strategy !== 'network_only' && r.matches(request('/api/map', destination) as never));
+      expect(cacheable, destination).toEqual([]);
     }
   });
-  it('estáticos do shell são servidos do cache com revalidação', () => {
-    const r = regrasDeCache.find((x) => x.estrategia === 'revalidar' && x.casa(requisicao('/_next/static/a.js', 'script') as never));
+  it('shell statics are served from cache with revalidation', () => {
+    const r = cacheRules.find((x) => x.strategy === 'revalidate' && x.matches(request('/_next/static/a.js', 'script') as never));
     expect(r).toBeDefined();
   });
 });

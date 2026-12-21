@@ -1,0 +1,33 @@
+import type { Tx } from '../../ports/db-transaction-executor';
+import type { ConversationsRepository } from '../../ports/conversations-repository';
+import type { ReaderSnapshot } from '../../ports/snapshot-repository';
+import { buildProposalCard } from './proposal-card';
+import type { ProposalCardData } from './proposal-card';
+
+export const MESSAGES_ON_SCREEN = 50;
+
+export interface ConversationMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  text: string;
+  cards: ProposalCardData[];
+}
+
+/** Recent messages with the proposal cards, read from the database. No conversation yet → empty list. */
+export async function getConversation(
+  dep: { conversations: ConversationsRepository; snapshot: ReaderSnapshot },
+  tx: Tx,
+  newId: string,
+): Promise<{ messages: ConversationMessage[]; paymentMethods: { id: string; name: string; type: 'account' | 'card' }[] }> {
+  const { snapshot } = await dep.snapshot.load(tx);
+  const paymentMethods = [
+    ...snapshot.accounts.map((c) => ({ id: c.id, name: c.name, type: 'account' as const })),
+    ...snapshot.cards.map((c) => ({ id: c.id, name: c.name, type: 'card' as const })),
+  ];
+  const conversationId = await dep.conversations.currentConversation(tx, newId);
+  const messages = await dep.conversations.last(tx, conversationId, MESSAGES_ON_SCREEN);
+  const proposals = await dep.conversations.messagesProposals(tx, messages.map((m) => m.id));
+  const names = new Map(paymentMethods.map((m) => [m.id, m.name]));
+  const cards = proposals.flatMap((p) => buildProposalCard(p, names) ?? []);
+  return { paymentMethods, messages: messages.map((m) => ({ ...m, cards: cards.filter((c) => c.messageId === m.id) })) };
+}

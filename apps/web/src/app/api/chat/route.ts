@@ -1,31 +1,31 @@
-import { dependenciasDoChat } from '@/server/composicao-chat';
-import { validarEntradaDoChat } from '@/server/casos-de-uso/ia/tratar-chat';
-import { conversar } from '@/server/ia/orquestrador';
-import { credenciaisDe } from '@/server/http/credenciais';
+import { chatDependencies } from '@/server/chat-composition';
+import { validateChatInput } from '@/server/use-cases/ai/handle-chat';
+import { converse } from '@/server/ai/orchestrator';
+import { credentialsOf } from '@/server/http/credentials';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const SEM_CACHE = { 'Cache-Control': 'private, no-store' };
+const WITHOUT_CACHE = { 'Cache-Control': 'private, no-store' };
 
 /**
- * Resposta em NDJSON: a linha `processando` sai na hora (a tela mostra "pensando") e a última linha traz o resultado.
- * Sessão ou corpo inválidos saem antes, como JSON normal com o status HTTP.
+ * NDJSON response: the `processing` line goes out immediately (the screen shows "thinking") and the last line carries the result.
+ * An invalid session or body leaves earlier, as a normal JSON with the HTTP status.
  */
 export async function POST(request: Request): Promise<Response> {
-  const dep = dependenciasDoChat();
-  const corpo: unknown = await request.json().catch(() => null);
-  const entrada = await validarEntradaDoChat(dep, { corpo, credenciais: credenciaisDe(request) });
-  if (!entrada.ok) return Response.json(entrada.resposta.corpo, { status: entrada.resposta.status, headers: SEM_CACHE });
+  const dep = chatDependencies();
+  const body: unknown = await request.json().catch(() => null);
+  const input = await validateChatInput(dep, { body, credentials: credentialsOf(request) });
+  if (!input.ok) return Response.json(input.response.body, { status: input.response.status, headers: WITHOUT_CACHE });
 
-  const codificador = new TextEncoder();
-  const linha = (valor: unknown): Uint8Array => codificador.encode(`${JSON.stringify(valor)}\n`);
-  const fluxo = new ReadableStream<Uint8Array>({
-    async start(controle) {
-      controle.enqueue(linha({ tipo: 'processando' }));
-      controle.enqueue(linha(await conversar(dep.chat, entrada.claims, entrada.texto)));
-      controle.close();
+  const encoder = new TextEncoder();
+  const line = (amount: unknown): Uint8Array => encoder.encode(`${JSON.stringify(amount)}\n`);
+  const flow = new ReadableStream<Uint8Array>({
+    async start(control) {
+      control.enqueue(line({ type: 'processing' }));
+      control.enqueue(line(await converse(dep.chat, input.claims, input.text)));
+      control.close();
     },
   });
-  return new Response(fluxo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', ...SEM_CACHE } });
+  return new Response(flow, { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', ...WITHOUT_CACHE } });
 }

@@ -1,46 +1,46 @@
-import type { ClaimsUsuario, ExecutorTransacional } from '../portas/executor-transacional';
-import type { ContadorDeUsoRecente, LimiteDeTaxa } from '../portas/limite-de-taxa';
+import type { UserClaims, DbTransactionExecutor } from '../ports/db-transaction-executor';
+import type { RecentUsageCounter, RateLimit } from '../ports/rate-limit';
 
-export const MENSAGENS_POR_MINUTO = 10;
-const UM_MINUTO_MS = 60_000;
+export const MESSAGES_BY_MINUTE = 10;
+const ONE_MINUTE_MS = 60_000;
 
-/** Janela deslizante em memória (por instância): barra rajadas sem ir ao banco. */
-export class JanelaDeslizante {
-  private readonly instantes = new Map<string, number[]>();
+/** In-memory sliding window (per instance): blocks bursts without hitting the database. */
+export class SlidingWindow {
+  private readonly instants = new Map<string, number[]>();
 
-  constructor(private readonly maximo: number, private readonly janelaMs: number = UM_MINUTO_MS) {}
+  constructor(private readonly max: number, private readonly windowMs: number = ONE_MINUTE_MS) {}
 
-  /** Registra a tentativa e diz se cabe. Tentativas barradas NÃO ocupam lugar na janela. */
-  tentar(chave: string, agoraMs: number): boolean {
-    const recentes = (this.instantes.get(chave) ?? []).filter((t) => agoraMs - t < this.janelaMs);
-    if (recentes.length >= this.maximo) {
-      this.instantes.set(chave, recentes);
+  /** Records the attempt and says whether it fits. Blocked attempts do NOT take a slot in the window. */
+  tryValue(key: string, nowMs: number): boolean {
+    const recent = (this.instants.get(key) ?? []).filter((t) => nowMs - t < this.windowMs);
+    if (recent.length >= this.max) {
+      this.instants.set(key, recent);
       return false;
     }
-    recentes.push(agoraMs);
-    this.instantes.set(chave, recentes);
+    recent.push(nowMs);
+    this.instants.set(key, recent);
     return true;
   }
 }
 
 /**
- * Máximo de 10 mensagens por minuto por usuário: janela em memória (rápida, por instância) E contagem de `uso_ia` no
- * último minuto (vale entre instâncias). A 11ª mensagem no minuto é barrada.
+ * At most 10 messages per minute per user: in-memory window (fast, per instance) AND a count of `ai_usage` in the
+ * last minute (holds across instances). The 11th message within the minute is blocked.
  */
-export function criarLimiteDeMensagens(dep: {
-  executor: ExecutorTransacional;
-  uso: ContadorDeUsoRecente;
-  agoraMs?: () => number;
-  maximo?: number;
-}): LimiteDeTaxa {
-  const maximo = dep.maximo ?? MENSAGENS_POR_MINUTO;
-  const janela = new JanelaDeslizante(maximo);
-  const agoraMs = dep.agoraMs ?? Date.now;
+export function createMessagesLimit(dep: {
+  executor: DbTransactionExecutor;
+  usage: RecentUsageCounter;
+  nowMs?: () => number;
+  max?: number;
+}): RateLimit {
+  const max = dep.max ?? MESSAGES_BY_MINUTE;
+  const window = new SlidingWindow(max);
+  const nowMs = dep.nowMs ?? Date.now;
   return {
-    async permitir(claims: ClaimsUsuario): Promise<boolean> {
-      if (!janela.tentar(claims.sub, agoraMs())) return false;
-      const noBanco = await dep.executor.comTransacaoDoUsuario(claims, (tx) => dep.uso.usosNoUltimoMinuto(tx));
-      return noBanco < maximo;
+    async allow(claims: UserClaims): Promise<boolean> {
+      if (!window.tryValue(claims.sub, nowMs())) return false;
+      const inDb = await dep.executor.withUserDbTransaction(claims, (tx) => dep.usage.usagesInLastMinute(tx));
+      return inDb < max;
     },
   };
 }
