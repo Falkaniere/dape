@@ -19,7 +19,7 @@ describe('evaluateEntry', () => {
   it('fails: a one-cent difference', () => {
     const v = evaluateEntry(proposal(), propose({ value_text: '84,91' }), 'mercado 84,90');
     expect(v.ok).toBe(false);
-    expect(v.reasons).toContain('centavos diferentes do esperado');
+    expect(v.reasons).toContain('cents differ from the expected');
   });
 
   it('requires the requested method and installments', () => {
