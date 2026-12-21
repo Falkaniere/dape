@@ -116,7 +116,7 @@ create table app.transactions (
   check (total_amount_cents >= amount_cents),
   check (num_nonnulls(bill_id, income_id) <= 1),
   check ((bill_id is not null or income_id is not null) = (reference_month is not null)),
-  constraint type_transactions_coerente check (
+  constraint transactions_type_consistent check (
     case type
       when 'expense' then num_nonnulls(account_id, card_id) = 1
       when 'income' then account_id is not null
@@ -160,7 +160,7 @@ create table app.receivables (
 );
 
 alter table app.transactions
-  add constraint transactions_a_receive_fk
+  add constraint transactions_receivable_fk
   foreign key (user_id, receivable_id) references app.receivables (user_id, id);
 
 create table app.installments (
