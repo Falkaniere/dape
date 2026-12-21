@@ -55,10 +55,10 @@ select throws_ok($$update app.ai_usage_monthly set spending_microusd = 0$$, '425
 
 select lives_ok($$select app.record_consent('v1')$$, 'record_consent funciona');
 select results_eq(
-  $$select status_http, criada from app.record_idempotency('77777777-7777-7777-7777-777777777777', '/api/x', 201, null)$$,
+  $$select status_http, created from app.record_idempotency('77777777-7777-7777-7777-777777777777', '/api/x', 201, null)$$,
   $$values (201, true)$$, 'the first idempotency record is created');
 select results_eq(
-  $$select status_http, criada from app.record_idempotency('77777777-7777-7777-7777-777777777777', '/api/x', 500, null)$$,
+  $$select status_http, created from app.record_idempotency('77777777-7777-7777-7777-777777777777', '/api/x', 500, null)$$,
   $$values (201, false)$$, 'the second returns the existing row');
 
 select throws_ok($$select app.purge_expired()$$, '42501', null, 'authenticated does not run the purge');

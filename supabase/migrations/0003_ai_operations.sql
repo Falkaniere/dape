@@ -268,7 +268,7 @@ $$;
 
 -- Returns the existing row, if any (created = false); otherwise stores and returns the new one (created = true).
 create function app.record_idempotency(p_key uuid, p_route text, p_status integer, p_resource uuid)
-  returns table (route text, status_http integer, resource_id uuid, criada boolean)
+  returns table (route text, status_http integer, resource_id uuid, created boolean)
   language plpgsql security definer set search_path = ''
 as $$
 declare
