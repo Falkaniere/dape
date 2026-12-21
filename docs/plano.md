@@ -2,7 +2,7 @@
 
 > Finanças pessoais para quem está endividado e quer sair do buraco.
 > Documento de design aprovado em 17/12/2026. As tasks de implementação ficam em
-> [`PLANO_PRINCIPAL.md`](../PLANO_PRINCIPAL.md). As telas ficam em [`docs/telas/`](telas/).
+> [`MAIN_PLAN.md`](../MAIN_PLAN.md). As telas ficam em [`docs/telas/`](telas/).
 >
 > **Legenda:** ✅ = verificado em documentação oficial durante o planejamento (dez/2026).
 > 🔶 = premissa ou ponto a confirmar; cada um tem um momento definido para virar ✅ ou cair.
@@ -667,7 +667,7 @@ O limite mensal padrão sugerido é de **US$ 2 por usuário**. Ele protege contr
 
 ## 8. Marcos com critério de "pronto"
 
-Na ordem do autor, com a Reserva mínima antes do Mapa e Supabase Pro + SMTP antes dos testers. As tasks detalhadas estão em [`PLANO_PRINCIPAL.md`](../PLANO_PRINCIPAL.md).
+Na ordem do autor, com a Reserva mínima antes do Mapa e Supabase Pro + SMTP antes dos testers. As tasks detalhadas estão em [`MAIN_PLAN.md`](../MAIN_PLAN.md).
 
 | Marco | Entrega | "Pronto" quando |
 |---|---|---|

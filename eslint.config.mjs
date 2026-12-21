@@ -1,54 +1,54 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-const restritosNoCore = {
+const restrictedInCore = {
   'no-restricted-globals': [
     'error',
-    { name: 'Date', message: 'O core é puro: "hoje" é parâmetro.' },
-    { name: 'performance', message: 'O core é puro: sem relógio.' },
-    { name: 'crypto', message: 'O core é puro: sem aleatoriedade nem I/O.' },
+    { name: 'Date', message: 'The core is pure: "today" is a parameter.' },
+    { name: 'performance', message: 'The core is pure: no clock.' },
+    { name: 'crypto', message: 'The core is pure: no randomness or I/O.' },
   ],
   'no-restricted-properties': [
     'error',
-    { object: 'Math', property: 'random', message: 'O core é puro: sem aleatoriedade.' },
-    { object: 'Date', property: 'now', message: 'O core é puro: sem relógio.' },
+    { object: 'Math', property: 'random', message: 'The core is pure: no randomness.' },
+    { object: 'Date', property: 'now', message: 'The core is pure: no clock.' },
   ],
   'no-restricted-syntax': [
     'error',
-    { selector: "NewExpression[callee.name='Date']", message: 'O core é puro: sem new Date().' },
+    { selector: "NewExpression[callee.name='Date']", message: 'The core is pure: no new Date().' },
   ],
   'no-restricted-imports': [
     'error',
     {
       patterns: [
-        { group: ['node:*'], message: 'O core não faz I/O.' },
-        { group: ['react', 'react/*', 'next', 'next/*'], message: 'O core não conhece UI.' },
-        { group: ['@anthropic-ai/sdk', '@anthropic-ai/*'], message: 'O core não conhece IA.' },
-        { group: ['drizzle-orm', 'drizzle-orm/*', 'postgres'], message: 'O core não conhece banco.' },
+        { group: ['node:*'], message: 'The core does no I/O.' },
+        { group: ['react', 'react/*', 'next', 'next/*'], message: 'The core knows nothing about UI.' },
+        { group: ['@anthropic-ai/sdk', '@anthropic-ai/*'], message: 'The core knows nothing about AI.' },
+        { group: ['drizzle-orm', 'drizzle-orm/*', 'postgres'], message: 'The core knows nothing about the database.' },
       ],
     },
   ],
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'golden-reais/**', '**/playwright-report/**', '**/test-results/**', 'apps/web/public/sw.js'] },
+  { ignores: ['**/node_modules/**', '**/.next/**', '**/coverage/**', 'golden-real/**', '**/playwright-report/**', '**/test-results/**', 'apps/web/public/sw.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],
     rules: { '@typescript-eslint/consistent-type-imports': 'error' },
   },
-  { files: ['packages/core/src/**/*.ts'], rules: restritosNoCore },
-  // Servidor: nada de console.log (dado financeiro vazaria). Só o logger com allowlist.
+  { files: ['packages/core/src/**/*.ts'], rules: restrictedInCore },
+  // Server: no console.log (financial data would leak). Only the allowlist logger.
   { files: ['apps/web/src/server/**/*.ts'], rules: { 'no-console': 'error' } },
-  // service_role: só o expurgo de arquivos e a exclusão de conta (e o próprio diretório `privilegiado`) podem importá-lo.
+  // service_role: only the file purge and account deletion (and the `privileged` directory itself) may import it.
   {
     files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/server/privilegiado/**', 'apps/web/src/app/api/tarefas/expurgo/**', 'apps/web/src/app/api/conta/excluir/**'],
+    ignores: ['apps/web/src/server/privileged/**', 'apps/web/src/app/api/tasks/purge/**', 'apps/web/src/app/api/account/delete/**'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/privilegiado', '**/privilegiado/*'], message: 'O cliente service_role só pode ser importado pelo expurgo de arquivos e pela exclusão de conta.' }] },
+        { patterns: [{ group: ['**/privileged', '**/privileged/*'], message: 'The service_role client can only be imported by the file purge and by account deletion.' }] },
       ],
     },
   },

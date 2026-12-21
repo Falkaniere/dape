@@ -2,50 +2,50 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projetar } from '../../src/projecao/projetar';
-import type { Degrau } from '../../src/projecao/projetar';
-import { esquemaGolden } from './formato';
-import type { Golden } from './formato';
+import { project } from '../../src/projection/project';
+import type { Step } from '../../src/projection/project';
+import { schemaGolden } from './format';
+import type { Golden } from './format';
 
-const aqui = dirname(fileURLToPath(import.meta.url));
-const pastas = [join(aqui, 'sinteticos'), resolve(aqui, '../../../../golden-reais')];
+const here = dirname(fileURLToPath(import.meta.url));
+const folders = [join(here, 'synthetic'), resolve(here, '../../../../golden-real')];
 
-function arquivosGolden(): { nome: string; caminho: string }[] {
-  return pastas
+function filesGolden(): { name: string; path: string }[] {
+  return folders
     .filter((p) => existsSync(p))
-    .flatMap((p) => readdirSync(p).filter((f) => f.endsWith('.json')).sort().map((f) => ({ nome: f, caminho: join(p, f) })));
+    .flatMap((p) => readdirSync(p).filter((f) => f.endsWith('.json')).sort().map((f) => ({ name: f, path: join(p, f) })));
 }
 
-export function lerGolden(caminho: string): Golden {
-  return esquemaGolden.parse(JSON.parse(readFileSync(caminho, 'utf8')));
+export function parseGolden(path: string): Golden {
+  return schemaGolden.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
 
-const CAMPOS: readonly (keyof Degrau)[] = [
-  'caixaFimMes', 'posicaoFimMes', 'entradas', 'compromissos', 'faturasPagas', 'pagamentosDivida', 'jurosDivida', 'gastoDiarioTotal', 'sobra',
+const Fields: readonly (keyof Step)[] = [
+  'cashEndMonth', 'positionEndMonth', 'inputs', 'commitments', 'invoicesPaid', 'paymentsDebt', 'interestDebt', 'spendingDailyTotal', 'surplus',
 ];
 
 describe('goldens', () => {
-  const arquivos = arquivosGolden();
+  const files = filesGolden();
 
-  it('há pelo menos os dois goldens sintéticos', () => {
-    expect(arquivos.filter((a) => a.caminho.includes('sinteticos')).map((a) => a.nome)).toEqual([
-      '01-emprestimo-boleto.json',
-      '02-cartao-ipva-rotativo.json',
+  it('there are at least the two synthetic goldens', () => {
+    expect(files.filter((a) => a.path.includes('synthetic')).map((a) => a.name)).toEqual([
+      '01-loan-slip.json',
+      '02-card-ipva-revolving.json',
     ]);
   });
 
-  it.each(arquivos.map((a) => [a.nome, a.caminho] as const))('%s bate com o esperado, campo a campo', (_nome, caminho) => {
-    const g = lerGolden(caminho);
-    const horizonte = Math.max(24, g.esperado.degraus.length + 12);
-    const p = projetar(g.snapshot, g.hoje, { ...g.parametros, horizonteMeses: horizonte });
-    if (p.tipo !== 'completa') throw new Error(`golden incompleto: ${JSON.stringify(p.pendencias)}`);
-    if (g.esperado.mesSaida !== undefined) expect(p.mesSaida).toBe(g.esperado.mesSaida);
-    for (const esperado of g.esperado.degraus) {
-      const real = p.degraus.find((d) => d.competencia === esperado.competencia);
-      expect(real, `degrau ${esperado.competencia}`).toBeDefined();
-      for (const campo of CAMPOS) {
-        const valor = esperado[campo as keyof typeof esperado];
-        if (typeof valor === 'number') expect(real?.[campo], `${esperado.competencia}.${campo}`).toBe(valor);
+  it.each(files.map((a) => [a.name, a.path] as const))('%s matches the expected, field by field', (name, path) => {
+    const g = parseGolden(path);
+    const horizon = Math.max(24, g.expected.steps.length + 12);
+    const p = project(g.snapshot, g.today, { ...g.parameters, horizonMonths: horizon });
+    if (p.type !== 'complete') throw new Error(`golden incompleto: ${JSON.stringify(p.pendings)}`);
+    if (g.expected.exitMonth !== undefined) expect(p.exitMonth).toBe(g.expected.exitMonth);
+    for (const expected of g.expected.steps) {
+      const real = p.steps.find((d) => d.period === expected.period);
+      expect(real, `degrau ${expected.period}`).toBeDefined();
+      for (const field of Fields) {
+        const value = expected[field as keyof typeof expected];
+        if (typeof value === 'number') expect(real?.[field], `${expected.period}.${field}`).toBe(value);
       }
     }
   });

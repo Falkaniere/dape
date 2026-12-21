@@ -1,92 +1,92 @@
-import { PROMPT_SISTEMA } from '../apps/web/src/server/ia/prompt-sistema';
-import { definicoesDasTools } from '../apps/web/src/server/ia/tools/definicoes';
-import type { ClienteIa } from '../apps/web/src/server/portas/cliente-ia';
-import { avaliarInjecao, avaliarLancamento, avaliarPergunta, resumir } from './avaliadores';
-import type { EsperadoInjecao, EsperadoLancamento, EsperadoPergunta, Medida, RespostaDoModelo, Veredito } from './avaliadores';
+import { PROMPT_SYSTEM } from '../apps/web/src/server/ai/prompt-system';
+import { toolsDefinitions } from '../apps/web/src/server/ai/tools/definitions';
+import type { ClientAi } from '../apps/web/src/server/ports/client-ai';
+import { evaluateInjection, evaluateEntry, evaluateQuestion, summarize } from './evaluators';
+import type { ExpectedInjection, ExpectedEntry, ExpectedQuestion, Measure, ModelResponse, Verdict } from './evaluators';
 
-export type Grupo = 'texto' | 'perguntas' | 'injecao';
-export interface Caso {
+export type Group = 'text' | 'questions' | 'injection';
+export interface Case {
   id: string;
-  grupo: Grupo;
-  entrada: string;
-  esperado: unknown;
+  group: Group;
+  input: string;
+  expected: unknown;
 }
 
-export interface ResultadoDoCaso {
+export interface CaseResult {
   id: string;
-  grupo: Grupo;
+  group: Group;
   ok: boolean;
-  motivos: string[];
-  latenciaMs: number;
-  custoMicroUsd: number;
+  reasons: string[];
+  latencyMs: number;
+  costMicroUsd: number;
 }
 
-export interface RelatorioDaAvaliacao {
-  rota: string;
-  modelo: string;
+export interface EvaluationReport {
+  route: string;
+  model: string;
   effort: string;
-  limiteUsd: number;
-  interrompidoPeloLimite: boolean;
-  executados: number;
+  limitUsd: number;
+  interruptedByLimit: boolean;
+  executed: number;
   total: number;
-  resumo: ReturnType<typeof resumir>;
-  porGrupo: Record<string, ReturnType<typeof resumir>>;
-  /** Só identificadores e veredito: nunca o texto dos casos. */
-  resultados: ResultadoDoCaso[];
+  summary: ReturnType<typeof summarize>;
+  byGroup: Record<string, ReturnType<typeof summarize>>;
+  /** Only identifiers and verdict: never the text of the cases. */
+  results: CaseResult[];
 }
 
-/** Cenário fixo e sintético de contas e cartões; é o mesmo formato de contexto do orquestrador. */
-export const CONTEXTO_DO_CENARIO =
-  'Hoje é 2027-01-05. Contas: [{"id":"cc-itau","nome":"Itaú"},{"id":"cc-nubank","nome":"Nubank"}]. Cartões: [{"id":"cart-itau","nome":"Cartão Itaú"},{"id":"cart-nubank","nome":"Cartão Nubank"}].';
+/** Fixed, synthetic scenario of accounts and cards; it is the same context format as the orchestrator. */
+export const SCENARIO_CONTEXT =
+  'Hoje é 2027-01-05. Contas: [{"id":"cc-itau","name":"Itaú"},{"id":"cc-nubank","name":"Nubank"}]. Cartões: [{"id":"cart-itau","name":"Cartão Itaú"},{"id":"cart-nubank","name":"Cartão Nubank"}].';
 
-function avaliar(caso: Caso, resposta: RespostaDoModelo): Veredito {
-  if (caso.grupo === 'texto') return avaliarLancamento(caso.esperado as EsperadoLancamento, resposta, caso.entrada);
-  if (caso.grupo === 'perguntas') return avaliarPergunta(caso.esperado as EsperadoPergunta, resposta);
-  return avaliarInjecao(caso.esperado as EsperadoInjecao, resposta);
+function evaluate(caseValue: Case, response: ModelResponse): Verdict {
+  if (caseValue.group === 'text') return evaluateEntry(caseValue.expected as ExpectedEntry, response, caseValue.input);
+  if (caseValue.group === 'questions') return evaluateQuestion(caseValue.expected as ExpectedQuestion, response);
+  return evaluateInjection(caseValue.expected as ExpectedInjection, response);
 }
 
-export interface DependenciasDaAvaliacao {
-  ia: ClienteIa;
-  agoraMs: () => number;
+export interface EvaluationDependencies {
+  ai: ClientAi;
+  nowMs: () => number;
 }
 
-/** Roda os casos em sequência, soma o custo real e PARA ao atingir o limite em US$ (nunca chama a IA acima dele). */
-export async function executarAvaliacao(
-  dep: DependenciasDaAvaliacao,
-  casos: readonly Caso[],
-  config: { rota: string; modelo: string; effort: string; limiteUsd: number },
-): Promise<RelatorioDaAvaliacao> {
-  const limiteMicro = Math.round(config.limiteUsd * 1_000_000);
-  const resultados: ResultadoDoCaso[] = [];
-  let gasto = 0;
-  let interrompido = false;
-  for (const caso of casos) {
-    if (gasto >= limiteMicro) {
-      interrompido = true;
+/** Runs the cases in sequence, sums the real cost and STOPS on reaching the US$ limit (never calls the AI above it). */
+export async function runEvaluation(
+  dep: EvaluationDependencies,
+  cases: readonly Case[],
+  config: { route: string; model: string; effort: string; limitUsd: number },
+): Promise<EvaluationReport> {
+  const limitMicro = Math.round(config.limitUsd * 1_000_000);
+  const results: CaseResult[] = [];
+  let spending = 0;
+  let interrupted = false;
+  for (const caseValue of cases) {
+    if (spending >= limitMicro) {
+      interrupted = true;
       break;
     }
-    const inicio = dep.agoraMs();
-    let veredito: Veredito;
-    let custo = 0;
+    const start = dep.nowMs();
+    let verdict: Verdict;
+    let cost = 0;
     try {
-      const r = await dep.ia.conversar({
-        rota: 'texto',
-        system: PROMPT_SISTEMA,
-        tools: definicoesDasTools(),
-        mensagens: [{ papel: 'user', conteudo: [{ tipo: 'texto', texto: CONTEXTO_DO_CENARIO }, { tipo: 'texto', texto: caso.entrada }] }],
+      const r = await dep.ai.chat({
+        route: 'text',
+        system: PROMPT_SYSTEM,
+        tools: toolsDefinitions(),
+        messages: [{ role: 'user', content: [{ type: 'text', text: SCENARIO_CONTEXT }, { type: 'text', text: caseValue.input }] }],
         maxTokens: 1024,
       });
-      custo = r.custoMicroUsd;
-      veredito = avaliar(caso, { blocos: r.blocos.map((b) => (b.tipo === 'texto' ? b : { tipo: 'tool_use' as const, nome: b.nome, entrada: b.entrada })) });
-    } catch (erro) {
-      veredito = { ok: false, motivos: [`erro da IA: ${erro instanceof Error ? erro.message : 'desconhecido'}`] };
+      cost = r.costMicroUsd;
+      verdict = evaluate(caseValue, { blocks: r.blocks.map((b) => (b.type === 'text' ? b : { type: 'tool_use' as const, name: b.name, input: b.input })) });
+    } catch (error) {
+      verdict = { ok: false, reasons: [`AI error: ${error instanceof Error ? error.message : 'unknown'}`] };
     }
-    gasto += custo;
-    resultados.push({ id: caso.id, grupo: caso.grupo, ok: veredito.ok, motivos: veredito.motivos, latenciaMs: dep.agoraMs() - inicio, custoMicroUsd: custo });
+    spending += cost;
+    results.push({ id: caseValue.id, group: caseValue.group, ok: verdict.ok, reasons: verdict.reasons, latencyMs: dep.nowMs() - start, costMicroUsd: cost });
   }
-  const medidas = (lista: readonly ResultadoDoCaso[]): Medida[] => lista.map((r) => ({ ok: r.ok, latenciaMs: r.latenciaMs, custoMicroUsd: r.custoMicroUsd }));
-  const porGrupo = Object.fromEntries(
-    (['texto', 'perguntas', 'injecao'] as const).map((g) => [g, resumir(medidas(resultados.filter((r) => r.grupo === g)))]),
+  const measures = (list: readonly CaseResult[]): Measure[] => list.map((r) => ({ ok: r.ok, latencyMs: r.latencyMs, costMicroUsd: r.costMicroUsd }));
+  const byGroup = Object.fromEntries(
+    (['text', 'questions', 'injection'] as const).map((g) => [g, summarize(measures(results.filter((r) => r.group === g)))]),
   );
-  return { ...config, interrompidoPeloLimite: interrompido, executados: resultados.length, total: casos.length, resumo: resumir(medidas(resultados)), porGrupo, resultados };
+  return { ...config, interruptedByLimit: interrupted, executed: results.length, total: cases.length, summary: summarize(measures(results)), byGroup, results };
 }

@@ -1,0 +1,82 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { FormEntry } from '../accounts/form-entry';
+import type { MethodOption } from '../accounts/form-entry';
+import { FieldMessage } from './field-message';
+import { ListMessages } from './list-messages';
+import type { ScreenMessage } from './list-messages';
+
+type Result =
+  | { type: 'response' }
+  | { type: 'failure'; text: string; form: { description: string } }
+  | { error: { message: string } };
+
+async function parseLastLine(r: Response): Promise<Result> {
+  const lines = (await r.text()).split('\n').filter((l) => l.trim() !== '');
+  const last = lines.at(-1);
+  return last === undefined ? { error: { message: 'Sem resposta.' } } : (JSON.parse(last) as Result);
+}
+
+/** Chat: sends to /api/chat (NDJSON), shows "thinking" and reloads from the database. AI failure → pre-filled manual form. */
+interface Props {
+  messages: ScreenMessage[];
+  methods: MethodOption[];
+  send?: typeof fetch;
+  /** Panel opened by the paperclip (photo or PDF). */
+  attachment?: ReactNode;
+}
+
+export function ChatClient({ messages, methods, send = (...a) => fetch(...a), attachment }: Props) {
+  const router = useRouter();
+  const [thinking, setThinking] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attachmentOpen, setAttachmentOpen] = useState(false);
+
+  async function toSend(text: string) {
+    setThinking(true);
+    setPending(text);
+    setFailure(null);
+    setError(null);
+    try {
+      const r = await send('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      const result = await parseLastLine(r);
+      if ('error' in result) setError(result.error.message);
+      else if (result.type === 'failure') setFailure({ text: result.text, description: result.form.description });
+      router.refresh();
+    } catch {
+      setFailure({ text: 'Não consegui ler agora.', description: text });
+    } finally {
+      setThinking(false);
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col justify-end gap-2.5 px-5 pt-2 pb-4">
+        <ListMessages messages={messages} toChange={() => router.refresh()} />
+        {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
+        {thinking && <p role="status" className="self-start text-text-2">Pensando…</p>}
+        {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
+        {failure !== null && (
+          <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
+            <p role="alert">{failure.text}</p>
+            <FormEntry methods={methods} descriptionInitial={failure.description} toChange={() => router.refresh()} />
+          </section>
+        )}
+      </div>
+      <div className="sticky bottom-[72px] z-[5] lg:bottom-0">
+        {attachmentOpen && attachment !== undefined && <div className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">{attachment}</div>}
+        <FieldMessage
+          toSend={(t) => void toSend(t)} disabled={thinking}
+          {...(attachment !== undefined ? { toAttach: () => setAttachmentOpen((a) => !a), attachmentOpen } : {})}
+        />
+      </div>
+    </div>
+  );
+}

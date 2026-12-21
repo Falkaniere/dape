@@ -1,0 +1,208 @@
+{
+ "description": "Golden 01: empréstimo no boleto (9 parcelas de R$ 310,00, vencimento dia 10) com renda fixa e compromissos mensais",
+ "today": "2027-01-01",
+ "parameters": {
+  "spendingDaily": 5000,
+  "strategySurplus": "avalanche"
+ },
+ "snapshot": {
+  "accounts": [
+   {
+    "id": "cc",
+    "name": "Conta Itaú",
+    "type": "checking",
+    "entersInCash": true,
+    "entersInPosition": true
+   }
+  ],
+  "balancesProvided": [
+   {
+    "accountId": "cc",
+    "debtId": null,
+    "date": "2026-12-31",
+    "value": 50000
+   }
+  ],
+  "cards": [],
+  "invoices": [],
+  "entries": [
+   {
+    "id": "loan",
+    "type": "expense",
+    "value": 279000,
+    "valueTotal": 279000,
+    "date": "2027-01-01",
+    "accountId": "cc",
+    "cardId": null,
+    "accountDestinationId": null,
+    "invoiceId": null,
+    "debtId": null,
+    "commitmentId": null,
+    "period": null,
+    "incomeId": null,
+    "receivableId": null,
+    "reversesId": null,
+    "nInstallments": 9,
+    "source": "manual",
+    "idExternal": null,
+    "description": "loan"
+   }
+  ],
+  "installments": [
+   {
+    "entryId": "loan",
+    "number": 1,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-01-10",
+    "period": "2027-01"
+   },
+   {
+    "entryId": "loan",
+    "number": 2,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-02-10",
+    "period": "2027-02"
+   },
+   {
+    "entryId": "loan",
+    "number": 3,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-03-10",
+    "period": "2027-03"
+   },
+   {
+    "entryId": "loan",
+    "number": 4,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-04-10",
+    "period": "2027-04"
+   },
+   {
+    "entryId": "loan",
+    "number": 5,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-05-10",
+    "period": "2027-05"
+   },
+   {
+    "entryId": "loan",
+    "number": 6,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-06-10",
+    "period": "2027-06"
+   },
+   {
+    "entryId": "loan",
+    "number": 7,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-07-10",
+    "period": "2027-07"
+   },
+   {
+    "entryId": "loan",
+    "number": 8,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-08-10",
+    "period": "2027-08"
+   },
+   {
+    "entryId": "loan",
+    "number": 9,
+    "total": 9,
+    "value": 31000,
+    "invoiceId": null,
+    "dueAt": "2027-09-10",
+    "period": "2027-09"
+   }
+  ],
+  "commitments": [
+   {
+    "id": "rent",
+    "description": "rent",
+    "value": 140000,
+    "recurrence": "monthly",
+    "dayDueDate": 5,
+    "monthDueDate": null,
+    "start": "2027-01-01",
+    "end": null
+   },
+   {
+    "id": "electricity-condo",
+    "description": "electricity-condo",
+    "value": 31000,
+    "recurrence": "monthly",
+    "dayDueDate": 18,
+    "monthDueDate": null,
+    "start": "2027-01-01",
+    "end": null
+   },
+   {
+    "id": "internet",
+    "description": "internet",
+    "value": 10000,
+    "recurrence": "monthly",
+    "dayDueDate": 21,
+    "monthDueDate": null,
+    "start": "2027-01-01",
+    "end": null
+   },
+   {
+    "id": "school",
+    "description": "school",
+    "value": 64000,
+    "recurrence": "monthly",
+    "dayDueDate": 28,
+    "monthDueDate": null,
+    "start": "2027-01-01",
+    "end": null
+   }
+  ],
+  "incomes": [
+   {
+    "id": "salary",
+    "type": "fixed",
+    "value": 520000,
+    "floor": null,
+    "day": 5,
+    "period": null,
+    "start": "2027-01-01",
+    "end": null
+   }
+  ],
+  "receivable": [],
+  "debts": []
+ },
+ "expected": {
+  "exitMonth": "2027-02",
+  "steps": [
+   {
+    "period": "2027-01",
+    "cashEndMonth": 139000,
+    "positionEndMonth": -109000,
+    "explanation": "caixa = 50000 + 520000 − 245000 (compromissos) − 31×5000 (gasto) − 31000 (parcela do dia 10) = 139000; posição = 139000 − 8×31000 (parcelas futuras) = −109000"
+   },
+   {
+    "period": "2027-02",
+    "cashEndMonth": 243000,
+    "positionEndMonth": 26000,
+    "explanation": "caixa = 139000 + 520000 − 245000 − 28×5000 − 31000 = 243000; posição = 243000 − 7×31000 = 26000; primeiro mês com posição ≥ 0"
+   }
+  ]
+ }
+}
