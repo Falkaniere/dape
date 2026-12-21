@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { criarAutenticadorSupabase } from '../../cliente/autenticador-supabase';
 import type { Autenticador } from '../../cliente/autenticador';
 import { Botao } from '../botao';
+import { CAMPO, ROTULO, TITULO_SECAO } from '../estilos';
 
 interface Props {
   email: string;
@@ -44,21 +45,21 @@ export function ExcluirConta({ email, enviar = (...a) => fetch(...a), autenticad
   }
 
   return (
-    <form onSubmit={(e) => void excluir(e)} aria-labelledby="titulo-excluir" className="flex flex-col gap-3 rounded-2xl border border-red-300 p-4">
-      <h2 id="titulo-excluir" className="font-titulo text-xl font-bold">Excluir minha conta</h2>
-      <p>Isso apaga todos os seus dados e arquivos e não dá para desfazer. Baixe uma cópia antes, se quiser.</p>
-      <label htmlFor="confirmacao-exclusao">Digite &quot;excluir&quot; para confirmar</label>
-      <input id="confirmacao-exclusao" value={confirmacao} autoComplete="off" onChange={(e) => setConfirmacao(e.target.value)} className="min-h-11 rounded-full border px-4" />
+    <form onSubmit={(e) => void excluir(e)} aria-labelledby="titulo-excluir" className="flex flex-col gap-3 rounded-2xl border-2 border-ameixa bg-white p-4">
+      <h2 id="titulo-excluir" className={TITULO_SECAO}>Excluir minha conta</h2>
+      <p className="m-0 leading-[1.4]">Isso apaga todos os seus dados e arquivos e não dá para desfazer. Baixe uma cópia antes, se quiser.</p>
+      <label htmlFor="confirmacao-exclusao" className={ROTULO}>Digite &quot;excluir&quot; para confirmar</label>
+      <input id="confirmacao-exclusao" value={confirmacao} autoComplete="off" onChange={(e) => setConfirmacao(e.target.value)} className={CAMPO} />
       {!codigoEnviado ? (
         <Botao type="button" disabled={!palavraCerta || ocupado} onClick={() => void pedirCodigo()}>Enviar código para meu e-mail</Botao>
       ) : (
         <>
-          <label htmlFor="codigo-exclusao">Código de 6 dígitos enviado para {email}</label>
-          <input id="codigo-exclusao" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} className="min-h-11 rounded-full border px-4" />
+          <label htmlFor="codigo-exclusao" className={ROTULO}>Código de 6 dígitos enviado para {email}</label>
+          <input id="codigo-exclusao" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} className={CAMPO} />
           <Botao type="submit" disabled={!palavraCerta || codigo.length !== 6 || ocupado}>Excluir tudo e sair</Botao>
         </>
       )}
-      {erro !== null && <p role="alert">{erro}</p>}
+      {erro !== null && <p role="alert" className="rounded-xl bg-ceu px-4 py-3">{erro}</p>}
     </form>
   );
 }

@@ -4,7 +4,8 @@ test('em /comeco, "Montar meu mapa" leva a /entrar sem sessão', async ({ page }
   await page.goto('/comeco');
   await page.getByRole('link', { name: 'Montar meu mapa' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
-  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comece seu mapa' })).toBeVisible();
+  await expect(page.getByLabel('Seu e-mail')).toBeVisible();
 });
 
 test('sem sessão, uma página do app redireciona para /entrar', async ({ page }) => {

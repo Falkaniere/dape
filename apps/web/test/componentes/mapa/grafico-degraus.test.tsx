@@ -23,6 +23,26 @@ describe('GraficoDegraus', () => {
     expect(Number(jan.getAttribute('y'))).toBeCloseTo(chao, 5); // posição negativa: o retângulo desce a partir do chão
     expect(Number(fev.getAttribute('y')) + Number(fev.getAttribute('height'))).toBeCloseTo(chao, 5); // positiva: sobe até o chão
   });
+  it('mostra no máximo 12 meses, com o nome curto de cada um', () => {
+    const { container } = render(<GraficoDegraus degraus={p.degraus} />);
+    expect(container.querySelectorAll('[data-degrau]').length).toBeLessThanOrEqual(12);
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(screen.getByText('Fev')).toBeInTheDocument();
+  });
+  it('desenha o terreno (o buraco e a escada) e marca o mês atual com o ponto amarelo', () => {
+    const { container } = render(<GraficoDegraus degraus={p.degraus} />);
+    expect(container.querySelector('[data-terreno]')?.getAttribute('d')).toMatch(/^M0 /);
+    expect(container.querySelector('circle')).toHaveAttribute('fill', '#FFC02E');
+  });
+  it('com mês de saída, finca a bandeira nele com o nome do mês', () => {
+    render(<GraficoDegraus degraus={p.degraus} mesSaida={p.mesSaida} />);
+    expect(p.mesSaida).toBe('2027-02');
+    expect(screen.getByText('Fevereiro')).toBeInTheDocument();
+  });
+  it('sem mês de saída, não há bandeira', () => {
+    const { container } = render(<GraficoDegraus degraus={p.degraus} mesSaida={null} />);
+    expect(container.querySelector('[data-bandeira]')).toBeNull();
+  });
   it('sem degraus não renderiza', () => {
     const { container } = render(<GraficoDegraus degraus={[]} />);
     expect(container).toBeEmptyDOMElement();

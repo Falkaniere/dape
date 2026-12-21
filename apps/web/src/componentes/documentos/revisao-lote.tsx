@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Botao } from '../botao';
+import { BOTAO_CONTORNO } from '../estilos';
 
 export interface ItemDaRevisao {
   propostaId: string;
@@ -67,12 +68,12 @@ export function RevisaoLote({ lote, aoDecidir, enviar = (...a) => fetch(...a) }:
       {lote.conciliacao.tipo === 'conciliado' && <p role="status">A soma das linhas fecha com o total do documento ({lote.conciliacao.total}).</p>}
       {lote.conciliacao.tipo === 'diferenca' && <p role="alert">{lote.conciliacao.aviso}</p>}
       {lote.conciliacao.tipo === 'sem_total' && <p>O documento não trouxe um total para conferir.</p>}
-      {lote.avisos.map((a) => <p key={a} className="text-sm text-[var(--cor-texto-2)]">{a}</p>)}
-      <ul className="flex flex-col gap-2">
+      {lote.avisos.map((a) => <p key={a} className="text-sm text-texto-2">{a}</p>)}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {lote.itens.map((item) => (
-          <li key={item.propostaId} className="flex flex-col gap-1 rounded-2xl bg-white p-3 shadow-sm">
+          <li key={item.propostaId} className="flex flex-col gap-1 rounded-2xl bg-white p-3">
             <label className="flex min-h-11 items-start gap-2">
-              <input type="checkbox" checked={marcadas.has(item.propostaId)} disabled={item.status === 'precisa_de_dados'} onChange={() => alternar(item.propostaId)} />
+              <input type="checkbox" className="mt-0.5 size-5 flex-none accent-ameixa" checked={marcadas.has(item.propostaId)} disabled={item.status === 'precisa_de_dados'} onChange={() => alternar(item.propostaId)} />
               <span className="font-bold">{item.resumo || 'Linha sem resumo'}</span>
             </label>
             {item.suspeitasDuplicata.map((s) => <p key={s} className="text-sm">⚠ {s}</p>)}
@@ -83,7 +84,7 @@ export function RevisaoLote({ lote, aoDecidir, enviar = (...a) => fetch(...a) }:
       <div className="flex flex-wrap gap-2">
         <Botao type="button" disabled={ocupado} onClick={() => void decidir({ modo: 'todas' })}>Confirmar todas</Botao>
         <Botao type="button" disabled={ocupado || marcadas.size === 0} onClick={() => void decidir({ modo: 'selecionadas', ids: [...marcadas] })}>Confirmar selecionadas</Botao>
-        <Botao type="button" disabled={ocupado} onClick={() => void decidir({ modo: 'descartar' })}>Descartar</Botao>
+        <button type="button" disabled={ocupado} onClick={() => void decidir({ modo: 'descartar' })} className={BOTAO_CONTORNO}>Descartar</button>
       </div>
       {erro !== null && <p role="alert">{erro}</p>}
     </section>

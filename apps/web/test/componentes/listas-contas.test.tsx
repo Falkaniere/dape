@@ -10,7 +10,8 @@ describe('ListaContasAPagar', () => {
       { compromissoId: 'a', descricao: 'Luz e condomínio', valor: 31000 as never, vence: '2026-12-18' as never, dia: 18, diaDaSemana: 'sex' },
     ] }]} />);
     expect(screen.getByRole('heading', { name: 'Até 31 de dezembro' })).toBeInTheDocument();
-    expect(screen.getByText('18 sex · Luz e condomínio')).toBeInTheDocument();
+    expect(screen.getByText('Luz e condomínio').closest('li')).toHaveTextContent('18 sex');
+    expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('R$ 310,00')).toBeInTheDocument();
     expect(screen.getByText('R$ 1.100,00')).toBeInTheDocument();
   });
@@ -30,6 +31,20 @@ describe('ListaParcelas', () => {
     expect(screen.getByText('Celular e mais duas: R$ 740,00 por mês')).toBeInTheDocument();
     expect(screen.getByText('Em julho de 2027 não sobra nenhuma parcela.')).toBeInTheDocument();
     expect(screen.getByText(/Celular · acaba em junho de 2027/)).toBeInTheDocument();
+  });
+  it('a barra de cada parcela mede os meses que faltam na linha do tempo (até o fim dela)', () => {
+    const linhaDoTempo = ['2027-01', '2027-02', '2027-03', '2027-04'].map((c) => ({ competencia: c as never, ativos: ['c'] }));
+    const { container } = render(<ListaParcelas parcelas={{
+      titulo: 'Celular e mais duas', totalMensal: 74000 as never, mesSemParcelas: '2027-07' as never, linhaDoTempo,
+      itens: [
+        { lancamentoId: 'c', descricao: 'Celular', valorParcela: 19000 as never, restantes: 1, fimEm: '2027-01' as never },
+        { lancamentoId: 'e', descricao: 'Empréstimo', valorParcela: 31000 as never, restantes: 9, fimEm: '2027-09' as never },
+      ],
+    }} />);
+    expect((container.querySelector('[data-barra="c"]') as HTMLElement).style.width).toBe('25%');
+    expect((container.querySelector('[data-barra="e"]') as HTMLElement).style.width).toBe('100%');
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(screen.getByText('Abr')).toBeInTheDocument();
   });
   it('sem parcelas não renderiza nada', () => {
     const { container } = render(<ListaParcelas parcelas={{ titulo: '', totalMensal: 0 as never, mesSemParcelas: null, itens: [], linhaDoTempo: [] }} />);

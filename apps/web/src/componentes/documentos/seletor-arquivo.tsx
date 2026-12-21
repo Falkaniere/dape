@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { pdfPrecisaDeSenha } from '../../cliente/pdf/desbloquear';
 import { DesbloquearPdf } from './desbloquear-pdf';
+import { ROTULO, TITULO_SECAO } from '../estilos';
 
 interface Props {
   aoEnviar?: (documentoId: string) => void;
@@ -44,9 +45,11 @@ export function SeletorArquivo({ aoEnviar, enviar = (...a) => fetch(...a), preci
 
   return (
     <section aria-labelledby="titulo-arquivo" className="flex flex-col gap-3">
-      <h2 id="titulo-arquivo" className="font-titulo text-xl font-bold">Enviar foto ou PDF</h2>
-      <label htmlFor="arquivo">Escolha uma foto ou um PDF</label>
-      <input id="arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocupado} onChange={(e) => void escolher(e)} />
+      <h2 id="titulo-arquivo" className={TITULO_SECAO}>Enviar foto ou PDF</h2>
+      <label htmlFor="arquivo" className={ROTULO}>Escolha uma foto ou um PDF</label>
+      <input id="arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocupado} onChange={(e) => void escolher(e)}
+        className="block w-full text-[15px] text-ameixa file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-destaque file:px-4 file:font-bold file:text-ameixa"
+      />
       {bloqueado !== null && (
         <DesbloquearPdf
           bytes={bloqueado.bytes}
@@ -57,7 +60,7 @@ export function SeletorArquivo({ aoEnviar, enviar = (...a) => fetch(...a), preci
           }}
         />
       )}
-      {mensagem !== null && <p role="status">{mensagem}</p>}
+      {mensagem !== null && <p role="status" className="text-texto-2">{mensagem}</p>}
     </section>
   );
 }

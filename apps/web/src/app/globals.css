@@ -6,6 +6,15 @@
   --color-ameixa: #3A1D28;
   --color-ameixa-2: #5A3341;
   --color-ameixa-suave: #DCC8CF;
+  --color-ameixa-linha: #7A5362;
+  --color-ceu-2: #E3EFF8;
+  --color-ceu-3: #A9C4D8;
+  --color-nevoa: #F3F8FC;
+  --color-linha: #C9D9E5;
+  --color-linha-clara: #DCE7EF;
+  --color-borda-campo: #A9BDCB;
+  --color-texto-2: #69525C;
+  --color-verde: #1B6B4A;
   --font-titulo: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
 }
@@ -17,6 +26,11 @@
 }
 
 body {
-  background: #FFFFFF;
+  background: var(--color-ceu);
   color: var(--cor-texto);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-destaque);
+  outline-offset: 2px;
 }

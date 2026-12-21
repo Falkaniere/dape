@@ -14,4 +14,12 @@ describe('tela Começo', () => {
     render(<Page />);
     expect(screen.getByRole('link', { name: 'Montar meu mapa' })).toHaveAttribute('href', '/entrar');
   });
+  it('a ilustração da escada é descrita para leitores de tela', () => {
+    render(<Page />);
+    expect(screen.getByRole('img', { name: 'Um buraco com uma escada que sobe até passar do nível do chão' })).toBeInTheDocument();
+  });
+  it('mostra a marca dápé', () => {
+    render(<Page />);
+    expect(screen.getByText('dápé')).toBeInTheDocument();
+  });
 });

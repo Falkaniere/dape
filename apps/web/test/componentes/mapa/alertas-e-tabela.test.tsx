@@ -4,6 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { centavos, projetar } from '@dape/core';
 import type { Degrau } from '@dape/core';
 import { carregarGolden } from './golden';
+import { vi } from 'vitest';
+vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 import { AlertasMes } from '@/componentes/mapa/alertas-mes';
 import { TabelaMeses } from '@/componentes/mapa/tabela-meses';
 
@@ -18,6 +20,11 @@ describe('AlertasMes', () => {
     const alerta = screen.getByRole('alert');
     expect(alerta).toHaveTextContent('Em março de 2027 o caixa fica negativo');
     expect(alerta).toHaveAttribute('data-alerta', 'caixa_negativo');
+  });
+  it('oferece "Ver como resolver" na Conversa', () => {
+    const marcados = degraus.map((d) => (d.competencia === '2027-03' ? { ...d, alertas: ['caixa_negativo' as const] } : d));
+    render(<AlertasMes degraus={marcados} />);
+    expect(screen.getByRole('link', { name: 'Ver como resolver' })).toHaveAttribute('href', '/conversa');
   });
   it('sem alertas, nada aparece', () => {
     const { container } = render(<AlertasMes degraus={degraus} />);

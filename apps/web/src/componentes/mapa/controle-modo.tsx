@@ -16,18 +16,18 @@ interface Props {
 export function ControleModo({ modo, aoMudarModo, alvo, aoMudarAlvo, hoje }: Props) {
   const opcoes = Array.from({ length: 36 }, (_, k) => somarMeses(competenciaDe(hoje), k));
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="font-bold">Como você quer olhar?</legend>
-      <label className="flex min-h-11 items-center gap-2">
-        <input type="radio" name="modo" checked={modo === 'gasto'} onChange={() => aoMudarModo('gasto')} /> Quanto gasto por dia → quando saio
+    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+      <legend className="mb-1 text-[17px] font-bold">Como você quer olhar?</legend>
+      <label className="flex min-h-11 items-center gap-3 text-base leading-[1.35]">
+        <input className="size-5 flex-none accent-destaque" type="radio" name="modo" checked={modo === 'gasto'} onChange={() => aoMudarModo('gasto')} /> Quanto gasto por dia → quando saio
       </label>
-      <label className="flex min-h-11 items-center gap-2">
-        <input type="radio" name="modo" checked={modo === 'data'} onChange={() => aoMudarModo('data')} /> Quando quero sair → quanto posso gastar por dia
+      <label className="flex min-h-11 items-center gap-3 text-base leading-[1.35]">
+        <input className="size-5 flex-none accent-destaque" type="radio" name="modo" checked={modo === 'data'} onChange={() => aoMudarModo('data')} /> Quando quero sair → quanto posso gastar por dia
       </label>
       {modo === 'data' && (
         <>
-          <label htmlFor="alvo">Quero sair até</label>
-          <select id="alvo" value={alvo} onChange={(e) => aoMudarAlvo(e.target.value as Competencia)} className="min-h-11">
+          <label htmlFor="alvo" className="mt-2 text-[15px] font-bold">Quero sair até</label>
+          <select id="alvo" value={alvo} onChange={(e) => aoMudarAlvo(e.target.value as Competencia)} className="h-12 rounded-xl border-0 bg-white px-4 text-base text-ameixa">
             {opcoes.map((c) => <option key={c} value={c}>{mesPorExtenso(c)}</option>)}
           </select>
         </>

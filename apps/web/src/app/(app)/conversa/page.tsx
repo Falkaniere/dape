@@ -9,14 +9,16 @@ import { Consentimento } from './consentimento';
 
 export const dynamic = 'force-dynamic';
 
+const TITULO = 'm-0 font-titulo text-[26px] font-bold';
+
 export default async function Page() {
   const claims = await exigirSessao();
   const { chat } = dependenciasDoChat();
   const consentido = await chat.executor.comTransacaoDoUsuario(claims, (tx) => verificarConsentimento(chat.uso, tx));
   if (!consentido) {
     return (
-      <main className="flex flex-col gap-6 p-6">
-        <h1 className="font-titulo text-2xl font-bold">Conversa</h1>
+      <main className="flex flex-1 flex-col gap-4 bg-ceu px-6 pt-14 pb-[104px] lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-6 lg:pb-8">
+        <h1 className={TITULO}>Conversa</h1>
         <Consentimento termo={lerConteudo('termo-ia-v1')} versao={VERSAO_DO_TERMO} />
       </main>
     );
@@ -27,12 +29,9 @@ export default async function Page() {
     { escrita: true },
   );
   return (
-    <main className="flex flex-col gap-6 p-6">
-      <h1 className="font-titulo text-2xl font-bold">Conversa</h1>
-      <ConversaCliente mensagens={mensagens} meios={meios} />
-      <section aria-label="Enviar foto ou PDF" className="flex flex-col gap-3">
-        <EnvioDeDocumento meios={meios} />
-      </section>
+    <main className="flex flex-1 flex-col bg-ceu pb-[72px] lg:mx-auto lg:w-full lg:max-w-2xl lg:pb-0">
+      <h1 className={`${TITULO} px-6 pt-14 pb-3 lg:pt-6`}>Conversa</h1>
+      <ConversaCliente mensagens={mensagens} meios={meios} anexo={<EnvioDeDocumento meios={meios} />} />
     </main>
   );
 }

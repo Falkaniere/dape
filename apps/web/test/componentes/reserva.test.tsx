@@ -21,6 +21,11 @@ describe('OndeEstaODinheiro', () => {
     expect(screen.getByText('Sem saldo informado')).toBeInTheDocument();
     expect(screen.getByText('Entra só na posição, não no caixa.')).toBeInTheDocument();
   });
+  it('o saldo de cada conta se atualiza num bloco recolhido "Atualizar saldo"', () => {
+    const { container } = render(<OndeEstaODinheiro reserva={reserva} />);
+    expect(screen.getAllByText('Atualizar saldo')).toHaveLength(2);
+    expect(container.querySelectorAll('details form')).toHaveLength(2);
+  });
   it('traz o texto fixo de não recomendação', () => {
     render(<OndeEstaODinheiro reserva={reserva} />);
     expect(screen.getByText('O app acompanha o que você tem e quanto rendeu. Ele não indica onde investir.')).toBeInTheDocument();

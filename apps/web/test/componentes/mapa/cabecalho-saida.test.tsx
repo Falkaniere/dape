@@ -12,6 +12,7 @@ describe('CabecalhoSaida', () => {
   it('com saída: "Você sai do buraco em fevereiro de 2027"', () => {
     render(<CabecalhoSaida projecao={projetar(g1.snapshot, g1.hoje, { gastoDiario: centavos(5000), estrategiaSobra: 'avalanche' })} />);
     expect(screen.getByRole('heading')).toHaveTextContent('Você sai do buraco em fevereiro de 2027');
+    expect(screen.getByText('O que você tem menos o que você deve, no fim de cada mês.')).toBeInTheDocument();
   });
   it('dívida que cresce: mensagem certa, link para a Conversa e nenhum mês de saída', () => {
     render(<CabecalhoSaida projecao={{ tipo: 'completa', degraus: [], mesSaida: null, motivoSemSaida: 'divida_cresce' }} />);

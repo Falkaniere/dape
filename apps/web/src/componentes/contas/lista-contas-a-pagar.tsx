@@ -1,22 +1,27 @@
 import { formatarBR } from '@dape/core';
 import type { PeriodoAPagar } from '@/server/casos-de-uso/obter-contas-a-pagar';
 
+/** Contas a pagar por período (docs/telas/Contas.dc.html): dia grande, dia da semana, descrição e valor. */
 export function ListaContasAPagar({ periodos }: { periodos: PeriodoAPagar[] }) {
   return (
-    <section aria-labelledby="titulo-a-pagar" className="flex flex-col gap-4">
-      <h2 id="titulo-a-pagar" className="font-titulo text-xl font-bold">Contas a pagar</h2>
-      {periodos.length === 0 && <p className="text-[var(--cor-texto-2)]">Nada a pagar por enquanto.</p>}
+    <section aria-labelledby="titulo-a-pagar" className="flex flex-col gap-5">
+      <h2 id="titulo-a-pagar" className="m-0 font-titulo text-[26px] font-bold">Contas a pagar</h2>
+      {periodos.length === 0 && <p className="text-texto-2">Nada a pagar por enquanto.</p>}
       {periodos.map((p) => (
-        <div key={p.titulo} className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex justify-between font-bold">
-            <h3>{p.titulo}</h3>
+        <div key={p.titulo}>
+          <div className="mb-2 flex justify-between gap-3 text-[17px] font-bold">
+            <h3 className="m-0 text-[17px] font-bold">{p.titulo}</h3>
             <span>{formatarBR(p.total)}</span>
           </div>
-          <ul className="mt-2 flex flex-col gap-1">
+          <ul className="m-0 flex list-none flex-col p-0">
             {p.itens.map((i) => (
-              <li key={`${i.compromissoId}-${i.vence}`} className="flex justify-between">
-                <span>{i.dia} {i.diaDaSemana} · {i.descricao}</span>
-                <span>{formatarBR(i.valor)}</span>
+              <li key={`${i.compromissoId}-${i.vence}`} className="flex min-h-[54px] items-center gap-3.5 border-t border-linha py-1.5">
+                <span className="w-[34px] flex-none text-center leading-[1.1]">
+                  <span className="block font-titulo text-xl font-bold">{i.dia}</span>{' '}
+                  <span className="text-[13px] text-texto-2">{i.diaDaSemana}</span>
+                </span>
+                <span className="flex-1 text-[17px] leading-[1.25]">{i.descricao}</span>
+                <span className="text-[17px] font-bold whitespace-nowrap">{formatarBR(i.valor)}</span>
               </li>
             ))}
           </ul>

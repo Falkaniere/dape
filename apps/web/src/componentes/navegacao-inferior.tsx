@@ -2,28 +2,24 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ABAS_DO_APP, abaAtiva } from './abas-do-app';
 
-const ABAS = [
-  { href: '/mapa', rotulo: 'Mapa' },
-  { href: '/conversa', rotulo: 'Conversa' },
-  { href: '/contas', rotulo: 'Contas' },
-  { href: '/reserva', rotulo: 'Reserva' },
-] as const;
-
+/** Barra de abas do celular (docs/telas): ícone numa pílula, amarela na aba atual. Em telas largas, o cabeçalho de cima assume. */
 export function NavegacaoInferior() {
   const atual = usePathname();
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 border-t border-black/10 bg-white">
-      <ul className="mx-auto flex max-w-xl">
-        {ABAS.map((aba) => {
-          const ativa = atual === aba.href || atual.startsWith(`${aba.href}/`);
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-nevoa pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="mx-auto grid h-[72px] max-w-xl grid-cols-4">
+        {ABAS_DO_APP.map((aba) => {
+          const ativa = abaAtiva(atual, aba.href);
           return (
-            <li key={aba.href} className="flex-1">
+            <li key={aba.href} className="flex">
               <Link
                 href={aba.href}
                 {...(ativa ? { 'aria-current': 'page' as const } : {})}
-                className={`flex min-h-11 items-center justify-center py-3 text-sm ${ativa ? 'font-bold text-[var(--cor-texto)] underline decoration-[var(--cor-destaque)] decoration-4 underline-offset-8' : 'text-[var(--cor-texto-2)]'}`}
+                className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-[13px] no-underline ${ativa ? 'font-bold text-ameixa' : 'text-texto-2'}`}
               >
+                <span className={`flex rounded-[14px] px-3.5 py-[3px] ${ativa ? 'bg-destaque' : ''}`}>{aba.icone}</span>
                 {aba.rotulo}
               </Link>
             </li>

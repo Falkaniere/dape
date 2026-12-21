@@ -14,11 +14,13 @@ export default async function Page() {
     ...snapshot.cartoes.map((c) => ({ id: c.id, nome: c.nome, tipo: 'cartao' as const })),
   ];
   return (
-    <main className="flex flex-col gap-8 p-6">
-      <h1 className="font-titulo text-2xl font-bold">Contas</h1>
+    <main className="flex-1 bg-nevoa pb-[72px] lg:pb-0">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 pt-14 pb-8 lg:pt-8">
+      <h1 className="sr-only">Contas</h1>
       <ListaContasAPagar periodos={dados.periodos} />
       <ListaParcelas parcelas={dados.parcelas} />
       <FormulariosDaTela meios={meios} />
+      </div>
     </main>
   );
 }

@@ -16,10 +16,22 @@ beforeEach(() => {
 });
 
 describe('CartaoProposta', () => {
+  it('parcelado: o valor grande diz em quantas vezes', () => {
+    render(<CartaoProposta cartao={cartao({ valor: 'R$ 1.800,00', parcelas: 10 })} />);
+    expect(screen.getByText('R$ 1.800,00 em 10x')).toBeInTheDocument();
+  });
+
+  it('sem valor: avisa que falta o valor e não deixa confirmar', () => {
+    render(<CartaoProposta cartao={cartao({ valor: null })} />);
+    expect(screen.getByText('Falta o valor.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Está certo' })).toBeDisabled();
+  });
+
   it('mostra descrição, valor, data e meio com os três caminhos', () => {
     render(<CartaoProposta cartao={cartao()} />);
     expect(screen.getByText('Mercado')).toBeInTheDocument();
-    expect(screen.getByText('R$ 84,90 · 05/01/2027 · Conta Itaú')).toBeInTheDocument();
+    expect(screen.getByText('R$ 84,90')).toBeInTheDocument();
+    expect(screen.getByText('05/01/2027 · Conta Itaú')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
     expect(screen.getByRole('link', { name: 'Corrigir' })).toHaveAttribute('href', '/contas');
   });

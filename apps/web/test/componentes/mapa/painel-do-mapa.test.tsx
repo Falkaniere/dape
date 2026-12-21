@@ -19,6 +19,16 @@ describe('PainelDoMapa', () => {
     expect(container.querySelectorAll('[data-degrau]').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('a bandeira do gráfico marca o mês de saída', () => {
+    painel();
+    expect(screen.getByText('Fevereiro')).toBeInTheDocument();
+  });
+
+  it('a tabela mês a mês tem título próprio', () => {
+    painel();
+    expect(screen.getByRole('heading', { level: 3, name: 'Mês a mês' })).toBeInTheDocument();
+  });
+
   it('mover o controle deslizante recalcula no navegador e NÃO faz requisição', () => {
     const enviar = vi.fn(async () => new Response('{}'));
     painel(g1, 5000, enviar);

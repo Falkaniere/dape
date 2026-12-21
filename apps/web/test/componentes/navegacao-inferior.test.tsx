@@ -28,4 +28,12 @@ describe('NavegacaoInferior', () => {
     render(<NavegacaoInferior />);
     for (const l of screen.getAllByRole('link')) expect(l.className).toMatch(/min-h-11|h-11|min-h-\[44px\]/);
   });
+  it('cada aba tem um ícone decorativo (fora da árvore de acessibilidade)', () => {
+    render(<NavegacaoInferior />);
+    for (const l of screen.getAllByRole('link')) expect(l.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('some em telas largas (lá o cabeçalho de cima faz a navegação)', () => {
+    render(<NavegacaoInferior />);
+    expect(screen.getByRole('navigation').className).toMatch(/lg:hidden/);
+  });
 });

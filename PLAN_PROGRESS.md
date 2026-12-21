@@ -376,3 +376,24 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **Arquivos:** `apps/web/src/componentes/entrar/tela-entrar.tsx` (novo, moldura visual) + `test/componentes/tela-entrar.test.tsx`; `componentes/entrar/formulario-entrar.tsx` (estilos e títulos) + `test/componentes/formulario-entrar.test.tsx` (2 testes novos); `app/entrar/pagina-entrar.tsx` (usa a moldura, sem lógica nova: coberta pelos testes dos dois componentes); `app/globals.css` (tokens de cor `ceu`, `ameixa`, `ameixa-2`, `ameixa-suave`; só declarativo, sem teste).
 
 **SOLID / Clean Architecture:** `TelaEntrar` só cuida da moldura (SRP) e recebe o formulário por composição; o formulário continua dependendo da abstração `Autenticador` (DIP).
+
+---
+
+## Ajuste pós-plano: visual das demais telas (Começo, Mapa, Conversa, Contas, Reserva, Ajustes) — DONE
+
+**Pedido:** aplicar o design do canvas (`docs/telas/`) às telas que ainda estavam sem estilo.
+
+**Decisões registradas:**
+- Só visual e organização da tela: nenhum cálculo, regra ou rota mudou. Todo número continua vindo do core (`formatarBR`).
+- Dados que o design mostra e o app não tem ficaram de fora, sem inventar número: "Faltam R$ X para o chão" (não há posição de hoje no core), "R$ X por dia até dia 31" com barra de uso, datas das camadas da reserva, marcar conta como paga. No lugar, textos sem número (ex.: subtítulo do artboard "No computador").
+- Desktop: cabeçalho no topo com marca e abas sublinhadas em amarelo (artboard "No computador"); no celular, barra de abas com ícones. O link Ajustes é um só nos dois tamanhos.
+- Mapa: gráfico redesenhado como o terreno do design (buraco, escada, "o chão", ponto amarelo no mês atual, bandeira no mês de saída), mostrando até 12 meses; os 24 meses seguem na tabela "Mês a mês". No computador, painel à esquerda e tabela à direita.
+- Conversa: o envio de foto/PDF agora abre pelo clipe da barra de mensagem (antes ficava sempre visível abaixo da conversa).
+- Reserva: o título da página passou a ser "Primeiro o chão, depois a reserva"; as metas viraram camadas (cheia = verde; falta = contorno tracejado). O formulário de saldo de cada conta fica recolhido em "Atualizar saldo".
+- e2e `navegacao.spec.ts`: o título do login mudou para "Comece seu mapa" no ajuste anterior; o teste passou a checar esse título e o campo de e-mail.
+
+**DoD verificado:** prints em 390×844 e 1280×860 de todas as telas com dados de exemplo (Postgres descartável); `pnpm lint`, `pnpm typecheck`, `pnpm test` (868), `pnpm build` e `pnpm e2e` (7/7) verdes.
+
+**Arquivos novos (com teste):** `componentes/abas-do-app.tsx`, `componentes/cabecalho-do-app.tsx`, `componentes/meses.ts`, `componentes/reserva/piramide-reserva.tsx`. **Sem teste, só declarativo:** `componentes/estilos.ts` (constantes de classes CSS, sem lógica) e `app/globals.css` (tokens de cor). **Alterados:** páginas de `app/(app)/*`, `app/comeco`, e componentes de mapa, conversa, contas, documentos, reserva e ajustes, com os testes correspondentes atualizados ou ampliados.
+
+**SOLID / Clean Architecture:** abas e nomes de mês extraídos para módulos únicos (sem duplicação entre a barra inferior e o cabeçalho, e entre o gráfico e as parcelas); a conversa recebe o painel de anexo por composição (`anexo`), sem depender de documentos.

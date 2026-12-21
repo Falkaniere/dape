@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Botao } from '../botao';
+import { BOTAO_TEXTO, CAMPO, ROTULO, TITULO_SECAO } from '../estilos';
 
 export interface OpcaoDeMeio {
   id: string;
@@ -77,47 +78,47 @@ export function FormularioLancamento({ meios, aoMudar, enviar = (...a) => fetch(
 
   return (
     <section aria-labelledby="titulo-lancamento" className="flex flex-col gap-3">
-      <h2 id="titulo-lancamento" className="font-titulo text-xl font-bold">Lançar um gasto ou uma entrada</h2>
-      <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-3">
-        <label htmlFor="tipo">Tipo</label>
-        <select id="tipo" name="tipo" defaultValue="despesa">
+      <h2 id="titulo-lancamento" className={TITULO_SECAO}>Lançar um gasto ou uma entrada</h2>
+      <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-2">
+        <label htmlFor="tipo" className={ROTULO}>Tipo</label>
+        <select id="tipo" className={CAMPO} name="tipo" defaultValue="despesa">
           <option value="despesa">Gasto</option>
           <option value="receita">Entrada</option>
         </select>
-        <label htmlFor="valor">Valor</label>
-        <input id="valor" name="valor" inputMode="decimal" placeholder="84,90" required />
-        <label htmlFor="descricao">O que foi</label>
-        <input id="descricao" name="descricao" defaultValue={descricaoInicial} required />
-        <label htmlFor="meio">Conta ou cartão</label>
-        <select id="meio" name="meio" defaultValue="">
+        <label htmlFor="valor" className={ROTULO}>Valor</label>
+        <input id="valor" className={CAMPO} name="valor" inputMode="decimal" placeholder="84,90" required />
+        <label htmlFor="descricao" className={ROTULO}>O que foi</label>
+        <input id="descricao" className={CAMPO} name="descricao" defaultValue={descricaoInicial} required />
+        <label htmlFor="meio" className={ROTULO}>Conta ou cartão</label>
+        <select id="meio" className={CAMPO} name="meio" defaultValue="">
           <option value="" disabled>Escolha…</option>
           {meios.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
         </select>
-        <label htmlFor="data">Quando (opcional)</label>
-        <input id="data" name="data" placeholder="hoje, ontem ou 28/12" />
-        <label htmlFor="parcelas">Parcelas (opcional)</label>
-        <input id="parcelas" name="parcelas" placeholder="10x" />
-        <label htmlFor="juros">Juros (opcional)</label>
-        <input id="juros" name="juros" placeholder="2% ao mês" />
-        <Botao type="submit" disabled={enviando}>Salvar</Botao>
+        <label htmlFor="data" className={ROTULO}>Quando (opcional)</label>
+        <input id="data" className={CAMPO} name="data" placeholder="hoje, ontem ou 28/12" />
+        <label htmlFor="parcelas" className={ROTULO}>Parcelas (opcional)</label>
+        <input id="parcelas" className={CAMPO} name="parcelas" placeholder="10x" />
+        <label htmlFor="juros" className={ROTULO}>Juros (opcional)</label>
+        <input id="juros" className={CAMPO} name="juros" placeholder="2% ao mês" />
+        <Botao type="submit" className="mt-2 h-[52px] text-lg" disabled={enviando}>Salvar</Botao>
         {duplicata && (
-          <div role="alert">
-            <p>Parece que isso já foi lançado: {duplicata.join(' ')}</p>
+          <div role="alert" className="flex flex-col gap-2 rounded-xl bg-ceu px-4 py-3">
+            <p className="m-0">Parece que isso já foi lançado: {duplicata.join(' ')}</p>
             <Botao type="button" onClick={(ev) => void salvar({ preventDefault: () => undefined, currentTarget: ev.currentTarget.form } as unknown as FormEvent<HTMLFormElement>, true)}>
               Lançar mesmo assim
             </Botao>
           </div>
         )}
-        {erro !== null && <p role="alert">{erro}</p>}
+        {erro !== null && <p role="alert" className="rounded-xl bg-ceu px-4 py-3">{erro}</p>}
       </form>
       {criado && !desfeito && (
-        <div role="status" className="rounded-2xl bg-white p-4 shadow-sm">
-          <p className="font-bold">Salvei: {criado.resumo}</p>
-          {criado.efeitos.map((ef) => <p key={ef} className="text-sm text-[var(--cor-texto-2)]">{ef}</p>)}
-          <Botao type="button" onClick={() => void desfazer()}>Desfazer</Botao>
+        <div role="status" className="flex flex-col gap-1 rounded-2xl bg-ceu p-4">
+          <p className="m-0 font-bold">Salvei: {criado.resumo}</p>
+          {criado.efeitos.map((ef) => <p key={ef} className="m-0 text-[15px] text-texto-2">{ef}</p>)}
+          <button type="button" onClick={() => void desfazer()} className={BOTAO_TEXTO}>Desfazer</button>
         </div>
       )}
-      {desfeito && <p role="status">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
+      {desfeito && <p role="status" className="text-texto-2">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
     </section>
   );
 }

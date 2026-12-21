@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { desbloquearPdf } from '../../cliente/pdf/desbloquear';
 import type { ResultadoDoDesbloqueio } from '../../cliente/pdf/desbloquear';
 import { Botao } from '../botao';
+import { CAMPO, ROTULO } from '../estilos';
 
 interface Props {
   bytes: Uint8Array;
@@ -33,10 +34,10 @@ export function DesbloquearPdf({ bytes, aoDesbloquear, desbloquear = (b, s) => d
   }
 
   return (
-    <form onSubmit={(e) => void tentar(e)} className="flex flex-col gap-3" aria-label="Desbloquear PDF">
+    <form onSubmit={(e) => void tentar(e)} className="flex flex-col gap-3 rounded-2xl bg-white p-4" aria-label="Desbloquear PDF">
       <p>Este PDF tem senha. Digite a senha para eu ler a fatura. Ela fica só no seu aparelho e não é enviada.</p>
-      <label htmlFor="senha-do-pdf">Senha do PDF</label>
-      <input id="senha-do-pdf" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} className="min-h-11 rounded-full border px-4" />
+      <label htmlFor="senha-do-pdf" className={ROTULO}>Senha do PDF</label>
+      <input id="senha-do-pdf" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} className={CAMPO} />
       <Botao type="submit" disabled={ocupado || senha === ''}>Desbloquear</Botao>
       {mensagem !== null && <p role="alert">{mensagem}</p>}
     </form>

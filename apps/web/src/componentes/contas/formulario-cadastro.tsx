@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Botao } from '../botao';
+import { CAMPO, ROTULO } from '../estilos';
 
 type TipoDeCadastro = 'contas' | 'cartoes' | 'compromissos';
 
@@ -87,27 +88,27 @@ export function FormularioCadastro({ tipo, contas = [], aoMudar, enviar = (...a)
   }
 
   return (
-    <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-3" aria-label={def.titulo}>
-      <h3 className="font-titulo text-lg font-bold">{def.titulo}</h3>
+    <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-2 rounded-2xl bg-white p-4" aria-label={def.titulo}>
+      <h3 className="m-0 font-titulo text-lg font-bold">{def.titulo}</h3>
       {def.campos.map((c) => {
         const id = `${tipo}-${c.nome}`;
         const opcoes = c.nome === 'conta_pagamento_id' ? contas.map((x) => ({ valor: x.id, rotulo: x.nome })) : c.opcoes;
         return (
           <div key={c.nome} className="flex flex-col gap-1">
-            <label htmlFor={id}>{c.rotulo}</label>
+            <label htmlFor={id} className={ROTULO}>{c.rotulo}</label>
             {c.tipo === 'select' ? (
-              <select id={id} name={c.nome} defaultValue={opcoes?.[0]?.valor ?? ''}>
+              <select id={id} className={CAMPO} name={c.nome} defaultValue={opcoes?.[0]?.valor ?? ''}>
                 {opcoes?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
               </select>
             ) : (
-              <input id={id} name={c.nome} inputMode={c.tipo === 'numero' ? 'numeric' : 'text'} placeholder={c.placeholder} />
+              <input id={id} className={CAMPO} name={c.nome} inputMode={c.tipo === 'numero' ? 'numeric' : 'text'} placeholder={c.placeholder} />
             )}
           </div>
         );
       })}
-      <Botao type="submit" disabled={enviando}>{def.botao}</Botao>
-      {ok && <p role="status">Salvo.</p>}
-      {erro !== null && <p role="alert">{erro}</p>}
+      <Botao type="submit" className="mt-2 h-12" disabled={enviando}>{def.botao}</Botao>
+      {ok && <p role="status" className="text-verde font-bold">Salvo.</p>}
+      {erro !== null && <p role="alert" className="rounded-xl bg-ceu px-4 py-3">{erro}</p>}
     </form>
   );
 }

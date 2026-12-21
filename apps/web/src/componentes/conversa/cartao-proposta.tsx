@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { Botao } from '../botao';
+import { BOTAO_CONTORNO, BOTAO_TEXTO } from '../estilos';
 
 export interface DadosDoCartao {
   id: string;
@@ -66,29 +67,36 @@ export function CartaoProposta({ cartao, aoMudar, enviar = (...a) => fetch(...a)
     } else setErro('Não deu para desfazer agora.');
   }
 
-  const linhas = [cartao.valor === null ? null : `${cartao.valor}${cartao.parcelas > 1 ? ` em ${cartao.parcelas}x` : ''}`, cartao.data, cartao.meio].filter((x) => x !== null);
+  const valorGrande = cartao.valor === null ? null : `${cartao.valor}${cartao.parcelas > 1 ? ` em ${cartao.parcelas}x` : ''}`;
+  const detalhes = [cartao.data, cartao.meio].filter((x) => x !== null);
 
   return (
-    <article aria-label={`Proposta: ${cartao.descricao}`} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-      <p className="font-bold">{cartao.descricao}</p>
-      <p className="text-sm text-[var(--cor-texto-2)]">{cartao.valor === null ? 'Falta o valor.' : linhas.join(' · ')}</p>
+    <article
+      aria-label={`Proposta: ${cartao.descricao}`}
+      className="flex w-[300px] max-w-full flex-col gap-2 rounded-[4px_18px_18px_18px] bg-white px-4 py-3.5 text-base leading-[1.4] text-ameixa"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="m-0">{cartao.descricao}</p>
+        {valorGrande !== null && <p className="m-0 font-titulo text-2xl font-bold whitespace-nowrap">{valorGrande}</p>}
+      </div>
+      <p className="m-0 border-t border-linha-clara pt-2 text-texto-2">{cartao.valor === null ? 'Falta o valor.' : detalhes.join(' · ')}</p>
       {estado === 'pendente' && (
-        <div className="flex flex-wrap gap-2">
-          <Botao type="button" disabled={ocupado || cartao.valor === null} onClick={() => void confirmar()}>Está certo</Botao>
-          <Link href="/contas" className="inline-flex min-h-11 items-center px-4 font-bold underline">Corrigir</Link>
+        <div className="flex gap-2">
+          <Botao type="button" className="h-[46px] flex-1 rounded-[10px]" disabled={ocupado || cartao.valor === null} onClick={() => void confirmar()}>Está certo</Botao>
+          <Link href="/contas" className={`${BOTAO_CONTORNO} h-[46px] flex-1`}>Corrigir</Link>
         </div>
       )}
       {estado === 'confirmada' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status">Anotado.</span>
-          <Botao type="button" disabled={ocupado} onClick={() => void desfazer()}>Desfazer</Botao>
+        <div className="flex flex-wrap items-center gap-4">
+          <span role="status" className="font-bold">Anotado.</span>
+          <button type="button" disabled={ocupado} onClick={() => void desfazer()} className={BOTAO_TEXTO}>Desfazer</button>
         </div>
       )}
-      {estado === 'desfeita' && <p role="status">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
-      {estado === 'indisponivel' && <p role="status">Essa proposta não está mais disponível.</p>}
+      {estado === 'desfeita' && <p role="status" className="m-0 text-texto-2">Desfeito. Nada foi apagado: o lançamento só saiu das contas.</p>}
+      {estado === 'indisponivel' && <p role="status" className="m-0 text-texto-2">Essa proposta não está mais disponível.</p>}
       {erro !== null && (
-        <div role="alert">
-          <p>{erro}</p>
+        <div role="alert" className="flex flex-col gap-2">
+          <p className="m-0">{erro}</p>
           {erro.startsWith('Parece') && <Botao type="button" onClick={() => void confirmar(true)}>Lançar mesmo assim</Botao>}
         </div>
       )}

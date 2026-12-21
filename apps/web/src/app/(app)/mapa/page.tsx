@@ -12,8 +12,8 @@ export default async function Page() {
     dep.executor.comTransacaoDoUsuario(claims, (tx) => dep.preferencias.carregar(tx)),
   ]);
   return (
-    <main className="flex flex-col gap-6 p-6">
-      <h1 className="font-titulo text-2xl font-bold">Mapa</h1>
+    <main className="flex flex-1 flex-col bg-nevoa pb-[72px] lg:pb-0">
+      <h1 className="sr-only">Mapa</h1>
       <PainelDoMapa snapshot={snapshot} hoje={hoje} gastoDiarioInicial={prefs.gastoDiario} estrategiaInicial={prefs.estrategiaSobra} />
     </main>
   );
