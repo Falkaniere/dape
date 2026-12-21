@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 async function handle(request: Request): Promise<NextResponse> {
   if (!cronAuthorized(request.headers.get('authorization'), process.env['CRON_SECRET'])) {
-    return NextResponse.json({ error: { field: 'autorizacao', message: 'Não autorizado.' } }, { status: 401 });
+    return NextResponse.json({ error: { field: 'authorization', message: 'Não autorizado.' } }, { status: 401 });
   }
   const r = await runDailyPurge(purgeDependencies(), new Date());
   return NextResponse.json(r, { headers: { 'Cache-Control': 'private, no-store' } });
