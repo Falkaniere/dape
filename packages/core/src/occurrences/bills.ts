@@ -1,0 +1,48 @@
+import { adjustForBusinessDay } from '../calendar/business-day';
+import { referenceMonthOf, lastValidDay } from '../calendar/dates';
+import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
+
+export interface Bill {
+  id: string;
+  description: string;
+  amount: Cents;
+  recurrence: 'monthly' | 'yearly' | 'once';
+  dueDay: number;
+  dueMonth: number | null;
+  start: CivilDate;
+  end: CivilDate | null;
+}
+
+export interface BillPayment {
+  billId: string;
+  referenceMonth: ReferenceMonth;
+}
+
+function occursInMonth(c: Bill, comp: ReferenceMonth): boolean {
+  switch (c.recurrence) {
+    case 'monthly':
+      return true;
+    case 'yearly':
+      return c.dueMonth !== null && Number(comp.slice(5, 7)) === c.dueMonth;
+    case 'once':
+      return comp === referenceMonthOf(c.start);
+  }
+}
+
+/**
+ * Occurrence of a bill in a reference month. Occurrences are not stored: the core generates them.
+ * The nominal date (due day, capped at the end of the month) must fall within [start, end];
+ * the effective due date moves forward to the next business day. `paid` comes from the recorded payments.
+ */
+export function billOccurrence(
+  c: Bill,
+  comp: ReferenceMonth,
+  payments: readonly BillPayment[],
+  holidays: ReadonlySet<CivilDate>,
+): { due: CivilDate; amount: Cents; paid: boolean } | null {
+  if (!occursInMonth(c, comp)) return null;
+  const nominal = lastValidDay(comp, c.dueDay);
+  if (nominal < c.start || (c.end !== null && nominal > c.end)) return null;
+  const paid = payments.some((p) => p.billId === c.id && p.referenceMonth === comp);
+  return { due: adjustForBusinessDay(nominal, holidays), amount: c.amount, paid };
+}
