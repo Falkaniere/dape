@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StatementImport } from '@/components/first-run/statement-import';
+import type { ItemReview } from '@/components/documents/batch-review';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+vi.mock('@/client/pdf/unlock', () => ({ pdfNeedsPassword: async () => false }));
+afterEach(cleanup);
+
+const accounts = [{ id: 'a1', name: 'Conta principal' }];
+const item = (over: Partial<ItemReview> = {}): ItemReview => ({ proposalId: 'p1', status: 'needs_data', summary: 'R$ 100,00 · Loja', effects: [], missing: [{ field: 'paymentMethod', question: 'Foi em qual conta ou cartão?' }], duplicateSuspicions: [], checkedByDefault: false, ...over });
+const ready = item({ status: 'pending', missing: [], checkedByDefault: true });
+
+function fake(replies: Record<string, unknown>) {
+  const calls: { url: string; body: unknown }[] = [];
+  const send = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
+    const body = replies[url] ?? {};
+    return new Response(JSON.stringify(body), { status: url === '/api/documents' || url.startsWith('/api/registry') ? 201 : 200 });
+  }) as typeof fetch;
+  return { send, calls };
+}
+
+const choose = () => fireEvent.change(screen.getByLabelText('Escolha uma foto ou um PDF'), { target: { files: [new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'f.pdf')] } });
+
+describe('StatementImport', () => {
+  it('reads the statement, registers the suggested card, reviews and marks it as paid', async () => {
+    const { send, calls } = fake({
+      '/api/documents': { document_id: 'd1' },
+      '/api/documents/d1/process': { type: 'batch', batchId: 'b1', reconciliation: { type: 'without_total' }, warnings: [], items: [item()], card: { name: 'Banco', closingDay: 3, dueDay: 10 } },
+      '/api/registry/cards': { id: 'card1' },
+      '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] },
+      '/api/batches/b1/decide': { confirmed: 1, discarded: 0 },
+      '/api/batches/b1/paid': { type: 'paid' },
+    });
+    render(<StatementImport accounts={accounts} cards={[]} pending={null} send={send} />);
+    choose();
+    expect((await screen.findByLabelText<HTMLInputElement>('Nome do cartão')).value).toBe('Banco');
+    expect(screen.getByLabelText<HTMLInputElement>('Dia que a fatura fecha').value).toBe('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Já paguei' }));
+    expect(await screen.findByText('Anotei o pagamento dessa fatura.')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/api/registry/cards')?.body).toMatchObject({ name: 'Banco', closing_day: 3, due_day: 10, payment_account_id: 'a1' });
+    expect(calls.find((c) => c.url === '/api/batches/b1/card')?.body).toEqual({ card_id: 'card1' });
+  });
+
+  it('resumes a review that already has its card', () => {
+    render(<StatementImport accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={fake({}).send} />);
+    expect(screen.getByRole('button', { name: 'Confirmar todas' })).toBeTruthy();
+    expect(screen.queryByText('O documento não trouxe um total para conferir.')).toBeNull();
+  });
+
+  it('offers a registered card instead of a new one', async () => {
+    const { send, calls } = fake({ '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] } });
+    render(<StatementImport accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
+    expect(await screen.findByRole('button', { name: 'Confirmar todas' })).toBeTruthy();
+    expect(calls[0]?.body).toEqual({ card_id: 'card9' });
+  });
+
+  it('shows the reading failure', async () => {
+    const { send } = fake({ '/api/documents': { document_id: 'd1' }, '/api/documents/d1/process': { type: 'failure', text: 'Não consegui ler agora.' } });
+    render(<StatementImport accounts={accounts} cards={[]} pending={null} send={send} />);
+    choose();
+    expect((await screen.findByRole('alert')).textContent).toBe('Não consegui ler agora.');
+  });
+
+  it('does not put a document that is not a card statement on a card', async () => {
+    const { send } = fake({ '/api/documents': { document_id: 'd1' }, '/api/documents/d1/process': { type: 'batch', batchId: 'b1', warnings: [], items: [item()], card: null } });
+    render(<StatementImport accounts={accounts} cards={[]} pending={null} send={send} />);
+    choose();
+    expect((await screen.findByRole('alert')).textContent).toContain('não parece uma fatura de cartão');
+    expect(screen.queryByRole('button', { name: 'Salvar cartão' })).toBeNull();
+  });
+});

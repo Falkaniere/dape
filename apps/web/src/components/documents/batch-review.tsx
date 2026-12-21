@@ -22,7 +22,8 @@ export type ReviewReconciliation =
 
 export interface BatchForReview {
   batchId: string;
-  reconciliation: ReviewReconciliation;
+  /** Absent when the review is resumed: the totals of the reading are not stored. */
+  reconciliation?: ReviewReconciliation;
   warnings: string[];
   items: ItemReview[];
 }
@@ -65,9 +66,9 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
 
   return (
     <section aria-label="Revisão do documento" className="flex flex-col gap-3">
-      {batch.reconciliation.type === 'reconciled' && <p role="status">A soma das linhas fecha com o total do documento ({batch.reconciliation.total}).</p>}
-      {batch.reconciliation.type === 'difference' && <p role="alert">{batch.reconciliation.warning}</p>}
-      {batch.reconciliation.type === 'without_total' && <p>O documento não trouxe um total para conferir.</p>}
+      {batch.reconciliation?.type === 'reconciled' && <p role="status">A soma das linhas fecha com o total do documento ({batch.reconciliation.total}).</p>}
+      {batch.reconciliation?.type === 'difference' && <p role="alert">{batch.reconciliation.warning}</p>}
+      {batch.reconciliation?.type === 'without_total' && <p>O documento não trouxe um total para conferir.</p>}
       {batch.warnings.map((a) => <p key={a} className="text-sm text-muted">{a}</p>)}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {batch.items.map((item) => (

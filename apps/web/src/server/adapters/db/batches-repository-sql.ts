@@ -20,7 +20,8 @@ export class BatchesRepositorySql implements BatchesRepository {
   async pendingId(tx: Tx): Promise<string | null> {
     const [batch] = await sqlOf(tx)<{ id: string }[]>`
       select b.id from app.batches b where b.decided_at is null
-        and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'pending' and p.expires_at > now())
+        and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'pending' and p.expires_at > now()
+          and p.data ->> 'statementMonth' is not null)
       order by b.created_at desc limit 1`;
     return batch?.id ?? null;
   }

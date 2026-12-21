@@ -5,6 +5,9 @@ import type { ResponseHttp } from '../registry/handle-registry';
 import type { SessionVerifier } from '../../ports/session-verifier';
 import { decideBatch } from './decide-batch';
 import type { DecisionDependencies } from './decide-batch';
+import { assignCard } from './assign-card';
+import { payStatement } from './pay-statement';
+import type { PayStatementDependencies } from './pay-statement';
 import { processDocument } from './process-document';
 import type { ProcessingDependencies } from './process-document';
 
@@ -12,12 +15,14 @@ export interface DocumentsHandlerDependencies {
   verifier: SessionVerifier;
   processing: ProcessingDependencies;
   decision: DecisionDependencies;
+  statement: PayStatementDependencies;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
+const bodyCard = z.strictObject({ card_id: z.string().regex(UUID) });
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
@@ -50,5 +55,31 @@ export async function handleBatchDecision(
   const body = bodyDecide.safeParse(req.body);
   if (!body.success) return { status: 422, body: { error: { field: 'mode', message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } } };
   const r = await decideBatch(dep.decision, claims, req.batchId, body.data);
+  return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
+}
+
+/** POST /api/batches/:id/card: the lines read without a payment method go to this card. */
+export async function handleCardAssignment(
+  dep: DocumentsHandlerDependencies,
+  req: { batchId: string; body: unknown; credentials: RequestCredentials },
+): Promise<ResponseHttp> {
+  const claims = await getRequestUser(req.credentials, dep.verifier);
+  if (claims === null) return WITHOUT_SESSION;
+  if (!UUID.test(req.batchId)) return NOT_FOUND;
+  const body = bodyCard.safeParse(req.body);
+  if (!body.success) return { status: 422, body: { error: { field: 'card_id', message: 'Escolha o cartão da fatura.' } } };
+  const r = await assignCard(dep.statement, claims, req.batchId, body.data.card_id);
+  return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
+}
+
+/** POST /api/batches/:id/paid: the statement of this batch was already paid. */
+export async function handleStatementPaid(
+  dep: DocumentsHandlerDependencies,
+  req: { batchId: string; credentials: RequestCredentials },
+): Promise<ResponseHttp> {
+  const claims = await getRequestUser(req.credentials, dep.verifier);
+  if (claims === null) return WITHOUT_SESSION;
+  if (!UUID.test(req.batchId)) return NOT_FOUND;
+  const r = await payStatement(dep.statement, claims, req.batchId);
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }

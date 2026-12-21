@@ -402,3 +402,12 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - `Corrigir`: data, parcelas ou juros que o app não entendeu ficam obrigatórios; categoria, vínculo e pessoa só seguem com o tipo original, e vínculo e pessoa podem ser desmarcados; o foco do teclado acompanha o cartão; uma nova tentativa depois de resposta perdida avisa que valeu a primeira.
 - **Anotado para depois:** `Voltar` ativo durante o envio; depois de recarregar, o cartão corrigido mostra o valor antigo; o alerta corta em 24 meses e diz `de X a Y`; `discard` sem filtro de status; faltam testes de integração com proposta de outro usuário e com a mesma chave; a primeira configuração e a conversa não usam `request-json.ts`.
 - **Textos, para antes de abrir a outras pessoas:** sem canal de contato; o termo da IA diz que o aceite pode ser retirado, mas nenhuma tela faz isso; o prazo de retenção da Anthropic não aparece.
+
+## Importar a última fatura no primeiro acesso (branch `feat/statement-import`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal).
+- **Comportamento:** linha parcelada de fatura vira o plano inteiro, com o valor impresso por parcela e a parcela atual no mês da fatura (vale também para o envio pela Conversa). Passo opcional `/first-run/statement`: aceite da IA, arquivo, cartão sugerido pela fatura, revisão, "já foi paga?". A revisão pode ser retomada depois de recarregar.
+- **DoD verificado:** lint, typecheck, testes unitários, integração (inclui `statement-import.int.test.ts`), pgTAP, build e e2e.
+- **Decisões:** sem migração; o mês da fatura é o mês do vencimento impresso (um vencimento empurrado para o mês seguinte por dia útil cai no mês impresso); o total e os avisos da leitura não são guardados, então a revisão retomada não os mostra; sem vencimento legível, a fatura não é retomada nem marcada como paga.
+- **Sem teste próprio:** páginas, rotas e o adaptador `batches-repository-sql.ts` são cobertos por integração/e2e. Parte dos testes de servidor foi escrita junto com o código, sem a etapa vermelha.
+- **Não verificado:** leitura de uma fatura real (T43/T47, depende de pessoa).

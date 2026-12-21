@@ -25,6 +25,11 @@ export function dependenciesUpload(): HandlerDependenciesUpload {
   return upload;
 }
 
+/** Reading a batch needs only the database: the page does not depend on Storage or the AI being configured. */
+export function batchReadDependencies() {
+  return { executor: handlerDependencies().executor, batches: new BatchesRepositorySql() };
+}
+
 let handler: DocumentsHandlerDependencies | undefined;
 
 /** Process a document (AI) and decide a batch (confirm/discard). Uses the same AI client and the same usage control as chat. */
@@ -39,6 +44,10 @@ export function documentsDependencies(): DocumentsHandlerDependencies {
     processing: {
       executor: base.executor, documents: new DocumentsRepositorySql(), batches, storage: storage(), ai: chat.ai, usage: chat.usage,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids }, ids: base.ids,
+    },
+    statement: {
+      executor: base.executor, batches, snapshot: proposals.snapshot, confirmation: proposals,
+      proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },
     },
     decision: { executor: base.executor, batches, confirmation: proposals, clock: base.clock },
   };

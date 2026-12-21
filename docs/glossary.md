@@ -59,6 +59,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 
 - `registry` (cadastros): the manual registration of accounts, cards, bills, debts, incomes and balances (`/api/registry/[type]`, `use-cases/registry`).
 - `first-run` (primeiro acesso): the guided steps in `/first-run` (`incomes`, `debts`, `bills`, `savings`) that fill the first Map; `installment plan` (parcelas fixas) is what is left of a loan, stored as an installment expense.
+- `statement import` (envio da última fatura): the optional page `/first-run/statement`; `statement month` is the due-date month of the card statement a line was read from.
 - `handler` (portão): HTTP-agnostic entry point of a use case (`handleRegistry`, `handleMap`, …).
 - `payment method` / `paymentMethod` (meio): the account or card a transaction is paid with.
 - `DbTransactionExecutor` / `withUserDbTransaction` (executor transacional): runs a function inside the user's DB transaction.
