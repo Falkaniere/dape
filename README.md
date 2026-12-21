@@ -13,9 +13,9 @@ Finanças pessoais para quem está endividado e quer sair do buraco, um mês de 
 
 | Arquivo | Conteúdo |
 |---|---|
-| [`docs/plano.md`](docs/plano.md) | Design aprovado: tecnologias, arquitetura, modelo de dados e RLS, core, tools de IA, custos, riscos, marcos |
-| [`PLANO_PRINCIPAL.md`](PLANO_PRINCIPAL.md) | Plano de implementação em tasks (T01–T50) |
+| [`docs/plan.md`](docs/plan.md) | Design aprovado: tecnologias, arquitetura, modelo de dados e RLS, core, tools de IA, custos, riscos, marcos |
+| [`MAIN_PLAN.md`](MAIN_PLAN.md) | Plano de implementação em tasks (T01–T50) |
 | [`CLAUDE.md`](CLAUDE.md) | Como o agente executa o plano (TDD, Clean Architecture, `PLAN_PROGRESS.md`) |
-| [`docs/telas/`](docs/telas/) | Telas desenhadas (referência visual) |
+| [`docs/screens/`](docs/screens/) | Telas desenhadas (referência visual) |
 
-Status: planejamento concluído; implementação ainda não começou.
+Status: implementação concluída (exceto as tasks marcadas `PENDING (HUMANO)` em `PLAN_PROGRESS.md`). Nomes de código em inglês; veja `docs/glossary.md`.

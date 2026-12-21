@@ -53,11 +53,15 @@ When the user requests autonomous / continuous execution of the main plan:
 
 ## Project context (dápé)
 
-- **Main Plan:** `PLANO_PRINCIPAL.md` (tasks). **Design spec:** `docs/plano.md` (the "why" behind every task; read the sections a task points to). **Screens:** `docs/telas/`.
-- Language: code identifiers, UI copy, domain terms and commit messages in **Brazilian Portuguese** (e.g. `lancamentos`, `lerValorBR`), as the spec defines them. Keep the exact names from the spec and the plan.
+- **Main Plan:** `MAIN_PLAN.md` (tasks). **Design spec:** `docs/plan.md` (the "why" behind every task; read the sections a task points to). **Screens:** `docs/screens/`.
+- Language rule (replaces any earlier one):
+  - **English:** every code identifier (variables, functions, types, classes, modules), file and folder names, routes, JSON field names of APIs, the DB schema (schema, tables, columns, enums and their values, functions, triggers, policies, indexes, constraints, roles), the storage bucket name, log events, AI tool names, test descriptions (`describe`/`it`), comments and commit messages.
+  - **Brazilian Portuguese (PT-BR):** everything the end user sees (screens, buttons, displayed error messages, e-mails, the content of `content/privacy.md` and `content/terms.md`, the AI's replies to the user). The AI system prompt is in English and instructs the model to always answer in PT-BR.
+  - `docs/` and the plans: file names are English; prose may stay PT-BR, but every cited identifier uses the current English name.
+  - The glossary in `docs/glossary.md` is mandatory and consistent across core, web, DB and tests. For a term outside the glossary: choose an English name, use it everywhere and add it to the glossary.
 - Non-negotiable rules from the spec (apply to every task):
   - "AI reads and explains. Code calculates." No number shown to the user is produced by the AI.
-  - Money is integer cents (`Centavos`), never floating point. Interest intermediates in `BigInt`, one documented rounding rule (half-up).
+  - Money is integer cents (`Cents`), never floating point. Interest intermediates in `BigInt`, one documented rounding rule (half-up).
   - `packages/core` is pure: no `Date`, `Date.now`, `Math.random`, I/O, React, DB or AI. "Today" is a parameter computed on the server in `America/Sao_Paulo`.
   - `user_id` always comes from the verified session, never from a request body or from the AI.
   - No financial data in logs (allowlist logger only). Never commit real financial data, secrets or `.env` files.

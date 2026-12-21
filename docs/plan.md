@@ -2,7 +2,7 @@
 
 > Finanças pessoais para quem está endividado e quer sair do buraco.
 > Documento de design aprovado em 17/12/2026. As tasks de implementação ficam em
-> [`PLANO_PRINCIPAL.md`](../PLANO_PRINCIPAL.md). As telas ficam em [`docs/telas/`](telas/).
+> [`MAIN_PLAN.md`](../MAIN_PLAN.md). As telas ficam em [`docs/screens/`](telas/).
 >
 > **Legenda:** ✅ = verificado em documentação oficial durante o planejamento (dez/2026).
 > 🔶 = premissa ou ponto a confirmar; cada um tem um momento definido para virar ✅ ou cair.
@@ -61,9 +61,9 @@ O app começa com o autor e depois atende amigos e família. É gratuito por enq
 | # | Tema | Decisão |
 |---|---|---|
 | Q1 | Dívidas com juros | Modelar dívidas que crescem (rotativo, cheque especial, empréstimo atrasado) com juros compostos mensais. Se a dívida cresce mais rápido que o pagamento, **não existe data de saída** e o app diz isso. Simulação de renegociação e quitação antecipada fica para depois. |
-| Q2 | De onde vêm os dados | Do app do banco. IA lendo PDF/foto é o caminho universal; import OFX/CSV é o caminho determinístico secundário. Todo lançamento tem `origem` + `id_externo`, preparando Open Finance e dedup. |
+| Q2 | De onde vêm os dados | Do app do banco. IA lendo PDF/foto é o caminho universal; import OFX/CSV é o caminho determinístico secundário. Todo lançamento tem `source` + `id_external`, preparando Open Finance e dedup. |
 | Q3 | Mapa | Funciona nos dois sentidos: gasto diário → mês de saída, e mês de saída → gasto diário. Usuário escolhe para onde vai a sobra (avalanche é opção, não recomendação). |
-| Q4 | Reserva e investimentos | Flags por conta: `entra_no_caixa` e `entra_na_posicao`. Reserva mínima (saldo manual) vem antes do Mapa; investimentos detalhados ficam no fim. |
+| Q4 | Reserva e investimentos | Flags por conta: `in_cash` e `in_position`. Reserva mínima (saldo manual) vem antes do Mapa; investimentos detalhados ficam no fim. |
 | Q5 | Renda | Três tipos. **Fixa recorrente:** confirmada até ser encerrada, e o app pergunta se o valor real diferir. **Pontual datada** (13º, férias, restituição): só conta se o usuário registrar valor e mês. **Variável:** fora da projeção, exceto um piso declarado. |
 | — | Compra para terceiros | O valor inteiro é dívida do usuário com o banco. O reembolso é um "a receber", tratado como renda variável: só entra na projeção com data e valor combinados. |
 | Q6 | Offline | v1 só online; o shell do PWA abre offline. Todo endpoint de escrita aceita `idempotency_key` (UUID v7) do cliente, preparando a fila offline. |
@@ -80,8 +80,8 @@ Open Finance, cobrança/pagamentos, modo casal, lojas de apps, notificações, r
 
 ### Manter
 
-- **TypeScript estrito:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`.
-  - `Centavos` com marca (*branded*), inteiro seguro.
+- **TypeScript estrito:** `strict`, `inUncheckedIndexedAccess`, `exactOptionalPropertyTypes`.
+  - `Cents` com marca (*branded*), inteiro seguro.
   - BigInt nos intermediários de juros, com uma regra de arredondamento documentada (half-up).
   - Taxas como inteiro em ppm ao mês (14,5% a.m. = 145000).
 - **Next.js App Router:** só runtime Node, sem Edge. Nunca usar o Data Cache do Next para dados de usuário.
@@ -109,7 +109,7 @@ Open Finance, cobrança/pagamentos, modo casal, lojas de apps, notificações, r
   - As migrations SQL são a fonte da verdade para RLS, grants e triggers.
   - 🔶 Avaliar a maturidade do `pgPolicy` do Drizzle no marco 2.
 - **pgTAP** (`supabase test db` ou `pg_prove` contra um Postgres local com shim).
-- **Logger só com allowlist:** `rota`, `status`, `duracao_ms`, `tokens`, `user_hash`.
+- **Logger só com allowlist:** `route`, `status`, `duration_ms`, `tokens`, `user_hash`.
 - **SMTP próprio** (ex.: Resend) antes dos testers: o SMTP embutido do Supabase tem limite baixo por hora ✅.
 
 ### Cortar da v1
@@ -130,37 +130,37 @@ Faturas de bancos brasileiros costumam vir protegidas por senha (derivada do CPF
 
 ```
 ┌──────────────────────── apps/web (Next.js, runtime Node, região São Paulo) ────────────────────────┐
-│  UI (PWA): Conversa · Mapa · Contas · Reserva · Formulário manual                                 │
-│   └─ usa @dape/core no navegador SÓ para simular (controle deslizante do Mapa), nunca grava        │
+│  UI (PWA): Conversa · Mapa · Contas · Reserve · Formulário manual                                 │
+│   └─ usa @dape/core no navegador SÓ para simular (control deslizante do Mapa), nunca grava        │
 │                                                                                                   │
 │  Servidor (route handlers + server actions): único portão                                        │
-│   ├─ sessao/      valida o JWT do Supabase Auth → user_id  (nunca vem do corpo da requisição)     │
-│   ├─ db/          comTransacaoDoUsuario(claims, fn): begin → set local role authenticated →       │
-│   │               set_config('request.jwt.claims', …, true) → fn(tx) → commit   (RLS vale aqui)    │
-│   ├─ casos-de-uso/ confirmarProposta, desfazerLancamento, obterMapa…                              │
-│   ├─ ia/          orquestrador, prompts, tools, roteador de modelo, verificador de números        │
-│   ├─ uso/         tokens, custo, limite mensal por usuário                                        │
-│   └─ arquivos/    URL assinada, remoção de EXIF, job de expurgo                                   │
+│   ├─ session/      valida o JWT do Supabase Auth → user_id  (nunca vem do body da requisição)     │
+│   ├─ db/          withUserDbTransaction(claims, fn): begin → set local role authenticated →       │
+│   │               set_config('request.jwt.claims', …, true) → fn(tx) → commit   (RLS vale here)    │
+│   ├─ use-cases/ confirmProposal, undoTransaction, getMap…                              │
+│   ├─ ai/          orchestrator, prompts, tools, router de model, verifier de números        │
+│   ├─ usage/         tokens, cost, limit monthly por usuário                                        │
+│   └─ files/    URL assinada, remoção de EXIF, job de purge                                   │
 └───────────────────────────────────────────────────────────────────────────────────────────────────┘
-        │ postgres.js (Supavisor, modo transação)          │ @anthropic-ai/sdk (só no servidor)
+        │ postgres.js (Supavisor, mode transação)          │ @anthropic-ai/sdk (só no servidor)
         ▼                                                   ▼
   Supabase: Postgres + Auth + Storage privado        Claude API
-  (PostgREST sem grants)
+  (PostgREST without grants)
 
-packages/core: TS puro. Sem React, banco, IA ou relógio. Entra snapshot + "hoje", sai resultado.
+packages/core: TS puro. Sem React, db, IA ou relógio. Entra snapshot + "hoje", sai result.
 ```
 
 **Camadas (Clean Architecture):**
 - **Domínio:** `packages/core`.
-- **Aplicação:** `apps/web/src/server/casos-de-uso`, que depende só de **portas** (interfaces) em `apps/web/src/server/portas`.
-- **Adaptadores:** Drizzle, Anthropic, Supabase Storage e o verificador de JWT implementam as portas em `apps/web/src/server/adaptadores`.
+- **Aplicação:** `apps/web/src/server/use-cases`, que depende só de **portas** (interfaces) em `apps/web/src/server/ports`.
+- **Adaptadores:** Drizzle, Anthropic, Supabase Storage e o verificador de JWT implementam as portas em `apps/web/src/server/adapters`.
 - **Interface:** route handlers e UI.
 
 As dependências apontam sempre para o core.
 
 ### Ciclo de vida: "mercado 84,90" até o Mapa atualizado
 
-1. **Envio.** `POST /api/chat { conversa_id, texto, idempotency_key }`, com resposta em streaming.
+1. **Envio.** `POST /api/chat { conversation_id, text, idempotency_key }`, com resposta em streaming.
 2. **Portão.**
    - Valida a sessão e extrai o `user_id`.
    - Faz a **reserva atômica do custo máximo** no limite mensal (seção 3) e aplica o rate limit.
@@ -169,13 +169,13 @@ As dependências apontam sempre para o core.
    - Prefixo estável, idêntico para todos os usuários: system + tools, com `cache_control`.
    - Depois do ponto de cache: a data de hoje (São Paulo), os nomes e ids de contas e cartões **sem saldos**, e as últimas ~10 mensagens **desta conversa**.
    - Roteador determinístico: com anexo → Sonnet 5.5; só texto → Haiku 5.5. A avaliação (seção 5) pode mudar isso.
-4. **A IA lê.** Chama `propor_lancamento` com `valor_texto: "84,90"`, cópia literal do usuário. O parser `lerValorBR` do core converte; se ele recusar, o app **pergunta**.
+4. **A IA lê.** Chama `propose_transaction` com `amount_text: "84,90"`, cópia literal do usuário. O parser `parseBrlAmount` do core converte; se ele recusar, o app **pergunta**.
 5. **Handler da tool:**
    1. valida com Zod;
    2. resolve as referências só entre os registros do próprio usuário (RLS);
    3. lista os campos que faltam;
    4. o core calcula a fatura e as parcelas;
-   5. grava a proposta como `pendente` (ela **não** afeta o Mapa);
+   5. grava a proposta como `pending` (ela **não** afeta o Mapa);
    6. devolve um `tool_result` com o resumo formatado pelo código.
 6. **Verificador de números (versão tolerante, aprovada).** Os números permitidos no texto da IA, em um turno, são:
    - os números dos `tool_result`s do turno;
@@ -183,17 +183,17 @@ As dependências apontam sempre para o core.
    - a data de hoje e os números que fazem parte de nomes de contas e cartões.
 
    A comparação é **canônica**: os dois lados passam pelos mesmos parsers. Um número derivado (por exemplo, "sobram R$ 1.300" calculado pela IA) faz o texto ser descartado e trocado por um template, que oferece o cálculo do core. O cartão da proposta é sempre renderizado a partir do banco. O número de bloqueios é contado como métrica, sem guardar conteúdo.
-7. **Confirmação.** `POST /api/propostas/:id/confirmar` com `idempotency_key`, tudo numa transação:
+7. **Confirmação.** `POST /api/proposals/:id/confirm` com `idempotency_key`, tudo numa transação:
    1. lock por usuário;
    2. `select … for update` na proposta;
-   3. confere que o status é `pendente`;
-   4. `core.detectarDuplicatas` (se houver suspeita, **para e pergunta**);
+   3. confere que o status é `pending`;
+   4. `coreDetectDuplicates` (se houver suspeita, **para e pergunta**);
    5. insere o lançamento e as parcelas;
-   6. marca a proposta como `confirmada`;
+   6. marca a proposta como `confirmed`;
    7. grava o evento de auditoria;
-   8. incrementa `versao_dados`.
-8. **Mapa.** `GET /api/mapa` carrega o snapshot e chama `core.projetar(snapshot, hoje, parametros)`. **Nada da projeção é gravado.** O `ETag` é a `versao_dados`, e responde 304 se nada mudou.
-9. **Desfazer.** `POST /api/lancamentos/:id/desfazer` preenche `desfeito_em` no lançamento; as parcelas vigentes saem de um join. Nada é apagado.
+   8. incrementa `data_version`.
+8. **Mapa.** `GET /api/map` carrega o snapshot e chama `core.projetar(snapshot, hoje, parametros)`. **Nada da projeção é gravado.** O `ETag` é a `data_version`, e responde 304 se nada mudou.
+9. **Desfazer.** `POST /api/transactions/:id/undo` preenche `undone_at` no lançamento; as parcelas vigentes saem de um join. Nada é apagado.
 
 ### Foto e PDF
 
@@ -216,7 +216,7 @@ As dependências apontam sempre para o core.
 ### Quando a IA falha
 
 Timeout, 5xx, `stop_reason: "refusal"` ou limite estourado levam a "não consegui ler agora" e ao **formulário manual já preenchido com o texto original**.
-- A rota manual não importa nada de `ia/`, e isso é testado.
+- A rota manual não importa nada de `ai/`, e isso é testado.
 - Sonnet 5.5: `fallbacks: "default"` com o beta `server-side-fallback-2026-07-01` ✅.
 - Haiku 5.5: não tem fallback no servidor ✅, então a recusa vai direto para o formulário manual.
 
@@ -229,9 +229,9 @@ Timeout, 5xx, `stop_reason: "refusal"` ou limite estourado levam a "não consegu
 - **Schema `app`**, fora dos "exposed schemas" da Data API, com grants revogados. 🔶 Confirmar essa configuração no marco 2.
 - **Chaves primárias `uuid` v7** geradas no servidor. 🔶 O `uuidv7()` nativo existe no Postgres 18; a versão usada pelo Supabase está por confirmar.
 - **`user_id uuid not null default auth.uid()`** em toda tabela, com `references auth.users(id) on delete cascade`. Não se usa `(select …)` no DEFAULT porque o Postgres não aceita subquery ali.
-- **Dinheiro em `bigint` de centavos, `check (> 0)`.** A direção vem do `tipo`, nunca do sinal.
+- **Dinheiro em `bigint` de centavos, `check (> 0)`.** A direção vem do `type`, nunca do sinal.
 - **Taxas em `integer` ppm ao mês.** A competência é um `date` no dia 1, com check.
-- **Nada é apagado no uso normal** (`desfeito_em`, `arquivado_em`). Delete físico só na exclusão da conta.
+- **Nada é apagado no uso normal** (`undone_at`, `archived_at`). Delete físico só na exclusão da conta.
 
 ### Tabelas
 
@@ -239,125 +239,125 @@ Timeout, 5xx, `stop_reason: "refusal"` ou limite estourado levam a "não consegu
 
 | Tabela | Colunas principais | Notas |
 |---|---|---|
-| `usuarios` | `user_id` PK→auth.users, `nome_exibicao`, `versao_dados bigint`, `criado_em` | A linha também serve de lock por usuário. |
-| `consentimentos` | `versao_termo`, `aceito_em`, `revogado_em` | Só de inserção. Sem consentimento vigente, o chat recusa. |
-| `preferencias` | `estrategia_sobra` (`avalanche`\|`ordem_manual`), `gasto_diario_centavos`, `data_alvo`, `limite_ia_mensal_microusd` | |
+| `profiles` | `user_id` PK→auth.users, `display_name`, `data_version bigint`, `created_at` | A linha também serve de lock por usuário. |
+| `consents` | `terms_version`, `accepted_at`, `revoked_at` | Só de inserção. Sem consentimento vigente, o chat recusa. |
+| `preferences` | `surplus_strategy` (`avalanche`\|`manual_order`), `daily_spending_cents`, `target_date`, `monthly_ai_limit_microusd` | |
 
 **Dinheiro**
 
 | Tabela | Colunas principais | Notas |
 |---|---|---|
-| `contas` | `nome`, `tipo` (corrente, poupança, dinheiro, reserva, investimento), `entra_no_caixa`, `entra_na_posicao`, `arquivada_em` | A Reserva mínima é uma conta do tipo `reserva`. |
-| `saldos_informados` | `conta_id?` \| `divida_id?` (`check num_nonnulls(...) = 1`), `data`, `valor_centavos`, `origem` | **Âncora:** saldo = última âncora + lançamentos posteriores. |
-| `cartoes` | `nome`, `dia_fechamento`, `dia_vencimento`, `conta_pagamento_id`, `arquivado_em` | Os dias são só padrão. |
-| `faturas` | `cartao_id`, `competencia`, `fecha_em`, `vence_em`, `total_informado_centavos?`; `unique(cartao_id, competencia)` | As datas reais ficam em cada fatura. |
-| `lancamentos` | ver abaixo | É a tabela de fatos. |
-| `parcelas` | `lancamento_id`, `numero`, `total`, `valor_centavos`, `fatura_id?` \| `vence_em?`; `unique(lancamento_id, numero)` | Soma checada por constraint trigger `deferrable initially deferred`. |
+| `accounts` | `name`, `type` (corrente, poupança, dinheiro, reserva, investimento), `in_cash`, `in_position`, `archived_at` | A Reserva mínima é uma conta do tipo `reserve`. |
+| `reported_balances` | `account_id?` \| `debt_id?` (`check num_nonnulls(...) = 1`), `date`, `amount_cents`, `source` | **Âncora:** saldo = última âncora + lançamentos posteriores. |
+| `cards` | `name`, `closing_day`, `due_day`, `payment_account_id`, `archived_at` | Os dias são só padrão. |
+| `statements` | `card_id`, `referenceMonth`, `closes_at`, `due_at`, `reported_total_cents?`; `unique(card_id, referenceMonth)` | As datas reais ficam em cada fatura. |
+| `transactions` | ver abaixo | É a tabela de fatos. |
+| `installments` | `transaction_id`, `number`, `total`, `amount_cents`, `statement_id?` \| `due_at?`; `unique(transaction_id, number)` | Soma checada por constraint trigger `deferrable initially deferred`. |
 
-`lancamentos` tem as colunas:
-- `tipo` (despesa, receita, transferência, pagamento_fatura, pagamento_divida, estorno);
-- `valor_centavos`, `valor_total_centavos` (com juros), `data`, `descricao`, `categoria` (lista fixa no código);
-- `conta_id?`, `cartao_id?`, `conta_destino_id?`, `fatura_id?`, `divida_id?`;
-- `compromisso_id?` + `competencia?`, `renda_id?`, `a_receber_id?`;
-- `estorna_id?`, `duplicata_de_id?`;
-- `parcelas`, `juros_ppm?`;
-- `origem` (manual, chat, foto, pdf, ofx, csv, open_finance), `id_externo?`, `documento_id?`, `proposta_id?`;
-- `criado_em`, `desfeito_em?`.
+`transactions` tem as colunas:
+- `type` (despesa, receita, transferência, pagamento_fatura, pagamento_divida, estorno);
+- `amount_cents`, `total_amount_cents` (com juros), `date`, `description`, `category` (lista fixa no código);
+- `account_id?`, `card_id?`, `destination_account_id?`, `statement_id?`, `debt_id?`;
+- `bill_id?` + `referenceMonth?`, `income_id?`, `receivable_id?`;
+- `reversed_id?`, `duplicate_id?`;
+- `installments`, `interest_ppm?`;
+- `source` (manual, chat, foto, pdf, ofx, csv, open_finance), `id_external?`, `document_id?`, `proposal_id?`;
+- `created_at`, `undone_at?`.
 
-Há CHECKs por tipo (por exemplo: despesa tem exatamente um entre `conta_id` e `cartao_id`; estorno exige `estorna_id`; transferência exige duas contas distintas). A escolha foi uma tabela só, porque o core lê tudo como um fluxo único e a dedup fica num lugar só.
+Há CHECKs por tipo (por exemplo: despesa tem exatamente um entre `account_id` e `card_id`; estorno exige `reversed_id`; transferência exige duas contas distintas). A escolha foi uma tabela só, porque o core lê tudo como um fluxo único e a dedup fica num lugar só.
 
 **Compromissos e dívidas**
 
 | Tabela | Colunas principais | Notas |
 |---|---|---|
-| `compromissos` | `valor_centavos`, `recorrencia` (mensal, anual, única), `dia_vencimento`, `mes_vencimento?`, `inicio`, `fim?`, `conta_id?`/`cartao_id?` | As ocorrências não são gravadas: o core gera mês a mês. O pagamento é um lançamento com `compromisso_id`+`competencia`, e um unique parcial impede pagar a mesma ocorrência duas vezes. |
-| `dividas` | `tipo`, `credor`, `taxa_mensal_ppm`, `pagamento_planejado_centavos`, `dia_vencimento`, `prioridade`, `quitada_em` | O saldo vem de `saldos_informados`. Fronteira: cronograma fixo = lançamento parcelado; dívida que cresce = `dividas`. |
+| `bills` | `amount_cents`, `recurrence` (mensal, anual, única), `due_day`, `due_month?`, `start`, `end?`, `account_id?`/`card_id?` | As ocorrências não são gravadas: o core gera mês a mês. O pagamento é um lançamento com `bill_id`+`referenceMonth`, e um unique parcial impede pagar a mesma ocorrência duas vezes. |
+| `debts` | `type`, `creditor`, `monthly_rate_ppm`, `planned_payment_cents`, `due_day`, `priority`, `paid_off_at` | O saldo vem de `reported_balances`. Fronteira: cronograma fixo = lançamento parcelado; dívida que cresce = `debts`. |
 
 **Renda e valores a receber**
 
 | Tabela | Colunas principais | Notas |
 |---|---|---|
-| `rendas` | `tipo` (fixa, pontual, variável), `valor_centavos?`, `piso_centavos?`, `dia?`, `competencia?`, `inicio`, `fim?`, `conta_id` | CHECK por tipo: fixa → valor+dia; pontual → valor+competência; variável → piso (≥ 0) e valor nulo. |
-| `terceiros` | `apelido` | Só apelido. Nada de CPF ou telefone. |
-| `a_receber` | `terceiro_id`, `lancamento_id`, `valor_centavos`, `data_combinada?`, `quitado_em?` | Só entra na projeção com valor e data combinada. |
+| `incomes` | `type` (fixa, pontual, variável), `amount_cents?`, `floor_cents?`, `day?`, `referenceMonth?`, `start`, `end?`, `account_id` | CHECK por tipo: fixa → valor+dia; pontual → valor+competência; variável → piso (≥ 0) e valor nulo. |
+| `counterparts` | `nickname` | Só apelido. Nada de CPF ou telefone. |
+| `receivables` | `counterpart_id`, `transaction_id`, `amount_cents`, `combined_date?`, `paid_off_at?` | Só entra na projeção com valor e data combinada. |
 
 **IA, documentos e operação**
 
 | Tabela | Colunas principais | Notas |
 |---|---|---|
-| `conversas`, `mensagens` | `papel`, `texto`, `criado_em` | Texto puro. **Retenção de 90 dias.** |
-| `propostas` | `lote_id?`, `mensagem_id?`, `status`, `dados jsonb`, `campos_faltantes text[]`, `suspeita_duplicata_de?`, `lancamento_id?`, `expira_em` | Rascunho validado por Zod duas vezes. Expira em 7 dias. |
-| `lotes` | `documento_id`, `origem` | |
-| `documentos` | `caminho`, `mime`, `bytes`, `sha256`, `status`, `apagar_em`, `apagado_em`; `unique(user_id, sha256)` | O mesmo arquivo enviado duas vezes é barrado antes de gastar tokens. |
-| `uso_ia` | `rota`, `modelo`, `tokens_*`, `custo_microusd` | Retenção de 12 meses. |
-| `uso_ia_mensal` | PK `(user_id, mes)`, `reservado_microusd`, `gasto_microusd` | |
-| `idempotencia` | PK `(user_id, chave)`, `rota`, `status_http`, `recurso_id` | Só ids. Retenção de 30 dias. |
-| `eventos` | `acao`, `entidade`, `entidade_id` | Auditoria só com ids; só de inserção. |
+| `conversations`, `messages` | `role`, `text`, `created_at` | Texto puro. **Retenção de 90 dias.** |
+| `proposals` | `batch_id?`, `message_id?`, `status`, `dados jsonb`, `missing_fields text[]`, `suspected_duplicate_of?`, `transaction_id?`, `expires_at` | Rascunho validado por Zod duas vezes. Expira em 7 dias. |
+| `batches` | `document_id`, `source` | |
+| `documents` | `path`, `mime`, `bytes`, `sha256`, `status`, `delete_at`, `deleted_at`; `unique(user_id, sha256)` | O mesmo arquivo enviado duas vezes é barrado antes de gastar tokens. |
+| `ai_usage` | `route`, `model`, `tokens_*`, `cost_microusd` | Retenção de 12 meses. |
+| `monthly_ai_usage` | PK `(user_id, month)`, `reserved_microusd`, `spending_microusd` | |
+| `idempotency` | PK `(user_id, key)`, `route`, `status_http`, `resource_id` | Só ids. Retenção de 30 dias. |
+| `events` | `action`, `entity`, `entity_id` | Auditoria só com ids; só de inserção. |
 
 ```
-usuarios ─┬─< contas ─< saldos_informados >─ dividas
-          ├─< cartoes ─< faturas ─< parcelas >─ lancamentos
-          ├─< lancamentos (estorna_id, duplicata_de_id → lancamentos)
-          ├─< compromissos ─< lancamentos (pagamentos)
-          ├─< rendas ─< lancamentos (recebimentos)
-          ├─< terceiros ─< a_receber >─ lancamentos
-          ├─< conversas ─< mensagens ─< propostas >─ lotes >─ documentos
-          └── preferencias, consentimentos, uso_ia(_mensal), idempotencia, eventos
+profiles ─┬─< accounts ─< reported_balances >─ debts
+          ├─< cards ─< statements ─< installments >─ transactions
+          ├─< transactions (reversed_id, duplicate_id → transactions)
+          ├─< bills ─< transactions (payments)
+          ├─< incomes ─< transactions (receipts)
+          ├─< counterparts ─< receivables >─ transactions
+          ├─< conversations ─< messages ─< proposals >─ batches >─ documents
+          └── preferences, consents, ai_usage(_monthly), idempotency, events
 ```
 
 ### Integridade
 
 - **FK ignora RLS** ✅ (documentação do Postgres: "referential integrity checks … always bypass row security"). Correção: `unique (user_id, id)` em toda tabela pai e **FK composta** `(user_id, x_id) references pai (user_id, id)`. Isso elimina o oráculo de existência e as referências entre inquilinos.
 - **Lock por usuário:** toda transação de escrita começa com `select 1 from app.usuarios where user_id = auth.uid() for update`.
-- **Imutabilidade por grants de coluna**, por exemplo `grant update (desfeito_em) on app.lancamentos`. Corrigir um lançamento é desfazer e criar outro.
+- **Imutabilidade por grants de coluna**, por exemplo `grant update (undone_at) on app.lancamentos`. Corrigir um lançamento é desfazer e criar outro.
 
 ### RLS e grants
 
 ```sql
 alter table app.lancamentos enable row level security;
 alter table app.lancamentos force row level security;
-create policy lancamentos_select on app.lancamentos
+create policy transactions_select on app.lancamentos
   for select to authenticated using (user_id = (select auth.uid()));
-create policy lancamentos_insert on app.lancamentos
+create policy transactions_insert on app.lancamentos
   for insert to authenticated with check (user_id = (select auth.uid()));
-create policy lancamentos_update on app.lancamentos
+create policy transactions_update on app.lancamentos
   for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
--- sem policy e sem grant de delete
+-- without policy e without grant de delete
 ```
 
 - O `(select auth.uid())` é avaliado uma vez por statement ✅ (Supabase).
 - Todo índice começa por `user_id`.
-- Índices parciais: `unique (user_id, origem, id_externo) where id_externo is not null` e `(user_id, data) where desfeito_em is null`.
+- Índices parciais: `unique (user_id, source, id_external) where id_external is not null` e `(user_id, date) where undone_at is null`.
 
 | Tabelas | `authenticated` | Escrita |
 |---|---|---|
 | Dados do usuário | select, insert, update em colunas listadas; nunca delete | direto, com RLS |
-| `uso_ia`, `uso_ia_mensal`, `eventos`, `idempotencia`, `consentimentos` | só select | por funções `security definer` (dono sem login, `set search_path = ''`, usuário lido de `auth.uid()` dentro da função) |
+| `ai_usage`, `monthly_ai_usage`, `events`, `idempotency`, `consents` | só select | por funções `security definer` (dono sem login, `set search_path = ''`, usuário lido de `auth.uid()` dentro da função) |
 | tudo | `anon`: nada | — |
 
 Reserva de custo atômica:
 
 ```sql
-update app.uso_ia_mensal
-   set reservado_microusd = reservado_microusd + $custo_max
- where user_id = auth.uid() and mes = $mes
-   and gasto_microusd + reservado_microusd + $custo_max <= $limite
-returning reservado_microusd;   -- 0 linhas = limite estourado
+update app.uso_monthly_ai
+   set reserved_microusd = reserved_microusd + $cost_max
+ where user_id = auth.uid() and month = $month
+   and spending_microusd + reserved_microusd + $cost_max <= $limit
+returning reserved_microusd;   -- 0 lines = limit estourado
 ```
 
 O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e uma regra de lint proíbe o import em qualquer outro lugar.
 
 ### Storage, exportação, exclusão e retenção
 
-- **Bucket privado `documentos`**, com caminho `{user_id}/{documento_id}` e policy `(storage.foldername(name))[1] = (select auth.uid())::text`. A URL de upload é assinada com o JWT do usuário. 🔶 A validade dessa URL ainda precisa ser confirmada.
-- **Arquivo apagado** até 24 h depois de o lote ser decidido, ou em 7 dias se o lote for abandonado. A linha em `documentos` fica, só com hash e datas.
+- **Bucket privado `documents`**, com caminho `{user_id}/{document_id}` e policy `(storage.foldername(name))[1] = (select auth.uid())::text`. A URL de upload é assinada com o JWT do usuário. 🔶 A validade dessa URL ainda precisa ser confirmada.
+- **Arquivo apagado** até 24 h depois de o lote ser decidido, ou em 7 dias se o lote for abandonado. A linha em `documents` fica, só com hash e datas.
 - **Exportar:** JSON com todas as tabelas, mais um CSV de lançamentos, gerado sob demanda e em streaming.
 - **Excluir conta:**
   1. apaga o prefixo do usuário no Storage;
   2. chama `auth.admin.deleteUser`, e o cascade apaga as tabelas;
   3. 🔶 os backups do Pro guardam os dados por N dias, e a política de privacidade precisa dizer esse prazo.
-- **Retenção:** mensagens 90 dias, propostas pendentes 7 dias, idempotência 30 dias, `uso_ia` 12 meses.
+- **Retenção:** mensagens 90 dias, propostas pendentes 7 dias, idempotência 30 dias, `ai_usage` 12 meses.
 
 ### Testes de banco
 
@@ -371,7 +371,7 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
    - o insert com o `user_id` de A falha;
    - a FK apontando para um pai de A falha;
    - o delete é negado.
-3. **Imutabilidade:** `update valor_centavos` dá "permission denied for column".
+3. **Imutabilidade:** `update amount_cents` dá "permission denied for column".
 4. **Concorrência:** com duas conexões simultâneas, a reserva acima do limite só passa uma vez, e a confirmação dupla só cria um lançamento.
 
 ---
@@ -381,7 +381,7 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 ### Contrato geral
 
 - **Pureza:** sem `Date`, `Date.now`, `Math.random` ou I/O, garantido por lint.
-- **Tipos com marca:** `Centavos`, `Ppm`, `DataCivil` (`'2026-12-17'`), `Competencia` (`'2026-12'`).
+- **Tipos com marca:** `Cents`, `Ppm`, `CivilDate` (`'2026-12-17'`), `ReferenceMonth` (`'2026-12'`).
 - **Erros de domínio** voltam como `Resultado<T, E>`; `throw` só para invariantes.
 - **Falta de dado** devolve `{ tipo: 'incompleta', pendencias }`.
 
@@ -395,23 +395,23 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 | `"1.800"`, `"R$ 1.800"`, `"1800"`, `"1,8 mil"` | 180000 |
 | `"1.234,56"` | 123456 |
 | `"0,5"` | 50 |
-| `"uns 80"`, `"mais ou menos 80"` | `impreciso` |
-| `"84.90"` | `ambiguo` (ponto seguido de 1–2 dígitos no fim) |
-| `"84,999"`, `"84.9.0"`, `"-50"` | `invalido` |
+| `"uns 80"`, `"mais ou menos 80"` | `imprecise` |
+| `"84.90"` | `ambiguous` (ponto seguido de 1–2 dígitos no fim) |
+| `"84,999"`, `"84.9.0"`, `"-50"` | `invalid` |
 
-- `formatarBR(c)` → `"R$ 1.234,56"`. Propriedade: ida e volta, `lerValorBR(formatarBR(c)) === c`.
+- `formatBrl(c)` → `"R$ 1.234,56"`. Propriedade: ida e volta, `lerValorBR(formatarBR(c)) === c`.
 - `dividirEmParcelas(total, n)`: 10000 / 3 → `[3334, 3333, 3333]`, com a diferença na primeira parcela. A soma é exata e todas as parcelas são maiores que 0. 🔶 Confirmar a regra do Itaú no golden.
 
 ### Juros
 
-- `aplicarJurosMes(saldo, ppm)`: `saldo + half_up(saldo × ppm / 1e6)` em BigInt. R$ 1.000,00 a 14,5% → R$ 1.145,00. Taxa 0 é identidade.
+- `aplicarJurosMes(saldo, ppm)`: `balance + half_up(balance × ppm / 1e6)` em BigInt. R$ 1.000,00 a 14,5% → R$ 1.145,00. Taxa 0 é identidade.
 - `parcelaPrice(principal, ppm, n)`: aritmética racional exata com um único arredondamento:
   `PMT = P·ppm·(10⁶+ppm)ⁿ / (10⁶·((10⁶+ppm)ⁿ − 10⁶ⁿ))`.
-  R$ 1.000,00 a 2% em 12x → R$ 94,56. Taxa 0 cai em `dividirEmParcelas`. 🔶 Confirmar truncar × arredondar com um carnê real.
+  R$ 1.000,00 a 2% em 12x → R$ 94,56. Taxa 0 cai em `splitInInstallments`. 🔶 Confirmar truncar × arredondar com um carnê real.
 - `gerarParcelas({ total, n, ppm | null, primeiraCompetencia, meio })` → `{ valorTotal, parcelas[] }`, com `Σ parcelas = valorTotal`.
 - `evolucaoDivida({ saldo, ppm, pagamento, meses })`: primeiro os juros, depois o pagamento. Com R$ 5.000,00 a 14,5%:
-  - pagando 700: `null` / `divida_cresce`;
-  - pagando 725: `null` / `divida_estavel`;
+  - pagando 700: `null` / `grows_debt`;
+  - pagando 725: `null` / `debt_stable`;
   - pagando 1.000: quita num mês N fixado no teste.
 
   Propriedade: se o pagamento é ≤ aos juros do primeiro mês, a data de quitação é `null`.
@@ -424,21 +424,21 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 
 ### Ocorrências
 
-- `ocorrenciasCompromisso(compromisso, competencia, pagamentos)`: mensal, anual ou única, marcando `paga`.
+- `ocorrenciasCompromisso(compromisso, competencia, pagamentos)`: mensal, anual ou única, marcando `paid`.
 - `rendaDoMes(renda, competencia, recebimentos)`:
-  - fixa: o valor declarado, ou o recebido, com `divergencia`;
+  - fixa: o valor declarado, ou o recebido, com `divergence`;
   - pontual: só na competência registrada;
   - variável: o piso.
-- `aReceberDoMes`: só itens com valor e data combinada.
+- `monthReceivables`: só itens com valor e data combinada.
 
 ### Projeção
 
 `projetar(snapshot, hoje, { gastoDiario, estrategiaSobra, horizonteMeses = 120 }) → Projecao | Incompleta`
 
-Cada degrau traz: `competencia`, `caixaFimMes`, `posicaoFimMes`, `entradas`, `compromissos`, `faturasPagas`, `pagamentosDivida`, `jurosDivida`, `gastoDiarioTotal`, `sobra` e `alertas`. No topo vêm `mesSaida`, `motivoSemSaida?` e `pendencias`.
+Cada degrau traz: `referenceMonth`, `monthEndCash`, `monthEndPosition`, `inflows`, `bills`, `paidStatements`, `debtPayments`, `debtInterest`, `totalDailySpending`, `surplus` e `alerts`. No topo vêm `exitMonth`, `noExitReason?` e `pendingItems`.
 
-- **Posição** = contas com `entra_na_posicao` − (faturas abertas + parcelas futuras + dívidas).
-- **Caixa** = contas com `entra_no_caixa` no último dia do mês. A fatura sai no mês do `vence_em` ajustado.
+- **Posição** = contas com `in_position` − (faturas abertas + parcelas futuras + dívidas).
+- **Caixa** = contas com `in_cash` no último dia do mês. A fatura sai no mês do `due_at` ajustado.
 - **Gasto diário** = dias × valor; no mês corrente, de hoje até o fim do mês. Na v1 ele **sai do caixa no mesmo mês** (como débito ou Pix).
 - **Sobra** com caixa ≥ 0 vai para as dívidas pela estratégia escolhida. Isso não muda a posição; muda os juros dos meses seguintes.
 - **Mês de saída** = o primeiro mês com posição ≥ 0.
@@ -456,10 +456,10 @@ Propriedades:
 | P7 | Compra + estorno total = sem a compra (posição, a partir do mês do estorno) |
 | P8 | A ordem dos arrays não importa |
 | P9 | Determinismo |
-| P10 | Sem data falsa: sobra que não cobre os juros dá `null` / `divida_cresce` |
+| P10 | Sem data falsa: sobra que não cobre os juros dá `null` / `grows_debt` |
 
-- `gastoDiarioParaData(...)`: busca binária, válida graças à P1. Devolve o maior `g` com `saida(g) ≤ alvo` e `saida(g+1) > alvo`, ou `null`.
-- `simularCompra(...)`: é `projetar(snapshot + compra virtual)` comparado com `projetar(snapshot)`. Uma TV de 1.800 em 10x tira R$ 1.800 da posição no mês da compra e R$ 180 do caixa por 10 meses.
+- `dailySpendingForDate(...)`: busca binária, válida graças à P1. Devolve o maior `g` com `saida(g) ≤ alvo` e `saida(g+1) > alvo`, ou `null`.
+- `simulatePurchase(...)`: é `projetar(snapshot + compra virtual)` comparado com `project(snapshot)`. Uma TV de 1.800 em 10x tira R$ 1.800 da posição no mês da compra e R$ 180 do caixa por 10 meses.
 
 ### Duplicatas e conciliação
 
@@ -467,9 +467,9 @@ Propriedades:
 
 | Suspeita | Regra |
 |---|---|
-| `mesmo_id_externo` | mesma origem + id externo (certa: bloqueia) |
-| `provavel` | mesmo valor exato, mesmo meio, data ±3 dias |
-| `parcela_conhecida` | "PARC 03/10" igual à parcela 3 de um lançamento existente |
+| `same_external_id` | mesma origem + id externo (certa: bloqueia) |
+| `likely` | mesmo valor exato, mesmo meio, data ±3 dias |
+| `known_installment` | "PARC 03/10" igual à parcela 3 de um lançamento existente |
 
 A descrição não entra na regra. A função nunca funde nada sozinha e nunca suspeita de valores diferentes.
 
@@ -477,7 +477,7 @@ A descrição não entra na regra. A função nunca funde nada sozinha e nunca s
 
 ### Saída para a IA
 
-`resumoParaIA(...)` → `{ texto, numeros[] }`. Alimenta os `tool_result`s e o verificador de números.
+`summaryForAi(...)` → `{ texto, numeros[] }`. Alimenta os `tool_result`s e o verificador de números.
 
 ### Golden tests
 
@@ -497,40 +497,40 @@ A descrição não entra na regra. A função nunca funde nada sozinha e nunca s
 - Até 4 iterações de tool por turno. Erros voltam com `is_error: true` e uma instrução curta.
 - `eager_input_streaming` desligado, porque as entradas são pequenas e o Zod valida tudo.
 
-### `propor_lancamento`
+### `propose_transaction`
 
 ```ts
-// entrada
-{ tipo: 'despesa'|'receita'|'transferencia'|'pagamento_fatura'|'pagamento_divida'|'estorno',
-  valor_texto: string, descricao: string, data_texto: string|null, meio_id: string|null,
-  destino_id: string|null, parcelas_texto: string|null, juros_texto: string|null,
-  categoria: Categoria|null, estorna_lancamento_id: string|null, vinculo_id: string|null,
-  terceiro_apelido: string|null }
+// input
+{ type: 'expense'|'income'|'transfer'|'statement_payment'|'debt_payment'|'reversal',
+  amount_text: string, description: string, date_text: string|null, payment_method_id: string|null,
+  destination_id: string|null, installments_text: string|null, interest_text: string|null,
+  category: Category|null, reversed_transaction_id: string|null, link_id: string|null,
+  nickname_counterpart: string|null }
 // saída
-{ proposta_id: string, status: 'pendente'|'precisa_de_dados',
-  faltando: { campo: string, pergunta: string }[], resumo: string,
-  efeitos: string[], suspeitas_duplicata: string[] }
+{ proposal_id: string, status: 'pending'|'needs_data',
+  missing: { field: string, question: string }[], summary: string,
+  effects: string[], duplicate_suspicions: string[] }
 ```
 
-### `consultar_mapa`
+### `query_map`
 
 ```ts
-{ pergunta: 'resumo'|'mes_saida'|'gasto_diario'|'caixa_do_mes'|'dividas'|'gasto_para_data',
-  competencia_texto: string|null, data_alvo_texto: string|null }
+{ question: 'summary'|'output_month'|'daily_spending'|'month_cash'|'debts'|'spending_for_date',
+  reference_month_text: string|null, target_date_text: string|null }
 ```
 
-A saída é o texto de `resumoParaIA` mais as pendências. Arrays brutos não são enviados.
+A saída é o texto de `summaryForAi` mais as pendências. Arrays brutos não são enviados.
 
-### `simular_compra`
+### `simulate_purchase`
 
 ```ts
-{ valor_texto: string, parcelas_texto: string|null, juros_texto: string|null,
-  meio_id: string|null, data_texto: string|null }
+{ amount_text: string, installments_text: string|null, interest_text: string|null,
+  payment_method_id: string|null, date_text: string|null }
 ```
 
 A saída compara antes e depois (mês de saída, gasto diário) e lista os meses com caixa negativo e os campos que faltam. **Não grava nada.**
 
-### `listar_contas`
+### `list_accounts`
 
 Recebe `{ tipo: 'todas'|'contas'|'cartoes'|'compromissos'|'dividas'|'rendas' }` e devolve nomes, ids e dados cadastrais, **sem saldos**.
 
@@ -539,15 +539,15 @@ Recebe `{ tipo: 'todas'|'contas'|'cartoes'|'compromissos'|'dividas'|'rendas' }` 
 Não é uma tool: é uma chamada com structured outputs e sem tools.
 
 ```ts
-{ tipo_documento: 'fatura_cartao'|'extrato_conta'|'comprovante'|'nota_fiscal'|'outro',
-  emissor_texto: string|null, fechamento_texto: string|null, vencimento_texto: string|null,
-  total_texto: string|null,
-  linhas: { data_texto: string, descricao: string, valor_texto: string,
-            natureza: 'debito'|'credito'|'desconhecida', parcela_texto: string|null }[],
-  avisos: string[] }
+{ document_type: 'card_statement'|'account_bank_statement'|'comprovante'|'nota_fiscal'|'other',
+  issuer_text: string|null, closing_text: string|null, due_date_text: string|null,
+  total_text: string|null,
+  lines: { date_text: string, description: string, amount_text: string,
+            direction: 'debito'|'credito'|'desconhecida', installment_text: string|null }[],
+  warnings: string[] }
 ```
 
-- A soma das linhas é conciliada com `total_texto`.
+- A soma das linhas é conciliada com `total_text`.
 - Citations não são usadas, porque são incompatíveis com `output_config.format` ✅.
 - Com `max_tokens`, o documento é reprocessado por faixas de páginas. O bloco PDF aceita até 32 MB e 600 páginas ✅.
 
@@ -564,7 +564,7 @@ Não é uma tool: é uma chamada com structured outputs e sem tools.
 ### Cache
 
 - O prefixo estável (tools + system) é idêntico entre usuários, e um teste verifica isso byte a byte.
-- `cache_read_input_tokens` é gravado em `uso_ia`.
+- `cache_read_input_tokens` é gravado em `ai_usage`.
 - Escrita custa 1,25× e leitura 0,1× ✅. O mínimo cacheável é de 512 tokens 🔶.
 - Com poucos usuários o ganho é modesto; é medido, não presumido.
 
@@ -667,17 +667,17 @@ O limite mensal padrão sugerido é de **US$ 2 por usuário**. Ele protege contr
 
 ## 8. Marcos com critério de "pronto"
 
-Na ordem do autor, com a Reserva mínima antes do Mapa e Supabase Pro + SMTP antes dos testers. As tasks detalhadas estão em [`PLANO_PRINCIPAL.md`](../PLANO_PRINCIPAL.md).
+Na ordem do autor, com a Reserva mínima antes do Mapa e Supabase Pro + SMTP antes dos testers. As tasks detalhadas estão em [`MAIN_PLAN.md`](../MAIN_PLAN.md).
 
 | Marco | Entrega | "Pronto" quando |
 |---|---|---|
 | **M0 Fundação** | Monorepo pnpm, TS estrito, lint, Vitest, CI | O CI roda lint, typecheck e testes, e falha se o core usar `Date`/`Math.random` |
 | **M1 Core** | Dinheiro, juros, calendário, ocorrências, projeção, busca, simulação, duplicatas, conciliação, resumo para IA | P1–P10 verdes com ≥ 1.000 execuções cada; goldens sintéticos no CI; **[HUMANO]** goldens reais: faturas batem centavo a centavo |
-| **M2 Banco, login e RLS** | Migrations, funções definer, `comTransacaoDoUsuario`, sessão, login OTP | pgTAP: catálogo e A×B verdes; teste de concorrência verde; **[HUMANO]** login OTP funcionando no projeto Supabase real |
+| **M2 Banco, login e RLS** | Migrations, funções definer, `withUserDbTransaction`, sessão, login OTP | pgTAP: catálogo e A×B verdes; teste de concorrência verde; **[HUMANO]** login OTP funcionando no projeto Supabase real |
 | **M3 Contas e lançamento manual** | Cadastros, formulário manual, desfazer, idempotência, tela Contas | E2E: cadastra um cartão, lança uma compra em 10x e vê as parcelas nas faturas certas; desfazer remove do Mapa; clique duplo não duplica |
 | **M3.5 Reserva mínima** | Conta tipo reserva + saldo informado, tela Reserva | O saldo da reserva entra na posição e não no caixa, com teste |
-| **M4 Mapa** | `GET /api/mapa` com ETag, gráfico de degraus, modos A e B, estratégia de sobra, alertas | A tela reproduz um golden sintético; 304 quando nada mudou; alerta de caixa negativo aparece |
-| **M5a Chat de texto** | Consentimento, uso e limite, tools, verificador, fallback manual | Testes de contrato das tools; verificador bloqueia número derivado; rota manual não importa `ia/`; **[HUMANO]** avaliação de texto cumpre a regra de decisão |
+| **M4 Mapa** | `GET /api/map` com ETag, gráfico de degraus, modos A e B, estratégia de sobra, alertas | A tela reproduz um golden sintético; 304 quando nada mudou; alerta de caixa negativo aparece |
+| **M5a Chat de texto** | Consentimento, uso e limite, tools, verificador, fallback manual | Testes de contrato das tools; verificador bloqueia número derivado; rota manual não importa `ai/`; **[HUMANO]** avaliação de texto cumpre a regra de decisão |
 | **M5b Foto e PDF** | Upload assinado, `sharp`, desbloqueio com pdf.js, extração, lote, conciliação, expurgo | Teste do lote com duplicata; expurgo agendado; **[HUMANO]** fatura real do Itaú com senha processada de ponta a ponta |
 | **M6 Testers** | Supabase Pro, SMTP, termos e privacidade, exportar/excluir, deploy | **[HUMANO]** 3–5 pessoas usando por 30 dias; custo real por usuário medido e comparado com a seção 6 |
 | **M7 Investimentos** | Fora deste plano | Registrado como próximo passo |

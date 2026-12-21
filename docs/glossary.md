@@ -1,0 +1,74 @@
+# Glossary (PT-BR → English)
+
+Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`, tests and docs. User-visible text stays in PT-BR; everything else uses the English names below. A term outside this list: pick an English name, use it everywhere, and add it here.
+
+## Domain
+
+| PT-BR | English | Notes |
+|---|---|---|
+| lançamento | transaction | table `transactions` |
+| conta | account | |
+| cartão | card | |
+| fatura | statement | |
+| dívida | debt | |
+| compromisso | bill | recurring payable (`bills`) |
+| renda | income | table `incomes` |
+| terceiro | counterpart | table `counterparts` (nickname only) |
+| a receber | receivables | table `receivables` |
+| parcela | installment | |
+| saldos informados / âncora | reported_balances / anchor | table `reported_balances` |
+| competência | reference_month | type `ReferenceMonth`, `'YYYY-MM'` |
+| Centavos / DataCivil / Ppm | `Cents` / `CivilDate` / `Ppm` | branded types |
+| Resultado<T,E> | `Result<T,E>` | `{ ok: true; value } \| { ok: false; error }` |
+| posição / caixa | position / cash | |
+| valor | amount (money) / value (generic) | `amount_cents`, `Result.value` |
+| data (lançamento) | date | column `date`; payload JSON of a proposal is `data` (old `dados`) |
+| sobra / estratégia da sobra | surplus / `surplus_strategy` | `avalanche`, `manual_order` |
+| mês de saída | exit month | `exitMonth` |
+| degrau | step | `Step` |
+| piso / "o chão" | floor | UI keeps "o chão" |
+| estorno | reversal | |
+| desfazer / expurgo | undo / purge | |
+| proposta / lote / documento | proposal / batch / document | |
+| mensagem / conversa | message / conversation | |
+
+## Screens, routes and modules
+
+Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/decide`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
+
+## Database
+
+| PT-BR | English |
+|---|---|
+| usuarios / preferencias / consentimentos | `profiles` / `preferences` / `consents` |
+| conversas / mensagens | `conversations` / `messages` |
+| documentos / lotes / propostas | `documents` / `batches` / `proposals` (bucket `documents`) |
+| uso_ia / uso_ia_mensal | `ai_usage` / `ai_usage_monthly` |
+| idempotencia / eventos | `idempotency_keys` / `events` |
+| versao_dados | `data_version` |
+| app_privilegiado | `app_privileged` |
+| travar_usuario / criar_usuario | `lock_user` / `create_profile` |
+| reservar_custo_ia / acertar_custo_ia | `reserve_ai_cost` / `settle_ai_cost` |
+| registrar_evento / _consentimento / _idempotencia | `record_event` / `record_consent` / `record_idempotency` |
+| revogar_consentimento / expurgar_expirados | `revoke_consent` / `purge_expired` |
+| inicio / fim (compromissos, rendas) | `start_date` / `end_date` (`end` is reserved in SQL) |
+
+Enums: `account_type` (checking, savings, cash, reserve, investment); `transaction_type` (expense, income, transfer, statement_payment, debt_payment, reversal); `transaction_source` (…, photo); `recurrence` (monthly, yearly, once); `income_type` (fixed, one_off, variable); `message_role` (user, assistant, system); `proposal_status` (pending, confirmed, discarded, expired); document status (uploaded, processed, failed, deleted).
+
+## Names invented outside the original glossary
+
+- `registry` (cadastros): the manual registration of accounts, cards, bills, debts, incomes and balances (`/api/registry/[type]`, `use-cases/registry`).
+- `handler` (portão): HTTP-agnostic entry point of a use case (`handleRegistry`, `handleMap`, …).
+- `payment method` / `paymentMethod` (meio): the account or card a transaction is paid with.
+- `DbTransactionExecutor` / `withUserDbTransaction` (executor transacional): runs a function inside the user's DB transaction.
+- `direction` (natureza): `debit` / `credit` / `unknown` on an extracted document line.
+- `bank_statement` (extrato): account statement document type (as opposed to a card `statement`).
+- `profile` (conta do usuário): account-level operations (`/api/profile/*`, `use-cases/profile`, `deleteProfile`).
+- `inflows` / `outflows` (entradas / saídas), `monthEndCash` / `monthEndPosition` (fim de mês).
+- `parseBrlAmount`, `parseDateText`, `parseInterestText`, `parseInstallmentsText` (lerValorBR, lerDataTexto, …).
+- `confirmAnyway` / `confirm_anyway` (confirmarMesmoAssim), `reversedId` (estornaId), `transactionProposalId` (propostaDoLancamentoId).
+- `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
+
+## Deliberately kept in Portuguese
+
+User-visible text; user vocabulary parsed from free text (`hoje`, `ontem`, month names, `à vista`, `mil`, `reais`, …); the word the user types to confirm deletion (`excluir`); sample data in tests (names, merchants, descriptions).
