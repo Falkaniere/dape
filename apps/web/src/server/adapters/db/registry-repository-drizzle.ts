@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import type { CivilDate } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { ArchivableTarget, RegistryInsert, RegistryRepository } from '../../ports/registry-repository';
 import { drizzleOf } from './with-user-db-transaction';
@@ -45,9 +46,9 @@ export class RegistryRepositoryDrizzle implements RegistryRepository {
     }
   }
 
-  async archive(tx: Tx, target: ArchivableTarget, id: string, when: Date): Promise<boolean> {
+  async archive(tx: Tx, target: ArchivableTarget, id: string, when: { now: Date; today: CivilDate }): Promise<boolean> {
     const db = drizzleOf(tx);
-    const instant = when.toISOString();
+    const instant = when.now.toISOString();
     const result =
       target === 'account'
         ? await db.update(t.accounts).set({ archivedAt: instant }).where(eq(t.accounts.id, id)).returning({ id: t.accounts.id })
@@ -55,7 +56,9 @@ export class RegistryRepositoryDrizzle implements RegistryRepository {
           ? await db.update(t.cards).set({ archivedAt: instant }).where(eq(t.cards.id, id)).returning({ id: t.cards.id })
           : target === 'bill'
             ? await db.update(t.bills).set({ archivedAt: instant }).where(eq(t.bills.id, id)).returning({ id: t.bills.id })
-            : await db.update(t.incomes).set({ archivedAt: instant }).where(eq(t.incomes.id, id)).returning({ id: t.incomes.id });
+            : target === 'debt'
+              ? await db.update(t.debts).set({ paidOffAt: when.today }).where(eq(t.debts.id, id)).returning({ id: t.debts.id })
+              : await db.update(t.incomes).set({ archivedAt: instant }).where(eq(t.incomes.id, id)).returning({ id: t.incomes.id });
     return result.length > 0;
   }
 }

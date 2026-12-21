@@ -35,7 +35,7 @@ export type RegistryInput = Base &
         day: number | null; referenceMonth: ReferenceMonth | null; start: CivilDate; end: CivilDate | null; accountId: string;
       }
     | { type: 'balances'; accountId: string | null; debtId: string | null; amount: Cents }
-    | { type: 'archive'; target: 'account' | 'card' | 'bill' | 'income'; id: string }
+    | { type: 'archive'; target: 'account' | 'card' | 'bill' | 'income' | 'debt'; id: string }
   );
 
 const uuid = z.uuid();
@@ -67,7 +67,7 @@ const schemas = {
   balances: z.strictObject({
     idempotency_key: key, account_id: uuid.optional(), debt_id: uuid.optional(), amount_text: z.string(), negative: z.boolean().optional(),
   }),
-  archive: z.strictObject({ idempotency_key: key, type: z.enum(['account', 'card', 'bill', 'income']), id: uuid }),
+  archive: z.strictObject({ idempotency_key: key, type: z.enum(['account', 'card', 'bill', 'income', 'debt']), id: uuid }),
 } as const;
 
 const FIELD_MESSAGES: Readonly<Record<string, string>> = {

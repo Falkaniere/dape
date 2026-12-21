@@ -19,10 +19,10 @@ export type RegistryInsert =
     }
   | { type: 'balances'; id: string; accountId: string | null; debtId: string | null; date: CivilDate; amount: Cents };
 
-export type ArchivableTarget = 'account' | 'card' | 'bill' | 'income';
+export type ArchivableTarget = 'account' | 'card' | 'bill' | 'income' | 'debt';
 
 export interface RegistryRepository {
   insert(tx: Tx, line: RegistryInsert): Promise<void>;
-  /** Archives (never deletes). Returns false if the id does not exist OR belongs to another user (same answer). */
-  archive(tx: Tx, target: ArchivableTarget, id: string, when: Date): Promise<boolean>;
+  /** Archives (never deletes; a debt is settled on `when.today`). Returns false if the id does not exist OR belongs to another user (same answer). */
+  archive(tx: Tx, target: ArchivableTarget, id: string, when: { now: Date; today: CivilDate }): Promise<boolean>;
 }

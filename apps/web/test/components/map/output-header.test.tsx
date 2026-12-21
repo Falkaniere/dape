@@ -27,5 +27,6 @@ describe('CabecalhoSaida', () => {
   it('incomplete: asks what is missing', () => {
     render(<OutputHeader projection={{ type: 'incomplete', pendingItems: [{ type: 'account_without_balance', id: 'c', description: 'Qual é o saldo de Conta Itaú?' }] }} />);
     expect(screen.getByText('Qual é o saldo de Conta Itaú?')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Completar meus dados' })).toHaveAttribute('href', '/first-run');
   });
 });
