@@ -15,6 +15,7 @@ describe('detectInstallPlatform', () => {
     ['a real Mac', IPAD_AS_MAC, 0, null],
     ['Windows, even with a touch screen', WINDOWS, 10, null],
     ['a browser embedded in another iOS app, which cannot install', INSTAGRAM, 5, null],
+    ['the Google app, which embeds a browser with a Safari token', IPHONE.replace('Version/26.0', 'GSA/400.0'), 5, null],
   ])('%s', (_name, userAgent, maxTouchPoints, expected) => {
     expect(detectInstallPlatform({ userAgent, maxTouchPoints })).toBe(expected);
   });

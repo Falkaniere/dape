@@ -10,20 +10,25 @@ describe('install invitation snooze', () => {
   beforeEach(() => localStorage.clear());
 
   it('is not snoozed before the first dismissal', () => {
-    expect(isSnoozed(localStorage, NOW)).toBe(false);
+    expect(isSnoozed(() => localStorage, NOW)).toBe(false);
   });
   it('stays snoozed for the whole period and then expires', () => {
-    snooze(localStorage, NOW);
-    expect(isSnoozed(localStorage, NOW + SNOOZE_DAYS * DAY - 1)).toBe(true);
-    expect(isSnoozed(localStorage, NOW + SNOOZE_DAYS * DAY)).toBe(false);
+    snooze(() => localStorage, NOW);
+    expect(isSnoozed(() => localStorage, NOW + SNOOZE_DAYS * DAY - 1)).toBe(true);
+    expect(isSnoozed(() => localStorage, NOW + SNOOZE_DAYS * DAY)).toBe(false);
   });
   it('ignores a corrupted value', () => {
-    snooze(localStorage, NOW);
+    snooze(() => localStorage, NOW);
     localStorage.setItem(localStorage.key(0) as string, 'x');
-    expect(isSnoozed(localStorage, NOW)).toBe(false);
+    expect(isSnoozed(() => localStorage, NOW)).toBe(false);
   });
   it('counts as snoozed when storage is blocked, so the invitation does not come back on every visit', () => {
-    expect(() => snooze(blocked, NOW)).not.toThrow();
-    expect(isSnoozed(blocked, NOW)).toBe(true);
+    expect(() => snooze(() => blocked, NOW)).not.toThrow();
+    expect(isSnoozed(() => blocked, NOW)).toBe(true);
+  });
+  it('does not throw when merely reaching the storage is forbidden', () => {
+    const forbidden = (): Storage => { throw new Error('SecurityError'); };
+    expect(() => snooze(forbidden, NOW)).not.toThrow();
+    expect(isSnoozed(forbidden, NOW)).toBe(true);
   });
 });

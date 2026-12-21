@@ -29,11 +29,11 @@ export function InstallModal({ store = installPromptStore, readDevice = readBrow
   // The device is only known in the browser, so the server always renders nothing.
   useEffect(() => {
     const device = readDevice();
-    if (!device.installed && !isSnoozed(localStorage, Date.now())) setPlatform(device.platform);
+    if (!device.installed && !isSnoozed(() => localStorage, Date.now())) setPlatform(device.platform);
   }, [readDevice]);
 
   function dismiss() {
-    snooze(localStorage, Date.now());
+    snooze(() => localStorage, Date.now());
     setPlatform(null);
   }
 

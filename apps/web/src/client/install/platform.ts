@@ -6,7 +6,8 @@ export function detectInstallPlatform({ userAgent, maxTouchPoints }: Pick<Naviga
   // iPadOS identifies itself as a Mac; only the touch screen tells them apart.
   const isIos = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
   // Embedded browsers (Instagram, Facebook…) have no "Safari/" token and cannot add to the home screen.
-  return isIos && /Safari\//.test(userAgent) ? 'ios' : null;
+  // The Google app does send it, hence the extra "GSA/" check.
+  return isIos && /Safari\//.test(userAgent) && !/GSA\//.test(userAgent) ? 'ios' : null;
 }
 
 /** True when the page is already running as an installed app. */
