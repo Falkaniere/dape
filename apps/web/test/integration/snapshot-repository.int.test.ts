@@ -86,6 +86,15 @@ describe('SnapshotRepositoryDrizzle (integration)', () => {
     await admin`update app.transactions set undone_at = null where id = ${LOAN}`;
   });
 
+  it('a lower balance reported later on the same day corrects the first', async () => {
+    const insert = (amount: number) => admin`insert into app.reported_balances (user_id, account_id, date, amount_cents) values (${A}, ${CC}, '2027-01-02', ${amount})`;
+    await insert(900000);
+    await insert(90000);
+    const { snapshot } = await load(A);
+    expect(snapshot.reportedBalances.filter((b) => b.date === '2027-01-02').map((b) => b.amount)).toEqual([90000]);
+    await admin`delete from app.reported_balances where user_id = ${A} and date = '2027-01-02'`;
+  });
+
   it('an archived account does not enter the snapshot', async () => {
     await admin`update app.accounts set archived_at = now() where id = ${CC}`;
     expect((await load(A)).snapshot.accounts).toEqual([]);

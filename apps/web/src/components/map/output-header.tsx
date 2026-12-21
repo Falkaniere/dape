@@ -15,7 +15,7 @@ export function OutputHeader({ projection }: { projection: Projection }) {
         <ul className="list-disc pl-5 text-base leading-[1.4]">
           {projection.pendingItems.map((p) => <li key={`${p.type}-${p.id}`}>{p.description}</li>)}
         </ul>
-        <Link href="/chat" className={LINK}>Responder na conversa</Link>
+        <Link href="/first-run" className={LINK}>Completar meus dados</Link>
       </header>
     );
   }

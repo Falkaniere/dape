@@ -11,22 +11,23 @@ export const USER = '11111111-1111-4111-8111-111111111111';
 export function repoFake(existing: string[] = []) {
   const lines: RegistryInsert[] = [];
   const archived: string[] = [];
+  const archivedAt: { now: Date; today: string }[] = [];
   const repo: RegistryRepository = {
     insert: async (_tx, l) => void lines.push(l),
-    archive: async (_tx, _target, id) => (existing.includes(id) ? (archived.push(id), true) : false),
+    archive: async (_tx, _target, id, when) => (existing.includes(id) ? (archived.push(id), archivedAt.push(when), true) : false),
   };
-  return { repo, lines, archived };
+  return { repo, lines, archived, archivedAt };
 }
 
 export function depFake(existing: string[] = []) {
-  const { repo, lines, archived } = repoFake(existing);
+  const { repo, lines, archived, archivedAt } = repoFake(existing);
   let n = 0;
   const dep: RegistryDependencies = {
     repo,
     clock: { today: () => civilDate('2027-01-05'), now: () => new Date('2027-01-05T12:00:00Z') },
     ids: () => `id-${++n}`,
   };
-  return { dep, lines, archived };
+  return { dep, lines, archived, archivedAt };
 }
 
 export function fakeHandler(existing: string[] = []) {

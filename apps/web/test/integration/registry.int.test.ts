@@ -83,6 +83,14 @@ describe('registry (integration)', () => {
     expect(archived).toBe(true);
   });
 
+  it('removing a debt settles it today, and user B cannot do it', async () => {
+    const [{ id }] = (await admin`select id from app.debts where user_id = ${A} limit 1`) as unknown as [{ id: string }];
+    expect((await handleRegistry(dep, req('archive', { idempotency_key: newId(), type: 'debt', id }, 'b'))).status).toBe(404);
+    expect((await handleRegistry(dep, req('archive', { idempotency_key: newId(), type: 'debt', id }))).status).toBe(201);
+    const [{ settled }] = (await admin`select paid_off_at::text as settled from app.debts where id = ${id}`) as unknown as [{ settled: string }];
+    expect(settled).toBe('2027-01-05');
+  });
+
   it('a card pointing to another user\'s account fails (composite FK) and nothing is stored', async () => {
     const [{ id }] = (await admin`select id from app.accounts where user_id = ${A} limit 1`) as unknown as [{ id: string }];
     await expect(
