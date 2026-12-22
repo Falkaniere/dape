@@ -62,6 +62,9 @@ insert into app.ai_usage_monthly (user_id, month) values ('aaaaaaaa-aaaa-aaaa-aa
 insert into app.idempotency_keys (user_id, key, route, status_http) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', gen_random_uuid(), '/x', 200);
 insert into app.events (user_id, action, entity) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'x');
 
+insert into app.document_usage (user_id, document_id, month) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c7000000-0000-0000-0000-000000000001', '2027-01-01');
+insert into app.billing_events (id, user_id, type) values ('evt_a', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x');
+
 -- Insert commands per table (with A's user_id and valid A parents) and B inserts pointing at A parents.
 create table test.inserts (table_name text primary key, with_user_a text not null, child_of_b text);
 insert into test.inserts values
@@ -98,7 +101,10 @@ insert into test.inserts values
   ('ai_usage', $$insert into app.ai_usage (user_id, route, model) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'x')$$, null),
   ('ai_usage_monthly', $$insert into app.ai_usage_monthly (user_id, month) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-05-01')$$, null),
   ('idempotency_keys', $$insert into app.idempotency_keys (user_id, key, route, status_http) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', gen_random_uuid(), '/x', 200)$$, null),
-  ('events', $$insert into app.events (user_id, action, entity) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'x')$$, null);
+  ('events', $$insert into app.events (user_id, action, entity) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'x')$$, null),
+  ('subscriptions', $$insert into app.subscriptions (user_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$, null),
+  ('document_usage', $$insert into app.document_usage (user_id, document_id, month) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c7000000-0000-0000-0000-000000000001', '2027-05-01')$$, null),
+  ('billing_events', $$insert into app.billing_events (id, user_id, type) values ('evt_b', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x')$$, null);
 grant select on test.inserts to authenticated;
 
 select is_empty($$
@@ -118,13 +124,14 @@ select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbb
 -- select, update and delete on every catalog table
 select is_empty(format('select 1 from app.%I', t.relname), format('%s: B''s select over A''s data comes back empty', t.relname))
 from (select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname = 'app' and c.relkind in ('r', 'p') and c.relname not in ('profiles', 'preferences') order by c.relname) t;
+       where n.nspname = 'app' and c.relkind in ('r', 'p') and c.relname not in ('profiles', 'preferences', 'subscriptions') order by c.relname) t;
 
 -- profiles and preferences: B only sees their own rows (created by the trigger), never A's
 select is((select count(*)::int from app.profiles where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0, 'profiles: B does not see A''s row');
 select is((select count(*)::int from app.preferences where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0, 'preferences: B does not see A''s row');
+select is((select count(*)::int from app.subscriptions where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0, 'subscriptions: B does not see A''s row');
 
-select ok(test.update_afeta(t.relname) in ('0', 'without_grant') or t.relname in ('profiles', 'preferences'),
+select ok(test.update_afeta(t.relname) in ('0', 'without_grant') or t.relname in ('profiles', 'preferences', 'subscriptions'),
   format('%s: B''s update on A''s row affects 0 rows (or there is no grant)', t.relname))
 from (select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname = 'app' and c.relkind in ('r', 'p') order by c.relname) t;

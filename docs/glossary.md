@@ -31,6 +31,13 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 | desfazer / expurgo | undo / purge | |
 | proposta / lote / documento | proposal / batch / document | |
 | mensagem / conversa | message / conversation | |
+| assinatura / plano | subscription / plan | |
+| Degrau / Escada (planos) | `basic` / `plus` | UI keeps the PT-BR names; `step` already means something else |
+| teste grátis | trial | |
+| só-leitura | `read_only` | computed, never stored |
+| atraso / tolerância | `past_due` / `grace` | |
+| acesso liberado | entitlement | `app.current_entitlement()` |
+| cobrança | billing | |
 
 ## Screens, routes and modules
 
@@ -49,11 +56,13 @@ Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `re
 | app_privilegiado | `app_privileged` |
 | travar_usuario / criar_usuario | `lock_user` / `create_profile` |
 | reservar_custo_ia / acertar_custo_ia | `reserve_ai_cost` / `settle_ai_cost` |
+| — | `subscriptions` / `document_usage` / `billing_events` |
+| — | `current_entitlement` / `reserve_document` / `consume_document` / `release_document` / `reserve_plan_ai_cost` |
 | registrar_evento / _consentimento / _idempotencia | `record_event` / `record_consent` / `record_idempotency` |
 | revogar_consentimento / expurgar_expirados | `revoke_consent` / `purge_expired` |
 | inicio / fim (compromissos, rendas) | `start_date` / `end_date` (`end` is reserved in SQL) |
 
-Enums: `account_type` (checking, savings, cash, reserve, investment); `transaction_type` (expense, income, transfer, statement_payment, debt_payment, reversal); `transaction_source` (…, photo); `recurrence` (monthly, yearly, once); `income_type` (fixed, one_off, variable); `message_role` (user, assistant, system); `proposal_status` (pending, confirmed, discarded, expired); document status (uploaded, processed, failed, deleted).
+Enums: `account_type` (checking, savings, cash, reserve, investment); `transaction_type` (expense, income, transfer, statement_payment, debt_payment, reversal); `transaction_source` (…, photo); `recurrence` (monthly, yearly, once); `income_type` (fixed, one_off, variable); `message_role` (user, assistant, system); `proposal_status` (pending, confirmed, discarded, expired); `plan` (basic, plus); `subscription_status` (trialing, active, past_due, canceled); document status (uploaded, processed, failed, deleted).
 
 ## Names invented outside the original glossary
 

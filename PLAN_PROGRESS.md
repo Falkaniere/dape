@@ -416,3 +416,12 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 - Duplicatas também são detectadas ao atribuir o cartão; pagamento e saldo anterior da fatura não viram gasto; do parcelamento entram só as parcelas que faltam; fatura não paga pede o dia do pagamento (a partir de amanhã); cartão não é salvo duas vezes; arquivo enviado e não lido pode ser lido de novo.
 - **Aberto:** estorno e saldo anterior não pago só geram aviso; cartão escolhido errado não tem desfazer; sem vencimento legível a fatura não é retomada.
+
+## Planos pagos (`docs/superpowers/plans/2026-12-22-billing.md`)
+
+### PR 1: banco (branch `feat/billing-db`)
+- **Status:** DONE.
+- **DoD verificado:** lint, typecheck, 1039 testes unitários, 74 de integração, 380 pgTAP.
+- **Arquivos:** `supabase/migrations/0004_billing.sql`, `supabase/tests/040-billing.sql` (novo), `091-isolation-a-b.sql`, `server/adapters/db/schema.ts`, `docs/glossary.md`.
+- **Sem teste próprio:** `schema.ts` é declarativo e coberto por `schema-matches.int.test.ts`.
+- **Não verificado:** a migration no Supabase de produção (humano).
