@@ -173,6 +173,14 @@ describe('card statement lines that are not spending', () => {
     expect(leftOutWarnings(extraction({ lines: statementLines }))).toEqual([]);
   });
 
+  it('reads payments and refunds printed with a minus sign', () => {
+    const warnings = leftOutWarnings(extraction({ lines: [
+      line({ amount_text: '1.000,00', kind: 'previous_balance' }), line({ amount_text: '-1.000,00', direction: 'credit', kind: 'payment' }),
+      line({ amount_text: '- R$ 50,00', direction: 'credit', kind: 'refund' }),
+    ] }));
+    expect(warnings).toEqual([expect.stringContaining('50,00')]);
+  });
+
   it('warns about an unpaid previous balance and about refunds left out', () => {
     const warnings = leftOutWarnings(extraction({ lines: [
       line({ amount_text: '900,00', kind: 'previous_balance' }), line({ amount_text: '600,00', direction: 'credit', kind: 'payment' }),

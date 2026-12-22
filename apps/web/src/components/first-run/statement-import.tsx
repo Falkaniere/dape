@@ -16,6 +16,7 @@ type Batch = BatchForReview & { card?: CardDraft | null };
 type ProcessResponse = ({ type: 'batch' } & Batch) | { type: 'failure'; text: string } | { type: 'not_found' } | { error: { message: string } };
 
 interface Props {
+  today: string;
   accounts: NamedRecord[];
   cards: NamedRecord[];
   pending: { batchId: string; items: ItemReview[] } | null;
@@ -25,7 +26,7 @@ interface Props {
 const needsCard = (batch: Batch): boolean => batch.items.some((i) => i.missing.some((m) => m.field === 'paymentMethod'));
 
 /** Latest card statement → card → review → "already paid?". Optional: the Map works without it. */
-export function StatementImport({ accounts, cards, pending, send = (...a) => fetch(...a) }: Props) {
+export function StatementImport({ today, accounts, cards, pending, send = (...a) => fetch(...a) }: Props) {
   const [batch, setBatch] = useState<Batch | null>(pending && { ...pending, warnings: [] });
   const [reading, setReading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function StatementImport({ accounts, cards, pending, send = (...a) => fet
           onAssign={(items) => setBatch({ ...batch, items })}
         />
       )}
-      {batch !== null && !needsCard(batch) && answer === null && <StatementPaidStep onAnswer={(payOn) => setAnswer({ payOn })} />}
+      {batch !== null && !needsCard(batch) && answer === null && <StatementPaidStep today={today} onAnswer={(payOn) => setAnswer({ payOn })} />}
       {batch !== null && !needsCard(batch) && answer !== null && <BatchReview batch={batch} send={send} onDecide={(r) => setConfirmed(r.confirmed > 0)} />}
       {batch !== null && answer !== null && confirmed && <StatementPayment batchId={batch.batchId} payOn={answer.payOn} send={sender} />}
       <Link href="/map" className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : 'Ver meu mapa'}</Link>

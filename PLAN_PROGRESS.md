@@ -411,3 +411,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Decisões:** sem migração; o mês da fatura é o mês do vencimento impresso (um vencimento empurrado para o mês seguinte por dia útil cai no mês impresso); o total e os avisos da leitura não são guardados, então a revisão retomada não os mostra; sem vencimento legível, a fatura não é retomada nem marcada como paga.
 - **Sem teste próprio:** páginas, rotas e o adaptador `batches-repository-sql.ts` são cobertos por integração/e2e. Parte dos testes de servidor foi escrita junto com o código, sem a etapa vermelha.
 - **Não verificado:** leitura de uma fatura real (T43/T47, depende de pessoa).
+
+### Ajustes após a revisão (PR 56)
+
+- Duplicatas também são detectadas ao atribuir o cartão; pagamento e saldo anterior da fatura não viram gasto; do parcelamento entram só as parcelas que faltam; fatura não paga pede o dia do pagamento (a partir de amanhã); cartão não é salvo duas vezes; arquivo enviado e não lido pode ser lido de novo.
+- **Aberto:** estorno e saldo anterior não pago só geram aviso; cartão escolhido errado não tem desfazer; sem vencimento legível a fatura não é retomada.

@@ -89,7 +89,8 @@ function spendingLines(extraction: Extraction): ExtractedLine[] {
 
 function sumOf(lines: ExtractedLine[], kind: ExtractedLine['kind']): number {
   return lines.filter((l) => l.kind === kind).reduce((sum, l) => {
-    const amount = parseBrlAmount(l.amount_text);
+    // Payments and refunds are often printed with a minus sign; the kind already says which way they go.
+    const amount = parseBrlAmount(l.amount_text.replace(/[-−]/g, '').trim());
     return amount.ok ? sum + amount.value : sum;
   }, 0);
 }
