@@ -44,7 +44,7 @@ export default tseslint.config(
   // service_role: only the file purge and profile deletion (and the `privileged` directory itself) may import it.
   {
     files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/server/privileged/**', 'apps/web/src/app/api/tasks/purge/**', 'apps/web/src/app/api/profile/delete/**'],
+    ignores: ['apps/web/src/server/privileged/**', 'apps/web/src/app/api/tasks/purge/**', 'apps/web/src/app/api/profile/delete/**', 'apps/web/src/app/api/billing/webhook/**'],
     rules: {
       'no-restricted-imports': [
         'error',

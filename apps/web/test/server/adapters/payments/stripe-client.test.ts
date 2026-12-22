@@ -59,4 +59,16 @@ describe('Stripe client', () => {
   it('an answer without a URL is an error', async () => {
     await expect(build({}).client.createPortal('cus_1')).rejects.toThrow('stripe_invalid_response');
   });
+
+  it('reads a subscription', async () => {
+    const m = build({
+      id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: 'u1' }, cancel_at_period_end: false, cancel_at: 1804507200,
+      items: { data: [{ current_period_end: 1804507200, price: { id: 'price_plus' } }] },
+    });
+    expect(await m.client.subscription('sub_1')).toEqual({
+      id: 'sub_1', customerId: 'cus_1', userId: 'u1', status: 'active', plan: 'plus', periodEnd: new Date('2027-03-08T12:00:00Z'),
+      endedAt: null, cancelAtPeriodEnd: true, cancellationReason: null,
+    });
+    expect(m.calls[0]!.init.method).toBe('GET');
+  });
 });
