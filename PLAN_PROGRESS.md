@@ -467,3 +467,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `components/documents/multi-import.tsx`, `document-upload.tsx`, `plan-view.ts`.
 - **Decisões:** um arquivo é revisado antes de o próximo ser lido (para a suspeita de duplicidade valer entre meses); o servidor não tem rota nova, porque cada arquivo já passa pelo limite do plano; o recurso some com a cobrança desligada.
 - **Risco:** faturas de meses seguidos repetem parcelas; conferir com faturas reais se a suspeita de duplicidade pega.
+
+### PR 9: termos, privacidade, e2e e guia (branch `feat/billing-launch`)
+- **Status:** DONE, menos o e-mail de contato nos termos (**PENDING (HUMANO)**) e a revisão dos textos.
+- **Arquivos:** `content/{terms,privacy}.md`, `e2e/billing.spec.ts`, `playwright.config.ts` (segundo servidor com cobrança ligada), `docs/billing-launch.md`.
+- **Limite do e2e:** a Stripe é simulada no navegador e no banco; checkout, portal e webhook reais não passam por ele.
+- **Sem teste próprio:** textos e configuração.
