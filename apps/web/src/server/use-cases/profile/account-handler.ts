@@ -31,6 +31,7 @@ const MESSAGES = {
   confirmation: 'Digite a palavra "excluir" para confirmar.',
   no_email: 'Sua conta não tem e-mail para receber o código. Fale com o suporte.',
   code: 'Esse código não confere ou já venceu. Peça um novo.',
+  subscription: 'Não consegui cancelar sua assinatura agora, então nada foi excluído. Tente de novo daqui a pouco.',
 } as const;
 
 /** POST /api/profile/delete. Irreversible: requires the typed "excluir" and the OTP code of the session e-mail. */
@@ -44,5 +45,5 @@ export async function handleDeletion(
   if (!body.success) return { status: 422, body: { error: { field: 'confirmation', message: MESSAGES.confirmation } } };
   const r = await deleteProfile(dep.deletion, claims, body.data);
   if (r.type === 'deleted') return { status: 200, body: { ok: true } };
-  return { status: r.reason === 'code' ? 403 : 422, body: { error: { field: r.reason, message: MESSAGES[r.reason] } } };
+  return { status: r.reason === 'code' ? 403 : r.reason === 'subscription' ? 502 : 422, body: { error: { field: r.reason, message: MESSAGES[r.reason] } } };
 }

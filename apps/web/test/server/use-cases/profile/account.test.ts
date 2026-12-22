@@ -82,6 +82,7 @@ function deletion(codeOk = true) {
     codes: { verify: async (email, code) => (calls.push(`code:${email}:${code}`), codeOk) },
     storage: { deleteValue: async () => undefined, deletePrefix: async (p) => void calls.push(`prefix:${p}`) },
     profiles: { deleteValue: async (id) => void calls.push(`user:${id}`) },
+    subscriptions: { cancelFor: async (id) => void calls.push(`cancel:${id}`) },
     logger: { info: (e) => void logs.push(e), error: (e) => void logs.push(e) },
   };
   return { dep, calls, logs };
@@ -108,10 +109,19 @@ describe('deleteProfile', () => {
   it('all good: deletes the Storage prefix, then the user, and records only an anonymous counter', async () => {
     const e = deletion();
     expect(await deleteProfile(e.dep, CLAIMS, { confirmation: ' Excluir ', code: '123456' })).toEqual({ type: 'deleted' });
-    expect(e.calls).toEqual(['code:a@b.com:123456', `prefix:${CLAIMS.sub}`, `user:${CLAIMS.sub}`]);
+    expect(e.calls).toEqual(['code:a@b.com:123456', `cancel:${CLAIMS.sub}`, `prefix:${CLAIMS.sub}`, `user:${CLAIMS.sub}`]);
     expect(e.logs).toEqual([{ route: 'conta/excluida', status: 200, duration_ms: 0 }]);
     expect(JSON.stringify(e.logs)).not.toContain(CLAIMS.sub);
     expect(JSON.stringify(e.logs)).not.toContain('a@b.com');
+  });
+});
+
+describe('deleteProfile with a subscription that cannot be cancelled', () => {
+  it('deletes nothing', async () => {
+    const e = deletion();
+    e.dep.subscriptions = { cancelFor: async () => { throw new Error('stripe_500'); } };
+    expect(await deleteProfile(e.dep, CLAIMS, { confirmation: 'excluir', code: '123456' })).toEqual({ type: 'refused', reason: 'subscription' });
+    expect(e.calls).toEqual(['code:a@b.com:123456']);
   });
 });
 

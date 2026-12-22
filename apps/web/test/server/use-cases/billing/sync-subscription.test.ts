@@ -98,6 +98,14 @@ describe('handleProviderEvent', () => {
   });
 });
 
+describe('orphan subscription', () => {
+  it('a live subscription without an account is logged', async () => {
+    const m = build({ result: 'unknown_user' });
+    await handleProviderEvent(m.dep, { id: 'e', type: 'invoice.paid', data: { object: { subscription: 'sub_1' } } });
+    expect(m.errors).toContainEqual({ route: 'billing/orphan_subscription', status: 409, duration_ms: 0 });
+  });
+});
+
 describe('reconcileSubscriptions', () => {
   it('rereads each open subscription and keeps going after a failure', async () => {
     const m = build({ broken: true });

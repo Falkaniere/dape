@@ -33,6 +33,7 @@ describe('subscription writer (integration)', () => {
     expect(await writer.apply(A, event, () => ({ ...change, status: 'canceled' }))).toBe('duplicate');
     const own = await executor.withUserDbTransaction({ sub: A, role: 'authenticated' }, (tx) => new SubscriptionsRepositorySql().current(tx));
     expect(own).toMatchObject({ status: 'active', customerId: 'cus_int', subscriptionId: 'sub_int' });
+    expect(await writer.openOf(A)).toBe('sub_int');
     expect(await writer.open()).toContainEqual({ userId: A, subscriptionId: 'sub_int' });
   });
 

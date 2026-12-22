@@ -51,13 +51,16 @@ async function sync(dep: SyncDependencies, subscriptionId: string, event: { id: 
   // The state is read from the provider, so events that arrive out of order cannot roll it back.
   const current = await dep.source.subscription(subscriptionId);
   if (!current.userId) return 'ignored' as const;
-  return dep.writer.apply(current.userId, event, (row) => {
+  const result = await dep.writer.apply(current.userId, event, (row) => {
     const change = subscriptionChange(current, row, dep.now());
     const duplicated = !change && row.subscriptionId !== null && row.subscriptionId !== current.id && current.status === 'active';
     // Charged twice: someone has to refund it by hand.
     if (duplicated) dep.logger.error({ route: 'billing/duplicate_subscription', status: 409, duration_ms: 0 });
     return change;
   });
+  // A live subscription of a deleted account: cancel and refund by hand.
+  if (result === 'unknown_user' && current.status !== 'canceled') dep.logger.error({ route: 'billing/orphan_subscription', status: 409, duration_ms: 0 });
+  return result;
 }
 
 export async function handleProviderEvent(dep: SyncDependencies, event: ProviderEvent) {

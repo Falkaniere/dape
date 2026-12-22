@@ -118,6 +118,7 @@ describe('delete profile (integration)', () => {
         storage: { deleteValue: async () => undefined, deletePrefix: async (p) => void removed.push(p) },
         // in the local database "auth.admin.deleteUser" is a delete on auth.users; the cascade does the rest
         profiles: { deleteValue: async (id) => void (await admin`delete from auth.users where id = ${id}`) },
+        subscriptions: { cancelFor: async () => undefined },
         logger: { info: () => undefined, error: () => undefined },
       },
       { ...claims(A), email: 'ab7@test.dev' },

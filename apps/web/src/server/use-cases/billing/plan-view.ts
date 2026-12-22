@@ -9,6 +9,10 @@ export interface PlanView {
   plan: Entitlement['plan'];
   /** Day of the first charge when subscribing now; `null`: charged right away. */
   firstCharge: string | null;
+  /** Situation shown in Settings. */
+  situation: string;
+  documentsUsed: number;
+  documentsLimit: number;
 }
 
 const DAY = 86_400_000;
@@ -37,6 +41,15 @@ function notice(e: Entitlement, subscribed: boolean, now: Date): PlanView['notic
   return null;
 }
 
+function situation(e: Entitlement, subscribed: boolean): string {
+  if (e.access === 'read_only') return 'Sem assinatura ativa.';
+  if (e.access === 'trial') return `Teste grátis até ${day(e.trialEndsAt)}.${subscribed ? ' Depois disso, a assinatura é cobrada.' : ''}`;
+  if (e.access === 'grace') return 'Pagamento atrasado.';
+  if (!e.currentPeriodEnd) return 'Assinatura ativa.';
+  const end = day(e.currentPeriodEnd);
+  return e.cancelAtPeriodEnd || e.status === 'canceled' ? `Cancelada. O acesso vale até ${end}.` : `Próxima cobrança em ${end}.`;
+}
+
 /** What the screens say about the plan. The server's checks do not depend on this. */
 export function planView(e: Entitlement, subscribed: boolean, now: Date): PlanView {
   const keepsTrial = e.access === 'trial' && e.trialEndsAt.getTime() - now.getTime() > MIN_TRIAL;
@@ -46,5 +59,8 @@ export function planView(e: Entitlement, subscribed: boolean, now: Date): PlanVi
     subscribed,
     plan: e.plan,
     firstCharge: keepsTrial ? day(e.trialEndsAt) : null,
+    situation: situation(e, subscribed),
+    documentsUsed: e.documentsUsed,
+    documentsLimit: e.documentsLimit,
   };
 }
