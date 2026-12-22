@@ -13,6 +13,8 @@ export interface PlanView {
   situation: string;
   documentsUsed: number;
   documentsLimit: number;
+  /** Documents left for a several-files import; `null` when the plan has no such import. */
+  multiMonthSlots: number | null;
 }
 
 const DAY = 86_400_000;
@@ -62,5 +64,6 @@ export function planView(e: Entitlement, subscribed: boolean, now: Date): PlanVi
     situation: situation(e, subscribed),
     documentsUsed: e.documentsUsed,
     documentsLimit: e.documentsLimit,
+    multiMonthSlots: e.multiMonth ? Math.max(0, e.documentsLimit - e.documentsUsed) : null,
   };
 }

@@ -48,3 +48,12 @@ describe('DocumentSubmission', () => {
     expect(JSON.parse((send.mock.calls.find((c) => String(c[0]).includes('/process'))?.[1] as RequestInit).body as string)).toEqual({ payment_method_id: null });
   });
 });
+
+describe('DocumentSubmission with several-files import', () => {
+  it('appears only when the plan has it', () => {
+    const { rerender } = render(<DocumentSubmission paymentMethods={paymentMethods} />);
+    expect(screen.queryByLabelText('Até 6 arquivos de uma vez')).toBeNull();
+    rerender(<DocumentSubmission paymentMethods={paymentMethods} multiMonthSlots={6} />);
+    expect(screen.getByLabelText('Até 6 arquivos de uma vez')).toBeInTheDocument();
+  });
+});

@@ -16,7 +16,8 @@ export default async function Page() {
   const claims = await requireSession();
   const { chat } = chatDependencies();
   const consented = await chat.executor.withUserDbTransaction(claims, (tx) => verifyConsent(chat.usage, tx));
-  const blocked = (await loadPlanView())?.blocked ?? null;
+  const plan = await loadPlanView();
+  const blocked = plan?.blocked ?? null;
   // Without access there is nothing to consent to: the person only reads the history.
   if (!consented && blocked === null) {
     return (
@@ -36,7 +37,7 @@ export default async function Page() {
       <h1 className={`${TITLE} px-6 pt-14 pb-3 lg:pt-6`}>Conversa</h1>
       <ChatClient
         messages={messages} paymentMethods={paymentMethods} blocked={blocked}
-        attachment={<DocumentSubmission paymentMethods={paymentMethods} />}
+        attachment={<DocumentSubmission paymentMethods={paymentMethods} multiMonthSlots={plan?.multiMonthSlots ?? null} />}
       />
     </main>
   );
