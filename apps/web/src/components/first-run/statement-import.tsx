@@ -10,6 +10,7 @@ import { BUTTON_CONTORNO, CARD } from '../styles';
 import { StatementCardStep } from './statement-card-step';
 import type { CardDraft, NamedRecord } from './statement-card-step';
 import { StatementPaidStep } from './statement-paid-step';
+import { StatementPayment } from './statement-payment';
 
 type Batch = BatchForReview & { card?: CardDraft | null };
 type ProcessResponse = ({ type: 'batch' } & Batch) | { type: 'failure'; text: string } | { type: 'not_found' } | { error: { message: string } };
@@ -29,6 +30,8 @@ export function StatementImport({ accounts, cards, pending, send = (...a) => fet
   const [reading, setReading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [answer, setAnswer] = useState<{ payOn: string | null } | null>(null);
+  const [sender] = useState(() => send);
 
   async function read(documentId: string) {
     setReading(true);
@@ -53,8 +56,9 @@ export function StatementImport({ accounts, cards, pending, send = (...a) => fet
           onAssign={(items) => setBatch({ ...batch, items })}
         />
       )}
-      {batch !== null && !needsCard(batch) && <BatchReview batch={batch} send={send} onDecide={(r) => setConfirmed(r.confirmed > 0)} />}
-      {batch !== null && confirmed && <StatementPaidStep batchId={batch.batchId} send={send} />}
+      {batch !== null && !needsCard(batch) && answer === null && <StatementPaidStep onAnswer={(payOn) => setAnswer({ payOn })} />}
+      {batch !== null && !needsCard(batch) && answer !== null && <BatchReview batch={batch} send={send} onDecide={(r) => setConfirmed(r.confirmed > 0)} />}
+      {batch !== null && answer !== null && confirmed && <StatementPayment batchId={batch.batchId} payOn={answer.payOn} send={sender} />}
       <Link href="/map" className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : 'Ver meu mapa'}</Link>
     </div>
   );

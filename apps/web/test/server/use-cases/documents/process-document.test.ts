@@ -10,7 +10,7 @@ import type { NewProposal } from '@/server/ports/proposals-repository';
 import { golden02 } from '../../ai/tools/support';
 
 const CLAIMS = { sub: 'u1', role: 'authenticated' as const };
-const line = (over: Record<string, unknown> = {}) => ({ date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', installment_text: null, ...over });
+const line = (over: Record<string, unknown> = {}) => ({ date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', kind: 'charge', installment_text: null, ...over });
 const doc = (lines: unknown[], over: Record<string, unknown> = {}) => ({
   document_type: 'card_statement', issuer_text: 'Itaú', closing_text: null, due_date_text: '10/03', total_text: null, lines, warnings: [], ...over,
 });

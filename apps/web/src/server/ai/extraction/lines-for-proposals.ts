@@ -26,7 +26,7 @@ function lineType(direction: ExtractedLine['direction'], documentType: Extractio
 
 /** Each line becomes the SAME input as the form and the AI (`TransactionInput`); the interpreter is `createProposal` (core). */
 export function linesToInputs(extraction: Extraction, paymentMethodId: string | null): LineForProposal[] {
-  return extraction.lines.map((l) => ({
+  return spendingLines(extraction).map((l) => ({
     input: {
       type: lineType(l.direction, extraction.document_type),
       amount_text: l.amount_text,
@@ -79,6 +79,31 @@ function closestDate(text: string | null, today: CivilDate): CivilDate | null {
     return d.ok ? [d.value] : [];
   });
   return readings.sort((a, b) => distance(a) - distance(b))[0] ?? null;
+}
+
+/** On a card statement, paying the last one and the balance it left are not new spending. */
+function spendingLines(extraction: Extraction): ExtractedLine[] {
+  if (extraction.document_type !== 'card_statement') return extraction.lines;
+  return extraction.lines.filter((l) => l.kind !== 'payment' && l.kind !== 'previous_balance');
+}
+
+function sumOf(lines: ExtractedLine[], kind: ExtractedLine['kind']): number {
+  return lines.filter((l) => l.kind === kind).reduce((sum, l) => {
+    const amount = parseBrlAmount(l.amount_text);
+    return amount.ok ? sum + amount.value : sum;
+  }, 0);
+}
+
+/** What a card statement charges that the app does not record, told to the user with amounts computed by code. */
+export function leftOutWarnings(extraction: Extraction): string[] {
+  if (extraction.document_type !== 'card_statement') return [];
+  const carried = sumOf(extraction.lines, 'previous_balance') - sumOf(extraction.lines, 'payment');
+  const refunded = sumOf(extraction.lines, 'refund');
+  const money = (value: number): string => formatBrl(value as Parameters<typeof formatBrl>[0]);
+  return [
+    carried > 0 ? `Ficou um saldo da fatura anterior de ${money(carried)} que não entra nos lançamentos. Anote em Contas se ainda for pagar.` : null,
+    refunded > 0 ? `Há estorno de ${money(refunded)} que o app não desconta sozinho: o valor da fatura aqui pode ficar maior que o real.` : null,
+  ].filter((w): w is string => w !== null);
 }
 
 export type Reconciliation =

@@ -1,5 +1,5 @@
 import {
-  referenceMonthOf, statementDefaultDates, detectDuplicates, nationalBankHolidays, generateInstallments,
+  referenceMonthOf, statementDefaultDates, nationalBankHolidays, generateInstallments,
   formatBrl, formatBrDate, addMonths, lastValidDay,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
@@ -8,7 +8,8 @@ import type { NewStatement, NewInstallment, NewTransaction, TransactionsReposito
 import type { ProposalsRepository } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
-import { duplicateAmount, firstStatementMonth } from './statement-plan';
+import { findSuspicions } from './find-suspicions';
+import { currentStatementMonth } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData } from '../../validation/transaction-input';
 
@@ -49,11 +50,11 @@ function buildInstallments(
     const card = find(s.cards, d.paymentMethodId);
     if (!card) throw new Error('Proposal card no longer exists');
     const known = s.statements.filter((f) => f.cardId === card.id);
-    const first = firstStatementMonth({
-      date, card, statements: s.statements, statementMonth: d.statementMonth as ReferenceMonth | null,
-      documentInstallment: d.installments > 1 ? d.documentInstallment : null,
-    });
-    const g = generateInstallments({ total: amount, n: d.installments, rate, firstReferenceMonth: first });
+    const plan = d.installments > 1 ? d.documentInstallment : null;
+    const first = currentStatementMonth({ date, card, statements: s.statements, statementMonth: d.statementMonth as ReferenceMonth | null, documentInstallment: plan });
+    // A statement plan keeps only what is still to be charged, numbered as printed: past statements are settled history.
+    const skipped = plan === null ? 0 : plan.number - 1;
+    const g = generateInstallments({ total: amount, n: d.installments - skipped, rate, firstReferenceMonth: first });
     const newItems = new Map<string, NewStatement>();
     const installments = g.installments.map((p): NewInstallment => {
       const knownItem = known.find((f) => f.referenceMonth === p.referenceMonth);
@@ -68,7 +69,7 @@ function buildInstallments(
           statementId = newItem.id;
         }
       }
-      return { id: ids(), transactionId, number: p.number, total: p.total, amount: p.amount, statementId, dueAt: null, referenceMonth: p.referenceMonth };
+      return { id: ids(), transactionId, number: p.number + skipped, total: d.installments, amount: p.amount, statementId, dueAt: null, referenceMonth: p.referenceMonth };
     });
     return { installments, newStatements: [...newItems.values()] };
   }
@@ -132,14 +133,8 @@ export async function confirmProposal(
 
   const { snapshot } = await dep.snapshot.load(tx);
   let duplicateOfId: string | null = null;
-  if ((d.type === 'expense' || d.type === 'income') && d.paymentMethodId !== null && (d.installments === 1 || d.documentInstallment !== null)) {
-    const suspicions = detectDuplicates(
-      {
-        amount: duplicateAmount(d), date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
-        cardId: d.paymentMethodType === 'card' ? d.paymentMethodId : null, source: d.source, externalId: null, installment: d.documentInstallment,
-      },
-      snapshot.transactions, snapshot.installments,
-    );
+  {
+    const suspicions = findSuspicions(d, snapshot);
     if (suspicions.length > 0) {
       if (!options.confirmAnyway) {
         const texts = suspicions.flatMap((s) => {

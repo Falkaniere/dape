@@ -1,5 +1,5 @@
 import { formatBrDate, formatBrl } from '@dape/core';
-import type { Cents, CivilDate } from '@dape/core';
+import type { CivilDate } from '@dape/core';
 import type { BatchProposal } from '../../ports/batches-repository';
 import type { ProposalData } from '../../validation/transaction-input';
 import { duplicateAmount } from '../proposals/statement-plan';
@@ -15,7 +15,7 @@ const QUESTIONS: Readonly<Record<string, string>> = {
 function summaryOf(d: ProposalData): string {
   const plan = d.documentInstallment;
   return [
-    d.amount === null ? null : formatBrl(duplicateAmount(d) as Cents),
+    d.amount === null ? null : formatBrl(duplicateAmount(d)),
     plan === null ? null : `parcela ${plan.number} de ${plan.total}`,
     d.description || null,
     d.date === null ? null : formatBrDate(d.date as CivilDate),

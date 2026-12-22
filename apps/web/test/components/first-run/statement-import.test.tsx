@@ -39,8 +39,8 @@ describe('StatementImport', () => {
     expect((await screen.findByLabelText<HTMLInputElement>('Nome do cartão')).value).toBe('Banco');
     expect(screen.getByLabelText<HTMLInputElement>('Dia que a fatura fecha').value).toBe('3');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Já paguei' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
     expect(await screen.findByText('Anotei o pagamento dessa fatura.')).toBeTruthy();
     expect(calls.find((c) => c.url === '/api/registry/cards')?.body).toMatchObject({ name: 'Banco', closing_day: 3, due_day: 10, payment_account_id: 'a1' });
     expect(calls.find((c) => c.url === '/api/batches/b1/card')?.body).toEqual({ card_id: 'card1' });
@@ -48,6 +48,7 @@ describe('StatementImport', () => {
 
   it('resumes a review that already has its card', () => {
     render(<StatementImport accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={fake({}).send} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Já paguei' }));
     expect(screen.getByRole('button', { name: 'Confirmar todas' })).toBeTruthy();
     expect(screen.queryByText('O documento não trouxe um total para conferir.')).toBeNull();
   });
@@ -56,7 +57,7 @@ describe('StatementImport', () => {
     const { send, calls } = fake({ '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] } });
     render(<StatementImport accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
-    expect(await screen.findByRole('button', { name: 'Confirmar todas' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Já paguei' })).toBeTruthy();
     expect(calls[0]?.body).toEqual({ card_id: 'card9' });
   });
 
@@ -73,5 +74,35 @@ describe('StatementImport', () => {
     choose();
     expect((await screen.findByRole('alert')).textContent).toContain('não parece uma fatura de cartão');
     expect(screen.queryByRole('button', { name: 'Salvar cartão' })).toBeNull();
+  });
+
+  it('asks when an unpaid statement will be paid and schedules it', async () => {
+    const { send, calls } = fake({ '/api/batches/b1/decide': { confirmed: 1, discarded: 0 }, '/api/batches/b1/paid': { type: 'scheduled' } });
+    render(<StatementImport accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={send} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ainda não' }));
+    fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), { target: { value: '2027-01-12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
+    expect(await screen.findByText('Anotei o pagamento para o dia que você escolheu.')).toBeTruthy();
+    expect(calls.find((c) => c.url === '/api/batches/b1/paid')?.body).toEqual({ pay_on: '2027-01-12' });
+  });
+
+  it('retries only the assignment when the card was already saved', async () => {
+    let assigns = 0;
+    const urls: string[] = [];
+    const send = (async (url: string) => {
+      urls.push(url);
+      if (url === '/api/registry/cards') return new Response(JSON.stringify({ id: 'card1' }), { status: 201 });
+      return new Response(JSON.stringify(++assigns === 1 ? {} : { items: [ready] }), { status: assigns === 1 ? 500 : 200 });
+    }) as typeof fetch;
+    render(<StatementImport accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
+    fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Banco' } });
+    fireEvent.change(screen.getByLabelText('Dia que a fatura fecha'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Dia que a fatura vence'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
+    await screen.findByRole('button', { name: 'Já paguei' });
+    expect(urls.filter((u) => u === '/api/registry/cards')).toHaveLength(1);
   });
 });

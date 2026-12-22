@@ -15,6 +15,7 @@ export const extractionSchema = z.strictObject({
       description: z.string(),
       amount_text: z.string(),
       direction: z.enum(['debit', 'credit', 'unknown']),
+      kind: z.enum(['charge', 'refund', 'payment', 'previous_balance']),
       installment_text: z.string().nullable(),
     }),
   ),

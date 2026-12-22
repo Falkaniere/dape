@@ -18,15 +18,15 @@ const data: ProposalData = {
 };
 const line: BatchProposal = { id: 'p1', status: 'pending', missingFields: ['paymentMethod'], hasDuplicateSuspicion: false, data };
 
-function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a' }]) {
-  const updates: { id: string; data: ProposalData; missing: string[] }[] = [];
+function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a' }], transactions: unknown[] = []) {
+  const updates: { id: string; data: ProposalData; missing: string[]; duplicateOf: string | null }[] = [];
   const dep = {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
     batches: {
       batchProposals: async () => lines, pendingId: async () => (lines === null ? null : 'b1'),
-      updateProposal: async (_t: never, id: string, d: ProposalData, missing: string[]) => void updates.push({ id, data: d, missing }),
+      updateProposal: async (_t: never, id: string, d: ProposalData, missing: string[], duplicateOf: string | null) => void updates.push({ id, data: d, missing, duplicateOf }),
     } as never,
-    snapshot: { load: async () => ({ snapshot: { cards } as Snapshot, dataVersion: 1 }) },
+    snapshot: { load: async () => ({ snapshot: { cards, transactions, installments: [] } as unknown as Snapshot, dataVersion: 1 }) },
   };
   return { dep, updates };
 }
@@ -36,7 +36,7 @@ describe('assignCard', () => {
   it('puts the lines on the card and expands the installment plan', async () => {
     const { dep, updates } = build([line]);
     const r = await assignCard(dep, claims, 'b1', CARD);
-    expect(updates[0]).toMatchObject({ id: 'p1', missing: [], data: { paymentMethodId: CARD, paymentMethodType: 'card', installments: 10, amount: 100000, totalAmount: 100000 } });
+    expect(updates[0]).toMatchObject({ id: 'p1', missing: [], data: { paymentMethodId: CARD, paymentMethodType: 'card', installments: 10, amount: 80000, totalAmount: 80000 } });
     expect(r).toMatchObject({ type: 'batch', items: [{ proposalId: 'p1', status: 'pending', checkedByDefault: true, summary: 'R$ 100,00 · parcela 3 de 10 · Loja · 05/11/2026' }] });
   });
 
@@ -49,6 +49,16 @@ describe('assignCard', () => {
   it('a card that is not the user\'s, or an unknown batch, is not found', async () => {
     expect(await assignCard(build([line], []).dep, claims, 'b1', CARD)).toEqual({ type: 'not_found' });
     expect(await assignCard(build(null).dep, claims, 'b1', CARD)).toEqual({ type: 'not_found' });
+  });
+});
+
+describe('assignCard duplicates', () => {
+  it('leaves unchecked a line that is already recorded on that card', async () => {
+    const plain = { ...line, data: { ...data, documentInstallment: null, date: '2026-12-20' } };
+    const { dep, updates } = build([plain], undefined, [{ id: 't9', cardId: CARD, accountId: null, totalAmount: 10000, date: '2026-12-20', description: 'Loja', source: 'manual', externalId: null }]);
+    const r = await assignCard(dep, claims, 'b1', CARD);
+    expect(updates[0]?.duplicateOf).toBe('t9');
+    expect(r).toMatchObject({ items: [{ checkedByDefault: false, duplicateSuspicions: [expect.any(String)] }] });
   });
 });
 

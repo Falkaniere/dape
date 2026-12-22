@@ -3,14 +3,14 @@ import { PDFDocument } from 'pdf-lib';
 import { splitPdf } from '@/server/ai/extraction/split-pdf';
 import { PAGES_BY_RANGE, extractDocument } from '@/server/ai/extraction/extract-document';
 import type { AccumulatedUsage } from '@/server/ai/extraction/extract-document';
-import { reconcileBatch, parseDocumentInstallment, linesToInputs } from '@/server/ai/extraction/lines-for-proposals';
+import { reconcileBatch, parseDocumentInstallment, linesToInputs, leftOutWarnings } from '@/server/ai/extraction/lines-for-proposals';
 import { extractionSchema, extractionJsonSchema } from '@/server/ai/extraction/extraction-schema';
 import type { Extraction } from '@/server/ai/extraction/extraction-schema';
 import { AiError } from '@/server/ports/ai-client';
 import type { AiClient, AiRequest, AiResponse } from '@/server/ports/ai-client';
 
 const line = (over: Partial<Extraction['lines'][number]> = {}): Extraction['lines'][number] => ({
-  date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', installment_text: null, ...over,
+  date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', kind: 'charge', installment_text: null, ...over,
 });
 const extraction = (over: Partial<Extraction> = {}): Extraction => ({
   document_type: 'card_statement', issuer_text: 'Itaú', closing_text: '03/03', due_date_text: '10/03', total_text: '84,90', lines: [line()], warnings: [], ...over,
@@ -151,5 +151,35 @@ describe('splitPdf', () => {
     expect(ranges).toHaveLength(3);
     const counts = await Promise.all(ranges.map(async (f) => (await PDFDocument.load(f)).getPageCount()));
     expect(counts).toEqual([4, 4, 1]);
+  });
+});
+
+describe('card statement lines that are not spending', () => {
+  const statementLines = [
+    line({ description: 'SALDO ANTERIOR', amount_text: '900,00', kind: 'previous_balance' }),
+    line({ description: 'PAGAMENTO', amount_text: '900,00', direction: 'credit', kind: 'payment' }),
+    line({ description: 'LOJA', amount_text: '50,00' }),
+  ];
+
+  it('drops payments and the previous balance', () => {
+    expect(linesToInputs(extraction({ lines: statementLines }), null).map((l) => l.input.description)).toEqual(['LOJA']);
+  });
+
+  it('keeps them on an account statement', () => {
+    expect(linesToInputs(extraction({ document_type: 'account_bank_statement', lines: statementLines }), null)).toHaveLength(3);
+  });
+
+  it('says nothing when the previous balance was paid in full', () => {
+    expect(leftOutWarnings(extraction({ lines: statementLines }))).toEqual([]);
+  });
+
+  it('warns about an unpaid previous balance and about refunds left out', () => {
+    const warnings = leftOutWarnings(extraction({ lines: [
+      line({ amount_text: '900,00', kind: 'previous_balance' }), line({ amount_text: '600,00', direction: 'credit', kind: 'payment' }),
+      line({ amount_text: '30,00', direction: 'credit', kind: 'refund' }),
+    ] }));
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain('300,00');
+    expect(warnings[1]).toContain('30,00');
   });
 });

@@ -58,7 +58,8 @@ describe('statement routes', () => {
   });
 
   it('paid statement: 401 and unknown batch', async () => {
-    expect((await handleStatementPaid(build(false), { batchId: UUID, credentials: cred })).status).toBe(401);
-    expect((await handleStatementPaid(build(), { batchId: UUID, credentials: cred })).status).toBe(404);
+    expect((await handleStatementPaid(build(false), { batchId: UUID, body: null, credentials: cred })).status).toBe(401);
+    expect((await handleStatementPaid(build(), { batchId: UUID, body: null, credentials: cred })).status).toBe(404);
+    expect((await handleStatementPaid(build(), { batchId: UUID, body: { pay_on: 'amanhã' }, credentials: cred })).status).toBe(422);
   });
 });

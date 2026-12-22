@@ -1,5 +1,5 @@
 import {
-  referenceMonthOf, detectDuplicates, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, generateInstallments,
+  referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, generateInstallments,
   parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
@@ -7,7 +7,8 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewProposal, ProposalPersistence } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
-import { duplicateAmount, firstStatementMonth } from './statement-plan';
+import { findSuspicions } from './find-suspicions';
+import { currentStatementMonth, installmentsLeft } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData, TransactionInput } from '../../validation/transaction-input';
 
@@ -144,7 +145,7 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
   const isStatementPlan = e.type === 'expense' && paymentMethodType === 'card' && printed !== null && printed.total <= 120;
   if (isStatementPlan && amount !== null) {
     installments = printed.total;
-    amount = (amount * printed.total) as Cents;
+    amount = (amount * installmentsLeft(printed)) as Cents;
   }
   // Kept even without a payment method: the card may be registered from the statement itself, after the reading.
   const statementMonth = paymentMethodType === 'account' ? null : (ctx.statementMonth ?? null);
@@ -175,15 +176,16 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
   let interestText = '';
   if (amount !== null && date !== null && paymentMethodType !== null && installments > 1) {
     const card = paymentMethodType === 'card' ? find(s.cards, paymentMethodId) : undefined;
+    const count = isStatementPlan ? installmentsLeft(printed) : installments;
     const first: ReferenceMonth = card
-      ? firstStatementMonth({ date, card, statements: s.statements, statementMonth, documentInstallment: isStatementPlan ? printed : null })
+      ? currentStatementMonth({ date, card, statements: s.statements, statementMonth, documentInstallment: isStatementPlan ? printed : null })
       : referenceMonthOf(date);
-    const g = generateInstallments({ total: amount, n: installments, rate, firstReferenceMonth: first });
+    const g = generateInstallments({ total: amount, n: count, rate, firstReferenceMonth: first });
     totalAmount = g.totalAmount;
-    const last = addMonths(first, installments - 1);
+    const last = addMonths(first, count - 1);
     installmentAmount = formatBrl(g.installments[0]!.amount);
     interestText = rate === null || rate === 0 ? 'sem juros' : `com juros de ${formatRate(rate)} (total ${formatBrl(g.totalAmount)})`;
-    installmentsEffect = `${installments} parcelas de ${installmentAmount}, de ${monthInWords(first)} a ${monthInWords(last)}, ${interestText}.`;
+    installmentsEffect = `${count} parcelas de ${installmentAmount}, de ${monthInWords(first)} a ${monthInWords(last)}${isStatementPlan ? '' : `, ${interestText}`}.`;
   }
 
   // Readable effects
@@ -221,7 +223,9 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
 
   // Summary: "R$ 84,90 · Mercado · hoje · Conta Itaú"
   const parts = [
-    amount === null ? null : installments > 1 ? `${formatBrl(amount)} em ${installments}x` : formatBrl(amount),
+    amount === null ? null : isStatementPlan
+      ? `${formatBrl((amount / installmentsLeft(printed)) as Cents)} · parcela ${printed.number} de ${printed.total}`
+      : installments > 1 ? `${formatBrl(amount)} em ${installments}x` : formatBrl(amount),
     e.description.trim() || null,
     date === null ? null : when(date, today),
     paymentMethodName || null,
@@ -258,24 +262,13 @@ export async function createProposal(
   const today = dep.clock.today();
   const r = interpret(input, snapshot, today, source, context);
 
-  let suspicionId: string | null = null;
-  const suspicions: string[] = [];
   const d = r.data;
-  if ((d.type === 'expense' || d.type === 'income') && d.totalAmount !== null && d.date !== null && d.paymentMethodId !== null && (d.installments === 1 || d.documentInstallment !== null)) {
-    const found = detectDuplicates(
-      {
-        amount: duplicateAmount(d), date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
-        cardId: d.paymentMethodType === 'card' ? d.paymentMethodId : null, source, externalId: null, installment: d.documentInstallment,
-      },
-      snapshot.transactions,
-      snapshot.installments,
-    );
-    for (const s of found) {
-      const l = snapshot.transactions.find((x) => x.id === s.transactionId);
-      if (l) suspicions.push(describeSuspicion(s.type, l));
-    }
-    suspicionId = found[0]?.transactionId ?? null;
-  }
+  const found = findSuspicions(proposalDataSchema.parse(d), snapshot);
+  const suspicions = found.flatMap((x) => {
+    const l = snapshot.transactions.find((t) => t.id === x.transactionId);
+    return l ? [describeSuspicion(x.type, l)] : [];
+  });
+  const suspicionId = found[0]?.transactionId ?? null;
 
   const id = dep.ids();
   const line: NewProposal = {

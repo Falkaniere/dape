@@ -1,33 +1,32 @@
 'use client';
 
 import { useState } from 'react';
-import { requestJson } from '../../client/request-json';
+import type { FormEvent } from 'react';
 import { Button } from '../button';
 import { BUTTON_CONTORNO, CARD, TITLE_SECAO } from '../styles';
-import { FormError } from './form-field';
+import { FormField } from './form-field';
 
-/** A statement already paid is already out of today's balance: without this it would be subtracted twice. */
-export function StatementPaidStep({ batchId, send }: { batchId: string; send: typeof fetch }) {
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** `null` = already paid; otherwise the day it will be paid. Asked before the review, so it is never skipped. */
+export function StatementPaidStep({ onAnswer }: { onAnswer: (payOn: string | null) => void }) {
+  const [unpaid, setUnpaid] = useState(false);
+  const [payOn, setPayOn] = useState('');
 
-  async function paid() {
-    setBusy(true);
-    setError(null);
-    const r = await requestJson<{ type: string }>(send, `/api/batches/${batchId}/paid`, { method: 'POST' });
-    setBusy(false);
-    if (!r.ok) setError(r.body.error?.message ?? 'Não deu para anotar agora.');
-    else setAnswer(r.body.type === 'paid' ? 'Anotei o pagamento dessa fatura.' : 'Não encontrei valor em aberto nessa fatura. Se precisar, anote o pagamento em Contas.');
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (payOn !== '') onAnswer(payOn);
   }
 
-  if (answer !== null) return <p role="status" className="m-0">{answer}</p>;
   return (
     <section aria-labelledby="title-paid" className={CARD}>
       <h2 id="title-paid" className={TITLE_SECAO}>Essa fatura já foi paga?</h2>
-      <Button type="button" className="h-12" disabled={busy} onClick={() => void paid()}>Já paguei</Button>
-      <button type="button" className={BUTTON_CONTORNO} onClick={() => setAnswer('Ela entra no mapa no dia do vencimento.')}>Ainda não</button>
-      <FormError message={error} />
+      <Button type="button" className="h-12" onClick={() => onAnswer(null)}>Já paguei</Button>
+      <button type="button" className={BUTTON_CONTORNO} onClick={() => setUnpaid(true)}>Ainda não</button>
+      {unpaid && (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <FormField id="statement-pay-on" label="Quando você vai pagar?" type="date" value={payOn} onChange={(e) => setPayOn(e.target.value)} />
+          <Button type="submit" className="h-12">Continuar</Button>
+        </form>
+      )}
     </section>
   );
 }

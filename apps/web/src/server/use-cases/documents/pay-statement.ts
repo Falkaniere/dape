@@ -1,5 +1,5 @@
-import { calculatedStatements, formatBrl, nationalBankHolidays } from '@dape/core';
-import type { Cents, Snapshot } from '@dape/core';
+import { calculatedStatements, formatBrDate, formatBrl, nationalBankHolidays } from '@dape/core';
+import type { Cents, CivilDate, Snapshot } from '@dape/core';
 import type { UserClaims } from '../../ports/db-transaction-executor';
 import { confirmProposal } from '../proposals/confirm-proposal';
 import type { ConfirmationDependencies } from '../proposals/confirm-proposal';
@@ -23,10 +23,14 @@ export function statementToPay(s: Snapshot, cardId: string, month: string): { st
   return paid ? null : { statementId, accountId: card.paymentAccountId, total: statement.total };
 }
 
-export type PayResult = { type: 'paid' } | { type: 'nothing_to_pay' } | { type: 'not_found' };
+export type PayResult = { type: 'paid' | 'scheduled' | 'nothing_to_pay' | 'invalid_date' | 'not_found' };
 
-/** "I already paid this statement": records the payment, so it is not taken from the balance a second time. */
-export async function payStatement(dep: PayStatementDependencies, claims: UserClaims, batchId: string): Promise<PayResult> {
+/**
+ * "I already paid this statement" records the payment today, so it is not taken from the balance a second time.
+ * "I will pay on `payOn`" records it on that day: an overdue statement would otherwise be left out of the Map.
+ */
+export async function payStatement(dep: PayStatementDependencies, claims: UserClaims, batchId: string, payOn: CivilDate | null = null): Promise<PayResult> {
+  if (payOn !== null && payOn <= dep.proposals.clock.today()) return { type: 'invalid_date' };
   return dep.executor.withUserDbTransaction(
     claims,
     async (tx): Promise<PayResult> => {
@@ -42,13 +46,13 @@ export async function payStatement(dep: PayStatementDependencies, claims: UserCl
       if (owed === null) return { type: 'nothing_to_pay' };
 
       const proposal = await createProposal(dep.proposals, tx, {
-        type: 'statement_payment', amount_text: formatBrl(owed.total), description: 'Pagamento de fatura', date_text: null,
+        type: 'statement_payment', amount_text: formatBrl(owed.total), description: 'Pagamento de fatura', date_text: payOn === null ? null : formatBrDate(payOn),
         payment_method_id: owed.accountId, destination_id: null, installments_text: null, interest_text: null, category: null,
         reversed_transaction_id: null, link_id: owed.statementId, nickname_counterpart: null,
       }, 'manual');
       const confirmed = await confirmProposal(dep.confirmation, tx, proposal.proposal_id, { confirmAnyway: true });
       if (confirmed.type !== 'confirmed') throw new Error(`Statement payment not recorded: ${confirmed.type}`);
-      return { type: 'paid' };
+      return { type: payOn === null ? 'paid' : 'scheduled' };
     },
     { write: true },
   );

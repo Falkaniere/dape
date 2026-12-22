@@ -2,6 +2,8 @@ import type { BatchesRepository } from '../../ports/batches-repository';
 import type { DbTransactionExecutor, UserClaims } from '../../ports/db-transaction-executor';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import type { ProposalData } from '../../validation/transaction-input';
+import { findSuspicions } from '../proposals/find-suspicions';
+import { installmentsLeft } from '../proposals/statement-plan';
 import { describeProposal } from './batch-items';
 import type { ItemBatch } from './process-document';
 
@@ -18,7 +20,7 @@ function onCard(data: ProposalData, cardId: string): ProposalData {
   const base: ProposalData = { ...data, paymentMethodId: cardId, paymentMethodType: 'card' };
   const plan = data.documentInstallment;
   if (plan === null || plan.total > 120 || data.amount === null || data.installments > 1) return base;
-  const total = data.amount * plan.total;
+  const total = data.amount * installmentsLeft(plan);
   return { ...base, installments: plan.total, amount: total, totalAmount: total };
 }
 
@@ -40,8 +42,9 @@ export async function assignCard(dep: BatchReadDependencies, claims: UserClaims,
         }
         const next = onCard(data, cardId);
         const missingFields = line.missingFields.filter((f) => f !== 'paymentMethod');
-        await dep.batches.updateProposal(tx, line.id, next, missingFields);
-        items.push(describeProposal({ ...line, data: next, missingFields }));
+        const duplicateOf = findSuspicions(next, snapshot)[0]?.transactionId ?? null;
+        await dep.batches.updateProposal(tx, line.id, next, missingFields, duplicateOf);
+        items.push(describeProposal({ ...line, data: next, missingFields, hasDuplicateSuspicion: duplicateOf !== null }));
       }
       return { type: 'batch', batchId, items };
     },

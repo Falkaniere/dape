@@ -20,7 +20,7 @@ export interface DocumentsRepository {
   get(tx: Tx, id: string): Promise<StoredDocument | null>;
   markProcessed(tx: Tx, id: string): Promise<void>;
   /** The user's own document with this hash (RLS limits it to the owner). */
-  findByHash(tx: Tx, sha256: string): Promise<{ id: string } | null>;
+  findByHash(tx: Tx, sha256: string): Promise<{ id: string; status: string } | null>;
   /** `false` if another upload of the same file won the race (unique user_id + sha256). */
   insert(tx: Tx, document: NewDocument): Promise<boolean>;
 }

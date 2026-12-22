@@ -26,9 +26,10 @@ export class BatchesRepositorySql implements BatchesRepository {
     return batch?.id ?? null;
   }
 
-  async updateProposal(tx: Tx, id: string, data: unknown, missingFields: readonly string[]): Promise<void> {
+  async updateProposal(tx: Tx, id: string, data: unknown, missingFields: readonly string[], suspectedDuplicateOf: string | null): Promise<void> {
     const sql = sqlOf(tx);
-    await sql`update app.proposals set data = ${JSON.stringify(data)}::text::jsonb, missing_fields = ${missingFields as string[]}
+    await sql`update app.proposals set data = ${JSON.stringify(data)}::text::jsonb, missing_fields = ${missingFields as string[]},
+      suspected_duplicate_of = ${suspectedDuplicateOf}
       where id = ${id} and status = 'pending'`;
   }
 

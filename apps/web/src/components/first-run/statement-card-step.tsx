@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
@@ -36,22 +36,33 @@ export function StatementCardStep({ batchId, draft, accounts, cards, onAssign, s
   const [dueDay, setDueDay] = useState(String(draft?.dueDay ?? ''));
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
 
+  /** A card already saved is not saved again when only the assignment failed. */
+  const saved = useRef<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const busy = sending || assigning;
+
   async function assign(cardId: string) {
+    setAssigning(true);
+    setError(null);
     const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/card`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ card_id: cardId }) });
+    setAssigning(false);
     if (r.ok && r.body.items) onAssign(r.body.items);
     else setError(r.body.error?.message ?? 'Não deu para usar esse cartão agora.');
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (saved.current !== null) return assign(saved.current);
     const r = await register('/api/registry/cards', { name, closing_day: Number(closingDay), due_day: Number(dueDay), payment_account_id: accountId });
-    if (r.ok) await assign(r.id);
+    if (!r.ok) return;
+    saved.current = r.id;
+    await assign(r.id);
   }
 
   return (
     <section aria-labelledby="title-statement-card" className={CARD}>
       <h2 id="title-statement-card" className={TITLE_SECAO}>De qual cartão é essa fatura?</h2>
-      {cards.map((c) => <button key={c.id} type="button" className={BUTTON_CONTORNO} onClick={() => void assign(c.id)}>Usar {c.name}</button>)}
+      {cards.map((c) => <button key={c.id} type="button" className={BUTTON_CONTORNO} disabled={busy} onClick={() => void assign(c.id)}>Usar {c.name}</button>)}
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
         <FormField id="card-name" label="Nome do cartão" value={name} onChange={(e) => setName(e.target.value)} />
         <FormField id="card-closing-day" label="Dia que a fatura fecha" type="number" min={1} max={31} value={closingDay} onChange={(e) => setClosingDay(e.target.value)} />
@@ -59,7 +70,7 @@ export function StatementCardStep({ batchId, draft, accounts, cards, onAssign, s
         <SelectField id="card-account" label="Paga pela conta" value={accountId} onChange={setAccountId}>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </SelectField>
-        <Button type="submit" className="h-12" disabled={sending}>Salvar cartão</Button>
+        <Button type="submit" className="h-12" disabled={busy}>Salvar cartão</Button>
         <FormError message={error} />
       </form>
     </section>

@@ -6,7 +6,7 @@ import type { DocumentsRepository } from '../../ports/documents-repository';
 import type { BatchesRepository } from '../../ports/batches-repository';
 import { extractDocument } from '../../ai/extraction/extract-document';
 import type { AccumulatedUsage } from '../../ai/extraction/extract-document';
-import { reconcileBatch, linesToInputs, statementMonthOf, cardSuggestionOf } from '../../ai/extraction/lines-for-proposals';
+import { reconcileBatch, linesToInputs, statementMonthOf, cardSuggestionOf, leftOutWarnings } from '../../ai/extraction/lines-for-proposals';
 import type { CardSuggestion, Reconciliation } from '../../ai/extraction/lines-for-proposals';
 import type { Extraction } from '../../ai/extraction/extraction-schema';
 import { TEMPLATES } from '../../ai/templates';
@@ -107,5 +107,5 @@ export async function processDocument(
     throw error;
   });
 
-  return { type: 'batch', batchId, typeDocument: extraction.document_type, reconciliation: reconcileBatch(extraction), warnings: extraction.warnings, items, card: cardSuggestionOf(extraction, dep.proposals.clock.today()) };
+  return { type: 'batch', batchId, typeDocument: extraction.document_type, reconciliation: reconcileBatch(extraction), warnings: [...extraction.warnings, ...leftOutWarnings(extraction)], items, card: cardSuggestionOf(extraction, dep.proposals.clock.today()) };
 }

@@ -12,8 +12,8 @@ export class DocumentsRepositorySql implements DocumentsRepository {
     await sqlOf(tx)`update app.documents set status = 'processed' where id = ${id} and status = 'uploaded'`;
   }
 
-  async findByHash(tx: Tx, sha256: string): Promise<{ id: string } | null> {
-    const [d] = await sqlOf(tx)<{ id: string }[]>`select id from app.documents where sha256 = ${sha256} limit 1`;
+  async findByHash(tx: Tx, sha256: string): Promise<{ id: string; status: string } | null> {
+    const [d] = await sqlOf(tx)<{ id: string; status: string }[]>`select id, status::text as status from app.documents where sha256 = ${sha256} limit 1`;
     return d ?? null;
   }
 

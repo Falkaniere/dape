@@ -33,6 +33,8 @@ export async function startUpload(dep: DependenciesUpload, claims: UserClaims, t
 
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const existing = await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.findByHash(tx, sha256));
+  // Sent but never read (the reading failed or the page was closed): it is stored already, so go on to the reading.
+  if (existing?.status === 'uploaded') return { type: 'uploaded', documentId: existing.id, source: type.type === 'pdf' ? 'pdf' : 'photo' };
   if (existing) return { type: 'duplicate', documentId: existing.id };
 
   let content: Uint8Array = bytes;

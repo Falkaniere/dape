@@ -56,10 +56,10 @@ async function confirm(data: unknown, s = snapshot()) {
 }
 
 describe('installment line of a card statement', () => {
-  it('proposes the whole purchase, with the printed amount per installment', async () => {
+  it('proposes what is left of the purchase, with the printed amount per installment', async () => {
     const { r, saved } = await propose();
-    expect(saved[0]?.data).toMatchObject({ amount: 100000, totalAmount: 100000, installments: 10, statementMonth: '2027-01' });
-    expect(r.effects).toContain('10 parcelas de R$ 100,00, de novembro de 2026 a agosto de 2027, sem juros.');
+    expect(saved[0]?.data).toMatchObject({ amount: 80000, totalAmount: 80000, installments: 10, statementMonth: '2027-01' });
+    expect(r.effects).toContain('8 parcelas de R$ 100,00, de janeiro de 2027 a agosto de 2027.');
     expect(r.effects[0]).toBe('Parcela 3 de 10 na fatura de janeiro de 2027.');
   });
 
@@ -67,9 +67,10 @@ describe('installment line of a card statement', () => {
     const { saved } = await propose();
     const { inserted } = await confirm(saved[0]?.data);
     const months = inserted[0]!.p.map((p) => `${p.number}:${p.referenceMonth}`);
-    expect(months).toHaveLength(10);
-    expect(months[2]).toBe('3:2027-01');
-    expect(months[9]).toBe('10:2027-08');
+    expect(months).toHaveLength(8);
+    expect(months[0]).toBe('3:2027-01');
+    expect(months[7]).toBe('10:2027-08');
+    expect(inserted[0]!.l).toMatchObject({ amount: 80000, totalAmount: 80000, installments: 10 });
     expect(new Set(inserted[0]!.p.map((p) => p.amount))).toEqual(new Set([10000]));
   });
 
@@ -82,7 +83,7 @@ describe('installment line of a card statement', () => {
   it('without the statement month, counts from the statement of the purchase date', async () => {
     const { saved } = await propose(line, { documentInstallment: context.documentInstallment });
     const { inserted } = await confirm(saved[0]?.data);
-    expect(inserted[0]!.p[0]?.referenceMonth).toBe('2026-12');
+    expect(inserted[0]!.p[0]).toMatchObject({ number: 3, referenceMonth: '2027-02' });
   });
 
   it('the same purchase on the next statement is pointed out as already recorded', async () => {

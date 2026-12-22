@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CivilDate } from '@dape/core';
 import { getRequestUser, extractTokenRequest } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
 import type { ResponseHttp } from '../registry/handle-registry';
@@ -23,6 +24,7 @@ const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'se
 const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
 const bodyCard = z.strictObject({ card_id: z.string().regex(UUID) });
+const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
@@ -72,14 +74,18 @@ export async function handleCardAssignment(
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 
-/** POST /api/batches/:id/paid: the statement of this batch was already paid. */
+/** POST /api/batches/:id/paid: the statement of this batch was already paid, or will be on `pay_on`. */
 export async function handleStatementPaid(
   dep: DocumentsHandlerDependencies,
-  req: { batchId: string; credentials: RequestCredentials },
+  req: { batchId: string; body: unknown; credentials: RequestCredentials },
 ): Promise<ResponseHttp> {
   const claims = await getRequestUser(req.credentials, dep.verifier);
   if (claims === null) return WITHOUT_SESSION;
   if (!UUID.test(req.batchId)) return NOT_FOUND;
-  const r = await payStatement(dep.statement, claims, req.batchId);
+  const invalidDate: ResponseHttp = { status: 422, body: { error: { field: 'pay_on', message: 'Escolha um dia depois de hoje.' } } };
+  const body = bodyPaid.safeParse(req.body ?? {});
+  if (!body.success) return invalidDate;
+  const r = await payStatement(dep.statement, claims, req.batchId, (body.data.pay_on ?? null) as CivilDate | null);
+  if (r.type === 'invalid_date') return invalidDate;
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
