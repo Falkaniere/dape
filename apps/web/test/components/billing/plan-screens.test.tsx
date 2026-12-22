@@ -10,7 +10,7 @@ import type { PlanView } from '@/server/use-cases/billing/plan-view';
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-const view = (over: Partial<PlanView> = {}): PlanView => ({ blocked: null, notice: null, subscribed: false, plan: 'basic', firstCharge: '15/03', situation: 'Próxima cobrança em 20/03.', documentsUsed: 3, documentsLimit: 60, ...over });
+const view = (over: Partial<PlanView> = {}): PlanView => ({ blocked: null, notice: null, subscribed: false, plan: 'basic', firstCharge: '15/03', situation: 'Próxima cobrança em 20/03.', documentsUsed: 3, documentsLimit: 60, multiMonthSlots: null, ...over });
 
 afterEach(() => vi.useRealTimers());
 

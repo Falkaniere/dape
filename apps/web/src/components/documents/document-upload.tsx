@@ -10,11 +10,17 @@ import { FIELD, LABEL } from '../styles';
 import { BatchReview } from './batch-review';
 import type { BatchForReview } from './batch-review';
 import { FileSelector } from './file-selector';
+import { MultiImport } from './multi-import';
 
 type Response = ({ type: 'batch' } & BatchForReview) | { type: 'failure'; text: string } | { type: 'not_found' } | { error: { message: string } };
 
 /** Photo or PDF → upload → AI reading → batch review. AI failure opens the manual form. */
-export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a) }: { paymentMethods: PaymentMethodOption[]; send?: typeof fetch }) {
+export function DocumentSubmission({ paymentMethods, multiMonthSlots = null, send = (...a) => fetch(...a) }: {
+  paymentMethods: PaymentMethodOption[];
+  /** `null`: the plan does not import several files at once. */
+  multiMonthSlots?: number | null;
+  send?: typeof fetch;
+}) {
   const router = useRouter();
   const [paymentMethodId, setPaymentMethodId] = useState('');
   const [documentId, setDocumentId] = useState<string | null>(null);
@@ -42,6 +48,7 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
         {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
       <FileSelector send={send} onSend={(id) => setDocumentId(id)} onBlocked={setFailure} />
+      {multiMonthSlots !== null && <MultiImport slots={multiMonthSlots} paymentMethodId={paymentMethodId === '' ? null : paymentMethodId} send={send} />}
       {documentId !== null && batch === null && !reading && <Button type="button" className="h-12" onClick={() => void read(documentId)}>Ler o documento</Button>}
       {reading && <p role="status" className="text-muted">Lendo o documento…</p>}
       {failure !== null && (

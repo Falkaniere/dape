@@ -461,3 +461,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `components/settings/subscription-section.tsx`, `plan-view.ts`, `delete-profile.ts`, `account-handler.ts`, `privileged/deletion-composition.ts`, `stripe-client.ts`.
 - **Decisões:** o cancelamento depende de existir a chave da Stripe, não de `BILLING_ENABLED`; assinatura viva sem conta gera o log `billing/orphan_subscription`.
 - **Sem teste próprio:** composição e página (só ligam as peças).
+
+### PR 8: importar vários meses (branch `feat/billing-multi-month`)
+- **Status:** DONE. **Não verificado** com faturas reais.
+- **Arquivos:** `components/documents/multi-import.tsx`, `document-upload.tsx`, `plan-view.ts`.
+- **Decisões:** um arquivo é revisado antes de o próximo ser lido (para a suspeita de duplicidade valer entre meses); o servidor não tem rota nova, porque cada arquivo já passa pelo limite do plano; o recurso some com a cobrança desligada.
+- **Risco:** faturas de meses seguidos repetem parcelas; conferir com faturas reais se a suspeita de duplicidade pega.

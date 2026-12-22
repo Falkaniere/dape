@@ -43,4 +43,9 @@ describe('planView', () => {
   ])('situation %o', (over, text) => {
     expect(view(over).situation).toBe(text);
   });
+
+  it('only a plan with several-files import has slots for it', () => {
+    expect(view({ access: 'paid', multiMonth: true, documentsLimit: 60, documentsUsed: 58 }).multiMonthSlots).toBe(2);
+    expect(view({ access: 'paid', multiMonth: false }).multiMonthSlots).toBeNull();
+  });
 });
