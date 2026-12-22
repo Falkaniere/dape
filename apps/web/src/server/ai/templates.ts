@@ -7,6 +7,11 @@ export const TEMPLATES = {
   refusal: 'Não posso ajudar com esse pedido. Se foi um engano, reformule ou use o formulário.',
   no_consent: 'Para usar a conversa com IA, aceite antes o termo de uso na tela da Conversa.',
   monthly_limit: 'Você chegou ao limite de uso da IA neste mês. O app continua funcionando normalmente pelos formulários.',
+  trial_ended:
+    'Seu teste grátis acabou. Seu Mapa e seus dados continuam aqui. Para voltar a conversar e enviar documentos, escolha um plano.',
+  subscription_inactive:
+    'Sua assinatura não está ativa. Seu Mapa e seus dados continuam aqui. Para voltar a conversar e enviar documentos, atualize seu plano.',
+  already_read: 'Este arquivo já foi lido ou ainda está sendo lido.',
   timeout: 'A resposta demorou demais. Tente de novo ou use o formulário.',
 } as const;
 

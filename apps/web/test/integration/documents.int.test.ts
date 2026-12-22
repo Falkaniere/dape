@@ -106,6 +106,12 @@ describe('document → batch → decision (integration, fake AI)', () => {
     expect((await admin`select status::text as s from app.proposals where batch_id = ${r.batchId} order by created_at, id`).map((x) => x['s'])).toEqual(['discarded', 'confirmed', 'confirmed', 'discarded']);
   });
 
+  it('a document already read is not sent to the AI again', async () => {
+    const ai = { converse: async () => { throw new Error('the AI must not be called'); } };
+    const r = await processDocument({ ...dep, ai }, CLAIMS, 'jwt', { documentId: DOC, paymentMethodId: CARD });
+    expect(r).toMatchObject({ type: 'failure', reason: 'already_read' });
+  });
+
   it('deciding the same batch again duplicates nothing', async () => {
     const id = String((await admin`select id from app.batches where user_id = ${A}`)[0]?.['id']);
     const r = await decideBatch({ executor, batches: dep.batches, confirmation, clock }, CLAIMS, id, { mode: 'all' });

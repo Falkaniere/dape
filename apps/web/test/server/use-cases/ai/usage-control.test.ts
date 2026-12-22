@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { civilDate } from '@dape/core';
 import { settleUsage, withUsageControl, reserveUsage, verifyConsent, TERMS_VERSION } from '@/server/use-cases/ai/usage-control';
 import type { UsageDependencies } from '@/server/use-cases/ai/usage-control';
+import { fakeBilling } from '../../../support/entitlement';
 import type { Tx } from '@/server/ports/db-transaction-executor';
 
 const TX = {} as Tx;
@@ -67,5 +68,25 @@ describe('AI usage control', () => {
     const m = build();
     await settleUsage(m.dep, TX, 100, 40, detail);
     expect(m.calls).toContainEqual(['settle', '2027-03-01', 100, 40, 'claude-haiku-5-5']);
+  });
+
+  it('with billing on, the cap is the plan\'s and not the preference', async () => {
+    const m = build();
+    const b = fakeBilling();
+    expect(await reserveUsage({ ...m.dep, billing: b.billing }, TX, 800)).toEqual({ ok: true, reserved: 800 });
+    expect(b.calls).toEqual(['cost 2027-03-01 800']);
+    expect(m.calls.some((c) => c[0] === 'reserve')).toBe(false);
+  });
+
+  it('read-only: refuses before consent and reserves nothing', async () => {
+    const m = build({ consent: false });
+    const b = fakeBilling({ entitlement: { access: 'read_only' } });
+    expect(await reserveUsage({ ...m.dep, billing: b.billing }, TX, 800)).toEqual({ ok: false, reason: 'trial_ended' });
+    expect(b.calls).toEqual([]);
+  });
+
+  it('plan cap exceeded is the monthly limit', async () => {
+    const b = fakeBilling({ aiCost: false });
+    expect(await reserveUsage({ ...build().dep, billing: b.billing }, TX, 800)).toEqual({ ok: false, reason: 'monthly_limit' });
   });
 });

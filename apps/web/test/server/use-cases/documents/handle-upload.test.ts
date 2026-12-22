@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { handleUpload } from '@/server/use-cases/documents/handle-upload';
 import type { HandlerDependenciesUpload } from '@/server/use-cases/documents/handle-upload';
+import { fakeBilling } from '../../../support/entitlement';
 
 const pdf = new TextEncoder().encode('%PDF-1.4\nx');
 const cred = { authorization: 'Bearer jwt-do-usuario', cookies: {} };
@@ -38,5 +39,19 @@ describe('handleUpload', () => {
     const large = new Uint8Array(20 * 1024 * 1024 + 1);
     large.set(pdf);
     expect((await handleUpload(m.dep, { bytes: large, credentials: cred })).status).toBe(413);
+  });
+});
+
+describe('handleUpload with plan limits', () => {
+  it.each([
+    [{ access: 'read_only' as const }, 403],
+    [{ documentsUsed: 20 }, 429],
+  ])('%o → %i with the message', async (state, status) => {
+    const m = build();
+    const upload = { ...m.dep.upload, billing: fakeBilling({ entitlement: state }).billing };
+    const r = await handleUpload({ ...m.dep, upload }, { bytes: pdf, credentials: cred });
+    expect(r.status).toBe(status);
+    expect(r.body).toMatchObject({ error: { field: 'plan', message: expect.stringContaining('plano') } });
+    expect(m.stored).toEqual([]);
   });
 });

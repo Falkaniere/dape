@@ -5,6 +5,7 @@ import type { ChatHandlerDependencies } from './use-cases/ai/handle-chat';
 import { mapDependencies, handlerDependencies, proposalsHandlerDependencies } from './composition';
 import { createLogger } from './infra/logger-allowlist';
 import { createMessagesLimit } from './infra/rate-limit';
+import { billingFromEnv } from './infra/billing-flag';
 import { AiError } from './ports/ai-client';
 import type { AiClient } from './ports/ai-client';
 
@@ -35,7 +36,7 @@ export function chatDependencies(): ChatHandlerDependencies {
       executor: base.executor,
       ai: aiClient(),
       conversations: new ConversationsRepositorySql(),
-      usage: { usage: new AiUsageRepositorySql(), clock: base.clock },
+      usage: { usage: new AiUsageRepositorySql(), clock: base.clock, billing: billingFromEnv() },
       tools: {
         map: { snapshot: map.snapshot, preferences: map.preferences, clock: base.clock },
         proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },

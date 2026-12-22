@@ -3,6 +3,9 @@ import type { UserStorage } from '../../ports/storage';
 import type { UserClaims, DbTransactionExecutor } from '../../ports/db-transaction-executor';
 import type { DocumentsRepository } from '../../ports/documents-repository';
 import type { Clock } from '../../ports/clock';
+import type { EntitlementRepository } from '../../ports/entitlement-repository';
+import { TEMPLATES } from '../../ai/templates';
+import { accessRefusal, documentLimitText } from '../billing/messages';
 import { processImage } from './process-image';
 import { detectType, IMAGE_LIMIT_BYTES, LIMIT_PDF_BYTES } from './file-types';
 
@@ -12,14 +15,26 @@ export interface DependenciesUpload {
   storage: UserStorage;
   clock: Clock;
   ids: () => string;
+  billing?: EntitlementRepository | null;
 }
 
 export type ResultUpload =
   | { type: 'uploaded'; documentId: string; source: 'photo' | 'pdf' }
   | { type: 'duplicate'; documentId: string }
+  | { type: 'blocked'; reason: 'no_access' | 'document_limit'; message: string }
   | { type: 'refused'; reason: 'type_not_allowed' | 'too_large' | 'empty' | 'unreadable_image' };
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Refuses before storing, so a user without a free slot does not leave files behind. */
+async function planBlock(dep: DependenciesUpload, claims: UserClaims): Promise<Extract<ResultUpload, { type: 'blocked' }> | null> {
+  const billing = dep.billing;
+  if (!billing) return null;
+  const entitlement = await dep.executor.withUserDbTransaction(claims, (tx) => billing.current(tx));
+  if (entitlement.access === 'read_only') return { type: 'blocked', reason: 'no_access', message: TEMPLATES[accessRefusal(entitlement)] };
+  if (entitlement.documentsUsed >= entitlement.documentsLimit) return { type: 'blocked', reason: 'document_limit', message: documentLimitText(entitlement) };
+  return null;
+}
 
 /**
  * Validates (magic bytes and size), computes the sha256 of the received file and, if it already exists, stops BEFORE any AI.
@@ -36,6 +51,8 @@ export async function startUpload(dep: DependenciesUpload, claims: UserClaims, t
   // Sent but never read (the reading failed or the page was closed): it is stored already, so go on to the reading.
   if (existing?.status === 'uploaded') return { type: 'uploaded', documentId: existing.id, source: type.type === 'pdf' ? 'pdf' : 'photo' };
   if (existing) return { type: 'duplicate', documentId: existing.id };
+  const blocked = await planBlock(dep, claims);
+  if (blocked) return blocked;
 
   let content: Uint8Array = bytes;
   let mime: string = type.mime;

@@ -12,6 +12,7 @@ import type { Extraction } from '../../ai/extraction/extraction-schema';
 import { TEMPLATES } from '../../ai/templates';
 import type { KeyTemplate } from '../../ai/templates';
 import { settleUsage, reserveUsage } from '../ai/usage-control';
+import { accessRefusal, documentLimitText } from '../billing/messages';
 import type { UsageDependencies } from '../ai/usage-control';
 import { createProposal } from '../proposals/create-proposal';
 import type { ProposalDependencies, ProposalOutput } from '../proposals/create-proposal';
@@ -43,11 +44,30 @@ export interface ItemBatch {
 
 export type ProcessingResult =
   | { type: 'batch'; batchId: string; typeDocument: Extraction['document_type']; reconciliation: Reconciliation; warnings: string[]; items: ItemBatch[]; card: CardSuggestion | null }
-  | { type: 'failure'; reason: KeyTemplate; text: string }
+  | { type: 'failure'; reason: KeyTemplate | 'document_limit'; text: string }
   | { type: 'not_found' };
 
 const failure = (reason: KeyTemplate): ProcessingResult => ({ type: 'failure', reason, text: TEMPLATES[reason] });
 const SOURCE = { 'application/pdf': 'pdf' } as const;
+
+/**
+ * Takes the plan's document slot and then the AI cost, in the caller's transaction. Returns the refusal, or `null`
+ * when the reading may start. A document already read is never read again, with billing on or off.
+ */
+async function reserveReading(dep: ProcessingDependencies, tx: Tx, documentId: string, status: string): Promise<ProcessingResult | null> {
+  if (status === 'processed') return failure('already_read');
+  const billing = dep.usage.billing;
+  if (billing) {
+    const slot = await billing.reserveDocument(tx, documentId);
+    if (slot === 'already_read') return failure('already_read');
+    if (slot === 'read_only') return failure(accessRefusal(await billing.current(tx)));
+    if (slot === 'limit_reached') return { type: 'failure', reason: 'document_limit', text: documentLimitText(await billing.current(tx)) };
+  }
+  const reserve = await reserveUsage(dep.usage, tx, DOCUMENT_MAX_COST_MICROUSD);
+  if (reserve.ok) return null;
+  await billing?.releaseDocument(tx, documentId);
+  return failure(reserve.reason);
+}
 
 /**
  * Document → batch of pending proposals. The AI only extracts text (no tools, document marked as data); each line goes
@@ -64,11 +84,11 @@ export async function processDocument(
   const start = await run(async (tx) => {
     const document = await dep.documents.get(tx, input.documentId);
     if (!document) return { type: 'not_found' as const };
-    const reserve = await reserveUsage(dep.usage, tx, DOCUMENT_MAX_COST_MICROUSD);
-    return reserve.ok ? { type: 'ok' as const, document } : { type: 'refusal' as const, reason: reserve.reason };
+    const refusal = await reserveReading(dep, tx, input.documentId, document.status);
+    return refusal ? { type: 'refused' as const, refusal } : { type: 'ok' as const, document };
   });
   if (start.type === 'not_found') return { type: 'not_found' };
-  if (start.type === 'refusal') return failure(start.reason);
+  if (start.type === 'refused') return start.refusal;
 
   const usage: AccumulatedUsage = { costMicroUsd: 0, input: 0, output: 0, cacheWrite: 0, cacheReading: 0, model: 'none' };
   const settle = (tx: Tx): Promise<void> =>
@@ -77,12 +97,17 @@ export async function processDocument(
       tokensCacheWrite: usage.cacheWrite, tokensCacheRead: usage.cacheReading,
     });
 
+  const giveUp = async (tx: Tx): Promise<void> => {
+    await dep.usage.billing?.releaseDocument(tx, input.documentId);
+    await settle(tx);
+  };
+
   let extraction: Extraction;
   try {
     const bytes = await dep.storage.download(token, start.document.path);
     extraction = await extractDocument(dep.ai, { bytes, mime: start.document.mime }, usage);
   } catch (error) {
-    await run(settle);
+    await run(giveUp);
     return failure(error instanceof AiError ? (error.code === 'refusal' ? 'refusal' : error.code === 'timeout' ? 'timeout' : 'ai_unavailable') : 'ai_unavailable');
   }
 
@@ -100,10 +125,11 @@ export async function processDocument(
       });
     }
     await dep.documents.markProcessed(tx, input.documentId);
+    await dep.usage.billing?.consumeDocument(tx, input.documentId);
     await settle(tx);
     return created;
   }).catch(async (error: unknown) => {
-    await run(settle); // the batch transaction undid everything, including the settlement: release the reservation
+    await run(giveUp); // the batch transaction undid everything, including the settlement: release the reservations
     throw error;
   });
 
