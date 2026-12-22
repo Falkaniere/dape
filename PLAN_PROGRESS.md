@@ -443,3 +443,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Decisões:** REST direto, sem SDK; com menos de 48 h de teste, a cobrança começa na hora.
 - **Sem teste próprio:** ports (tipos), rotas (só ligam o handler) e o adaptador SQL (integração no PR 5).
 - **Para o lançamento:** cadastrar a URL dos termos no painel da Stripe (o checkout exige o aceite) e conferir em modo teste o Pix Automático junto com o fim do teste grátis.
+
+### PR 5: webhook e reconciliação (branch `feat/billing-webhook`)
+- **Status:** DONE no código. **Não verificado** contra a Stripe real.
+- **Arquivos:** `ports/subscription-sync.ts`, `use-cases/billing/{sync-subscription,webhook-handler}.ts`, `adapters/payments/stripe-signature.ts`, `privileged/{subscription-writer-sql,billing-composition}.ts`, rota `api/billing/webhook`, expurgo diário (reconciliação), `decide-access.ts`, exceção no ESLint.
+- **Decisões:** o estado sempre é lido da Stripe (ordem dos eventos não importa); `mandate.updated` é ignorado, porque não muda a assinatura e a falha chega por `invoice.payment_failed`; assinatura duplicada só gera log para estorno manual.
+- **Sem teste próprio:** ports, rotas e composição (só ligam as peças).

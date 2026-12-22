@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import type { CheckoutInput, PaidPlan, PaymentProvider } from '../../ports/payment-provider';
+import type { ProviderSubscription, SubscriptionSource } from '../../ports/subscription-sync';
 
 export interface StripeConfig {
   secretKey: string;
@@ -11,6 +13,40 @@ const API = 'https://api.stripe.com/v1';
 export const STRIPE_VERSION = '2026-12-16.endive';
 /** The Pix mandate authorizes up to the most expensive plan, so an upgrade needs no new authorization. */
 const PIX_MANDATE_CENTS = 1990;
+
+const seconds = z.number().nullish();
+const subscriptionShape = z.object({
+  id: z.string(),
+  customer: z.string(),
+  status: z.string(),
+  metadata: z.record(z.string(), z.string()).nullish(),
+  cancel_at_period_end: z.boolean().nullish(),
+  cancel_at: seconds,
+  ended_at: seconds,
+  current_period_end: seconds,
+  cancellation_details: z.object({ reason: z.string().nullish() }).nullish(),
+  items: z.object({ data: z.array(z.object({ current_period_end: seconds, price: z.object({ id: z.string() }) })) }),
+});
+
+const instant = (s: number | null | undefined): Date | null => (s ? new Date(s * 1000) : null);
+
+function toSubscription(body: unknown, prices: StripeConfig['prices']): ProviderSubscription {
+  const parsed = subscriptionShape.safeParse(body);
+  if (!parsed.success) throw new Error('stripe_invalid_response');
+  const s = parsed.data;
+  const item = s.items.data[0];
+  return {
+    id: s.id,
+    customerId: s.customer,
+    userId: s.metadata?.['user_id'] ?? null,
+    status: s.status,
+    plan: (['basic', 'plus'] as const).find((p) => prices[p] === item?.price.id) ?? null,
+    periodEnd: instant(item?.current_period_end ?? s.current_period_end),
+    endedAt: instant(s.ended_at),
+    cancelAtPeriodEnd: Boolean(s.cancel_at_period_end || s.cancel_at),
+    cancellationReason: s.cancellation_details?.reason ?? null,
+  };
+}
 
 /** Stripe over its REST API. Errors carry only the status: the response body may hold personal data. */
 export function createStripeClient(config: StripeConfig, find: typeof fetch = (...a) => fetch(...a)) {
@@ -34,7 +70,8 @@ export function createStripeClient(config: StripeConfig, find: typeof fetch = (.
     return { url };
   }
 
-  const provider: PaymentProvider = {
+  const provider: PaymentProvider & SubscriptionSource = {
+    subscription: async (id) => toSubscription(await request(`/subscriptions/${encodeURIComponent(id)}`, undefined, 'GET'), config.prices),
     createCheckout: (input: CheckoutInput) => redirect('/checkout/sessions', {
       mode: 'subscription',
       locale: 'pt-BR',

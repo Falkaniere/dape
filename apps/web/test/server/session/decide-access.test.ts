@@ -24,3 +24,10 @@ describe('decideAccess', () => {
     expect(decideAccess('/onboarding/../map', false)).toBe('redirect_sign_in');
   });
 });
+
+describe('billing routes', () => {
+  it('only the webhook is public', () => {
+    expect(decideAccess('/api/billing/webhook', false)).toBe('release');
+    expect(decideAccess('/api/billing/checkout', false)).toBe('deny_401');
+  });
+});
