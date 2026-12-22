@@ -425,3 +425,8 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `supabase/migrations/0004_billing.sql`, `supabase/tests/040-billing.sql` (novo), `091-isolation-a-b.sql`, `server/adapters/db/schema.ts`, `docs/glossary.md`.
 - **Sem teste próprio:** `schema.ts` é declarativo e coberto por `schema-matches.int.test.ts`.
 - **Não verificado:** a migration no Supabase de produção (humano).
+
+### PR 2: leitura do acesso (branch `feat/billing-server`)
+- **Status:** DONE. Nada usa a leitura ainda.
+- **Arquivos:** `server/ports/entitlement-repository.ts`, `server/adapters/db/entitlement-repository-sql.ts`, `server/infra/billing-flag.ts`, `.env.example`.
+- **Sem teste unitário próprio:** o port é só tipos; o adaptador é coberto por `entitlement.int.test.ts`.
