@@ -21,6 +21,9 @@ export const incomeType = app.enum('income_type', ['fixed', 'one_off', 'variable
 export const messageRole = app.enum('message_role', ['user', 'assistant', 'system']);
 export const proposalStatus = app.enum('proposal_status', ['pending', 'confirmed', 'discarded', 'expired']);
 
+export const plan = app.enum('plan', ['basic', 'plus']);
+export const subscriptionStatus = app.enum('subscription_status', ['trialing', 'active', 'past_due', 'canceled']);
+
 export const profiles = app.table('profiles', {
   userId: uuid('user_id').primaryKey(),
   displayName: text('display_name'),
@@ -284,8 +287,39 @@ export const events = app.table('events', {
 });
 
 /** All tables, for the test that checks the schema against the migrated database. */
+export const subscriptions = app.table('subscriptions', {
+  userId: uuid('user_id').primaryKey(),
+  plan: plan('plan').notNull(),
+  status: subscriptionStatus('status').notNull(),
+  trialEndsAt: instant('trial_ends_at').notNull(),
+  currentPeriodEnd: instant('current_period_end'),
+  pastDueSince: instant('past_due_since'),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull(),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  createdAt: instant('created_at').notNull(),
+  updatedAt: instant('updated_at').notNull(),
+});
+
+export const documentUsage = app.table('document_usage', {
+  userId: uuid('user_id').notNull(),
+  documentId: uuid('document_id').notNull(),
+  month: civilDate('month').notNull(),
+  status: text('status').notNull(),
+  reservedAt: instant('reserved_at').notNull(),
+  createdAt: instant('created_at').notNull(),
+});
+
+export const billingEvents = app.table('billing_events', {
+  id: text('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  type: text('type').notNull(),
+  createdAt: instant('created_at').notNull(),
+});
+
 export const allTables = {
   profiles, preferences, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
   bills, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches,
   proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events,
+  subscriptions, document_usage: documentUsage, billing_events: billingEvents,
 } as const;
