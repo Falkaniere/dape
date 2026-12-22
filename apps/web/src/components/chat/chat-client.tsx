@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -27,9 +28,11 @@ interface Props {
   send?: typeof fetch;
   /** Painel aberto pelo clipe (foto ou PDF). */
   attachment?: ReactNode;
+  /** Why the plan does not allow writing; the history stays visible. */
+  blocked?: string | null;
 }
 
-export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(...a), attachment }: Props) {
+export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(...a), attachment, blocked = null }: Props) {
   const router = useRouter();
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -74,11 +77,20 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
         )}
       </div>
       <div className="sticky bottom-[72px] z-[5] lg:bottom-0">
-        {attachmentAberto && attachment !== undefined && <div className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">{attachment}</div>}
-        <MessageField
-          onSend={(t) => void onSend(t)} disabled={thinking}
-          {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
-        />
+        {blocked !== null ? (
+          <section aria-label="Assinatura" className="flex flex-col gap-2 border-t border-line bg-white px-5 py-4">
+            <p className="m-0">{blocked}</p>
+            <Link href="/plans" className="flex min-h-12 items-center justify-center rounded-xl bg-accent font-bold text-plum no-underline">Ver planos</Link>
+          </section>
+        ) : (
+          <>
+          {attachmentAberto && attachment !== undefined && <div className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">{attachment}</div>}
+          <MessageField
+            onSend={(t) => void onSend(t)} disabled={thinking}
+            {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
+          />
+          </>
+        )}
       </div>
       {/* The margin is the fixed tab bar of the mobile layout. */}
       <div ref={end} className="scroll-mb-[72px] lg:scroll-mb-0" />

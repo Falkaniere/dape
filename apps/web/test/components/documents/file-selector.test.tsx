@@ -74,3 +74,13 @@ describe('SeletorArquivo', () => {
     expect(await screen.findByText('Esse tipo de arquivo não é aceito.')).toBeInTheDocument();
   });
 });
+
+describe('FileSelector refused by the plan', () => {
+  it('hands the message to the screen, which offers the manual form', async () => {
+    const onBlocked = vi.fn();
+    render(<FileSelector onBlocked={onBlocked} send={vi.fn(async () => new Response(JSON.stringify({ error: { field: 'plan', message: 'Limite do mês.' } }), { status: 429 }))} />);
+    await userEvent.setup().upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(new Uint8Array([1, 2, 3]), 'a.png', 'image/png'));
+    await waitFor(() => expect(onBlocked).toHaveBeenCalledWith('Limite do mês.'));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 export const OFFLINE_MESSAGE = 'Sem conexão. Confira a internet e tente de novo.';
 
 export interface ErrorBody {
-  error?: { message: string };
+  error?: { message: string; field?: string };
 }
 
 export interface JsonReply<T> {

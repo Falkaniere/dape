@@ -9,6 +9,8 @@ import { LABEL, TITLE_SECAO } from '../styles';
 
 interface Props {
   onSend?: (documentId: string) => void;
+  /** The plan refused the upload. */
+  onBlocked?: (message: string) => void;
   send?: typeof fetch;
   needsPassword?: (bytes: Uint8Array) => Promise<boolean>;
 }
@@ -16,7 +18,7 @@ interface Props {
 const isPdf = (b: Uint8Array): boolean => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 
 /** Picks a photo or PDF. A password-protected PDF is unlocked in the browser before anything is sent. */
-export function FileSelector({ onSend, send = (...a) => fetch(...a), needsPassword = (b) => pdfNeedsPassword(b) }: Props) {
+export function FileSelector({ onSend, onBlocked, send = (...a) => fetch(...a), needsPassword = (b) => pdfNeedsPassword(b) }: Props) {
   const [locked, setLocked] = useState<{ bytes: Uint8Array; name: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,7 @@ export function FileSelector({ onSend, send = (...a) => fetch(...a), needsPasswo
       setMessage('Recebi o arquivo.');
       onSend?.(json.document_id);
     } else if (r.status === 200 && json.duplicate) setMessage(json.message ?? 'Este arquivo já foi enviado.');
+    else if (json.error?.field === 'plan' && onBlocked) onBlocked(json.error.message);
     else setMessage(json.error?.message ?? 'Não deu para enviar agora.');
   }
 

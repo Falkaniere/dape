@@ -81,3 +81,12 @@ describe('ConversaCliente', () => {
     expect(screen.queryByText('painel de anexo')).toBeNull();
   });
 });
+
+describe('ChatClient without access', () => {
+  it('keeps the history and swaps the field for the invitation to subscribe', () => {
+    render(<ChatClient messages={[]} paymentMethods={paymentMethods} blocked="Seu teste grátis acabou." />);
+    expect(screen.getByText('Seu teste grátis acabou.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Ver planos' })).toHaveAttribute('href', '/plans');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+});
