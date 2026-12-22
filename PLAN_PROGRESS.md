@@ -430,3 +430,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Status:** DONE. Nada usa a leitura ainda.
 - **Arquivos:** `server/ports/entitlement-repository.ts`, `server/adapters/db/entitlement-repository-sql.ts`, `server/infra/billing-flag.ts`, `.env.example`.
 - **Sem teste unitário próprio:** o port é só tipos; o adaptador é coberto por `entitlement.int.test.ts`.
+
+### PR 3: bloqueios (branch `feat/billing-blocks`)
+- **Status:** DONE.
+- **Comportamento:** com `BILLING_ENABLED=true`, chat e documentos exigem acesso, vaga no mês e teto de IA do plano. Sempre: documento já lido não vai de novo para a IA.
+- **Arquivos:** `use-cases/billing/messages.ts`, `ai/usage-control.ts`, `documents/{start-upload,handle-upload,process-document}.ts`, `ai/templates.ts`, composições do chat e dos documentos.
+- **Sem teste próprio:** as composições só ligam dependências.

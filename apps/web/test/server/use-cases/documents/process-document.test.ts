@@ -7,6 +7,7 @@ import { AiError } from '@/server/ports/ai-client';
 import type { AiResponse } from '@/server/ports/ai-client';
 import type { Tx } from '@/server/ports/db-transaction-executor';
 import type { NewProposal } from '@/server/ports/proposals-repository';
+import { fakeBilling } from '../../../support/entitlement';
 import { golden02 } from '../../ai/tools/support';
 
 const CLAIMS = { sub: 'u1', role: 'authenticated' as const };
@@ -32,7 +33,7 @@ function snapshotWithManual(): Snapshot {
   };
 }
 
-function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; limit?: boolean; existsDocument?: boolean } = {}) {
+function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; limit?: boolean; existsDocument?: boolean; status?: string; billing?: ReturnType<typeof fakeBilling>['billing'] } = {}) {
   const proposals: NewProposal[] = [];
   const settlements: { reserved: number; real: number }[] = [];
   const batches: { id: string; source: string }[] = [];
@@ -45,7 +46,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
   const dep: ProcessingDependencies = {
     executor: { withUserDbTransaction: async (_c, fn) => fn({} as Tx) },
     documents: {
-      get: async () => ((options.existsDocument ?? true) ? { id: 'doc-1', path: 'u1/doc-1', mime: 'application/pdf', status: 'uploaded' } : null),
+      get: async () => ((options.existsDocument ?? true) ? { id: 'doc-1', path: 'u1/doc-1', mime: 'application/pdf', status: options.status ?? 'uploaded' } : null),
       markProcessed: async (_tx, id) => void processed.push(id),
       findByHash: async () => null,
       insert: async () => true,
@@ -55,6 +56,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
     ai: { converse: async () => { const p = steps[Math.min(i++, steps.length - 1)] as AiResponse | Error; if (p instanceof Error) throw p; return p; } },
     usage: {
       clock,
+      billing: options.billing ?? null,
       usage: {
         currentConsent: async () => options.consent ?? true,
         acceptConsent: async () => undefined,
@@ -125,5 +127,50 @@ describe('processDocument', () => {
     const lim = build([response(doc([]))], { limit: true });
     expect(await processDocument(lim.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: null })).toMatchObject({ type: 'failure', reason: 'monthly_limit' });
     expect(await processDocument(build([], { existsDocument: false }).dep, CLAIMS, 'jwt', { documentId: 'x', paymentMethodId: null })).toEqual({ type: 'not_found' });
+  });
+});
+
+describe('processDocument with plan limits', () => {
+  const input = { documentId: 'doc-1', paymentMethodId: 'cart' };
+
+  it('a document already read is refused without calling the AI, billing on or off', async () => {
+    const m = build([new Error('the AI must not be called')], { status: 'processed' });
+    expect(await processDocument(m.dep, CLAIMS, 'jwt', input)).toMatchObject({ type: 'failure', reason: 'already_read' });
+    expect(m.settlements).toEqual([]);
+  });
+
+  it('a successful reading consumes the slot', async () => {
+    const b = fakeBilling();
+    const m = build([response(doc([line()]))], { billing: b.billing });
+    expect((await processDocument(m.dep, CLAIMS, 'jwt', input)).type).toBe('batch');
+    expect(b.calls).toEqual(['reserve doc-1', 'cost 2027-03-01 150000', 'consume doc-1']);
+  });
+
+  it('a failed reading releases the slot', async () => {
+    const b = fakeBilling();
+    const m = build([new AiError('timeout')], { billing: b.billing });
+    expect(await processDocument(m.dep, CLAIMS, 'jwt', input)).toMatchObject({ reason: 'timeout' });
+    expect(b.calls).toContain('release doc-1');
+    expect(b.calls).not.toContain('consume doc-1');
+  });
+
+  it('when the AI cap refuses, the slot is given back', async () => {
+    const b = fakeBilling({ aiCost: false });
+    const m = build([new Error('no')], { billing: b.billing });
+    expect(await processDocument(m.dep, CLAIMS, 'jwt', input)).toMatchObject({ reason: 'monthly_limit' });
+    expect(b.calls).toEqual(['reserve doc-1', 'cost 2027-03-01 150000', 'release doc-1']);
+  });
+
+  it.each([
+    ['limit_reached', 'document_limit', /documentos/],
+    ['read_only', 'trial_ended', /teste grátis/],
+    ['already_read', 'already_read', /lido/],
+  ] as const)('%s: refused with its message and zero AI cost', async (reservation, reason, text) => {
+    const b = fakeBilling({ reservation, entitlement: reservation === 'read_only' ? { access: 'read_only' } : {} });
+    const m = build([new Error('no')], { billing: b.billing });
+    const r = await processDocument(m.dep, CLAIMS, 'jwt', input);
+    expect(r).toMatchObject({ type: 'failure', reason });
+    if (r.type === 'failure') expect(r.text).toMatch(text);
+    expect(b.calls).toEqual(['reserve doc-1']);
   });
 });

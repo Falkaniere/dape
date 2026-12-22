@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { civilDate } from '@dape/core';
 import { startUpload } from '@/server/use-cases/documents/start-upload';
 import type { NewDocument } from '@/server/ports/documents-repository';
+import { fakeBilling } from '../../../support/entitlement';
 import type { Tx } from '@/server/ports/db-transaction-executor';
 
 const CLAIMS = { sub: 'a1111111-1111-4111-8111-111111111111', role: 'authenticated' as const };
@@ -97,5 +98,23 @@ describe('startUpload', () => {
     const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
     expect(await startUpload(m.dep, CLAIMS, 'jwt', broken)).toEqual({ type: 'refused', reason: 'unreadable_image' });
     expect(m.stored).toHaveLength(0);
+  });
+});
+
+describe('startUpload with plan limits', () => {
+  it.each([
+    [{ access: 'read_only' as const }, 'no_access', /teste grátis/],
+    [{ documentsUsed: 20 }, 'document_limit', /20 documentos/],
+  ])('refuses before storing: %o', async (state, reason, text) => {
+    const m = build();
+    const r = await startUpload({ ...m.dep, billing: fakeBilling({ entitlement: state }).billing }, CLAIMS, 'jwt', pdf);
+    expect(r).toMatchObject({ type: 'blocked', reason });
+    if (r.type === 'blocked') expect(r.message).toMatch(text);
+    expect(m.stored).toHaveLength(0);
+  });
+
+  it('with a free slot the upload goes on', async () => {
+    const m = build();
+    expect((await startUpload({ ...m.dep, billing: fakeBilling().billing }, CLAIMS, 'jwt', pdf)).type).toBe('uploaded');
   });
 });

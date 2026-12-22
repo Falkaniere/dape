@@ -4,6 +4,7 @@ import { SupabaseStorage } from './adapters/storage/supabase-storage';
 import type { DocumentsHandlerDependencies } from './use-cases/documents/documents-handler';
 import type { HandlerDependenciesUpload } from './use-cases/documents/handle-upload';
 import { chatDependencies } from './chat-composition';
+import { billingFromEnv } from './infra/billing-flag';
 import { handlerDependencies, proposalsHandlerDependencies } from './composition';
 
 function storage(): SupabaseStorage {
@@ -20,7 +21,9 @@ export function dependenciesUpload(): HandlerDependenciesUpload {
   const base = handlerDependencies();
   upload = {
     verifier: base.verifier,
-    upload: { executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), clock: base.clock, ids: base.ids },
+    upload: {
+      executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), clock: base.clock, ids: base.ids, billing: billingFromEnv(),
+    },
   };
   return upload;
 }

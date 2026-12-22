@@ -29,6 +29,7 @@ export async function handleUpload(
   switch (r.type) {
     case 'uploaded': return { status: 201, body: { document_id: r.documentId, source: r.source } };
     case 'duplicate': return { status: 200, body: { duplicate: true, document_id: r.documentId, message: 'Este arquivo já foi enviado.' } };
+    case 'blocked': return { status: r.reason === 'no_access' ? 403 : 429, body: { error: { field: 'plan', message: r.message } } };
     case 'refused': return { status: r.reason === 'too_large' ? 413 : 422, body: { error: { field: 'file', message: MESSAGES[r.reason] } } };
   }
 }
