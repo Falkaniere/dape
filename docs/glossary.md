@@ -43,7 +43,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 
 ## Screens, routes and modules
 
-Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/decide`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron), `/api/billing/{checkout,portal,webhook}`.
+Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/decide`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron), `/api/billing/{checkout,portal,webhook}`, `/plans`.
 
 ## Database
 

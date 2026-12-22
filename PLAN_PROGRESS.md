@@ -449,3 +449,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `ports/subscription-sync.ts`, `use-cases/billing/{sync-subscription,webhook-handler}.ts`, `adapters/payments/stripe-signature.ts`, `privileged/{subscription-writer-sql,billing-composition}.ts`, rota `api/billing/webhook`, expurgo diário (reconciliação), `decide-access.ts`, exceção no ESLint.
 - **Decisões:** o estado sempre é lido da Stripe (ordem dos eventos não importa); `mandate.updated` é ignorado, porque não muda a assinatura e a falha chega por `invoice.payment_failed`; assinatura duplicada só gera log para estorno manual.
 - **Sem teste próprio:** ports, rotas e composição (só ligam as peças).
+
+### PR 6: telas de planos (branch `feat/billing-screens`)
+- **Status:** DONE.
+- **Arquivos:** `use-cases/billing/plan-view.ts`, `session/plan-status.ts`, `components/billing/{billing-button,plan-choice,plan-notice,payment-confirmation}.tsx`, `/plans`, aviso no layout, Conversa sem acesso, limite no envio com formulário manual.
+- **Sem teste próprio:** `plan-status.ts` e as páginas (só ligam as peças; cobertos pelo build e pelo e2e do PR 9).
+- **Decisão:** quem já assinou durante o teste não recebe o aviso de fim do teste.
