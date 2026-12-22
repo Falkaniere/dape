@@ -436,3 +436,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Comportamento:** com `BILLING_ENABLED=true`, chat e documentos exigem acesso, vaga no mês e teto de IA do plano. Sempre: documento já lido não vai de novo para a IA.
 - **Arquivos:** `use-cases/billing/messages.ts`, `ai/usage-control.ts`, `documents/{start-upload,handle-upload,process-document}.ts`, `ai/templates.ts`, composições do chat e dos documentos.
 - **Sem teste próprio:** as composições só ligam dependências.
+
+### PR 4: pagamento e portal (branch `feat/billing-checkout`)
+- **Status:** DONE no código. **Não verificado** contra a Stripe real (precisa de conta e chaves de teste).
+- **Arquivos:** `ports/{payment-provider,subscriptions-repository}.ts`, `adapters/payments/stripe-client.ts`, `adapters/db/subscriptions-repository-sql.ts`, `use-cases/billing/billing-handler.ts`, `billing-composition.ts`, rotas `api/billing/{checkout,portal}`.
+- **Decisões:** REST direto, sem SDK; com menos de 48 h de teste, a cobrança começa na hora.
+- **Sem teste próprio:** ports (tipos), rotas (só ligam o handler) e o adaptador SQL (integração no PR 5).
+- **Para o lançamento:** cadastrar a URL dos termos no painel da Stripe (o checkout exige o aceite) e conferir em modo teste o Pix Automático junto com o fim do teste grátis.
