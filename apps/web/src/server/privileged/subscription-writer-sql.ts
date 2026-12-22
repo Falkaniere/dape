@@ -49,6 +49,11 @@ export class SubscriptionWriterSql implements SubscriptionWriter {
     }) as Promise<'applied' | 'duplicate' | 'unknown_user'>;
   }
 
+  /** The subscription that may still charge this user. */
+  async openOf(userId: string): Promise<string | null> {
+    return (await this.open()).find((s) => s.userId === userId)?.subscriptionId ?? null;
+  }
+
   async open(): Promise<{ userId: string; subscriptionId: string }[]> {
     return this.connection.begin(async (sql) => {
       await sql`set local role service_role`;

@@ -7,3 +7,8 @@ export interface CodeVerifier {
 export interface UserDeletion {
   deleteValue(userId: string): Promise<void>;
 }
+
+/** Stops charging the user; throws when it cannot be sure the charge stopped. */
+export interface SubscriptionCancellation {
+  cancelFor(userId: string): Promise<void>;
+}

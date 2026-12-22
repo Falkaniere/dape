@@ -34,4 +34,13 @@ describe('planView', () => {
   ])('read only %o', (over, text) => {
     expect(view({ access: 'read_only', ...over }).blocked).toContain(text);
   });
+
+  it.each([
+    [{ access: 'trial' as const, trialEndsAt: days(3) }, 'Teste grátis até 13/03.'],
+    [{ access: 'paid' as const, status: 'active' as const, currentPeriodEnd: days(10) }, 'Próxima cobrança em 20/03.'],
+    [{ access: 'paid' as const, status: 'active' as const, currentPeriodEnd: days(10), cancelAtPeriodEnd: true }, 'Cancelada. O acesso vale até 20/03.'],
+    [{ access: 'read_only' as const }, 'Sem assinatura ativa.'],
+  ])('situation %o', (over, text) => {
+    expect(view(over).situation).toBe(text);
+  });
 });

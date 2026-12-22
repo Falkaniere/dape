@@ -70,7 +70,15 @@ export function createStripeClient(config: StripeConfig, find: typeof fetch = (.
     return { url };
   }
 
-  const provider: PaymentProvider & SubscriptionSource = {
+  const provider: PaymentProvider & SubscriptionSource & { cancel(id: string): Promise<void> } = {
+    cancel: async (id) => {
+      try {
+        await request(`/subscriptions/${encodeURIComponent(id)}`, undefined, 'DELETE');
+      } catch (error) {
+        // Already gone at the provider.
+        if (!(error instanceof Error && error.message === 'stripe_404')) throw error;
+      }
+    },
     subscription: async (id) => toSubscription(await request(`/subscriptions/${encodeURIComponent(id)}`, undefined, 'GET'), config.prices),
     createCheckout: (input: CheckoutInput) => redirect('/checkout/sessions', {
       mode: 'subscription',

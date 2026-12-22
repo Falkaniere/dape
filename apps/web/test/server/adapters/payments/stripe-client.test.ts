@@ -71,4 +71,12 @@ describe('Stripe client', () => {
     });
     expect(m.calls[0]!.init.method).toBe('GET');
   });
+
+  it('cancels a subscription; one already gone is fine, other failures are not', async () => {
+    const ok = build({});
+    await ok.client.cancel('sub_1');
+    expect(ok.calls[0]).toMatchObject({ url: 'https://api.stripe.com/v1/subscriptions/sub_1', init: { method: 'DELETE' } });
+    await expect(build({}, 404).client.cancel('sub_1')).resolves.toBeUndefined();
+    await expect(build({}, 500).client.cancel('sub_1')).rejects.toThrow('stripe_500');
+  });
 });

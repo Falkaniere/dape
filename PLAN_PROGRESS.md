@@ -455,3 +455,9 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Arquivos:** `use-cases/billing/plan-view.ts`, `session/plan-status.ts`, `components/billing/{billing-button,plan-choice,plan-notice,payment-confirmation}.tsx`, `/plans`, aviso no layout, Conversa sem acesso, limite no envio com formulário manual.
 - **Sem teste próprio:** `plan-status.ts` e as páginas (só ligam as peças; cobertos pelo build e pelo e2e do PR 9).
 - **Decisão:** quem já assinou durante o teste não recebe o aviso de fim do teste.
+
+### PR 7: assinatura em Ajustes e exclusão de conta (branch `feat/billing-settings`)
+- **Status:** DONE. O cancelamento **não foi verificado** contra a Stripe real.
+- **Arquivos:** `components/settings/subscription-section.tsx`, `plan-view.ts`, `delete-profile.ts`, `account-handler.ts`, `privileged/deletion-composition.ts`, `stripe-client.ts`.
+- **Decisões:** o cancelamento depende de existir a chave da Stripe, não de `BILLING_ENABLED`; assinatura viva sem conta gera o log `billing/orphan_subscription`.
+- **Sem teste próprio:** composição e página (só ligam as peças).

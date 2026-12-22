@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import { SubscriptionSection } from '@/components/settings/subscription-section';
 import { PlanChoice } from '@/components/billing/plan-choice';
 import { PlanNotice } from '@/components/billing/plan-notice';
 import { PaymentConfirmation } from '@/components/billing/payment-confirmation';
@@ -9,7 +10,7 @@ import type { PlanView } from '@/server/use-cases/billing/plan-view';
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-const view = (over: Partial<PlanView> = {}): PlanView => ({ blocked: null, notice: null, subscribed: false, plan: 'basic', firstCharge: '15/03', ...over });
+const view = (over: Partial<PlanView> = {}): PlanView => ({ blocked: null, notice: null, subscribed: false, plan: 'basic', firstCharge: '15/03', situation: 'Próxima cobrança em 20/03.', documentsUsed: 3, documentsLimit: 60, ...over });
 
 afterEach(() => vi.useRealTimers());
 
@@ -53,5 +54,21 @@ describe('PaymentConfirmation', () => {
     for (let i = 0; i < 15; i += 1) act(() => void vi.advanceTimersByTime(3000));
     expect(refresh).toHaveBeenCalledTimes(10);
     expect(screen.getByRole('status')).toHaveTextContent('pode levar alguns minutos');
+  });
+});
+
+describe('SubscriptionSection', () => {
+  it('shows plan, next charge, documents used and the portal button', () => {
+    render(<SubscriptionSection view={view({ subscribed: true, plan: 'plus' })} />);
+    expect(screen.getByText('Plano Escada')).toBeVisible();
+    expect(screen.getByText('Próxima cobrança em 20/03.')).toBeVisible();
+    expect(screen.getByText('3 de 60 documentos usados.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gerenciar assinatura' })).toBeVisible();
+  });
+
+  it('without a subscription, offers the plans', () => {
+    render(<SubscriptionSection view={view()} />);
+    expect(screen.getByRole('link', { name: 'Ver planos' })).toHaveAttribute('href', '/plans');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
