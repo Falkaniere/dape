@@ -10,7 +10,7 @@ import type { NewProposal } from '@/server/ports/proposals-repository';
 import { golden02 } from '../../ai/tools/support';
 
 const CLAIMS = { sub: 'u1', role: 'authenticated' as const };
-const line = (over: Record<string, unknown> = {}) => ({ date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', installment_text: null, ...over });
+const line = (over: Record<string, unknown> = {}) => ({ date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', kind: 'charge', installment_text: null, ...over });
 const doc = (lines: unknown[], over: Record<string, unknown> = {}) => ({
   document_type: 'card_statement', issuer_text: 'Itaú', closing_text: null, due_date_text: '10/03', total_text: null, lines, warnings: [], ...over,
 });
@@ -50,7 +50,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
       findByHash: async () => null,
       insert: async () => true,
     },
-    batches: { create: async (_tx, l) => void batches.push(l), batchProposals: async () => null, discard: async () => undefined, decide: async () => undefined },
+    batches: { create: async (_tx, l) => void batches.push(l), batchProposals: async () => null, pendingId: async () => null, updateProposal: async () => undefined, discard: async () => undefined, decide: async () => undefined },
     storage: { download: async () => new TextEncoder().encode('%PDF-1.4 fake') },
     ai: { converse: async () => { const p = steps[Math.min(i++, steps.length - 1)] as AiResponse | Error; if (p instanceof Error) throw p; return p; } },
     usage: {

@@ -18,7 +18,7 @@ function build() {
     documents: {
       get: async () => null,
       markProcessed: async () => undefined,
-      findByHash: async (_tx: Tx, sha: string) => (lines.find((l) => l.sha256 === sha) ? { id: lines.find((l) => l.sha256 === sha)!.id } : null),
+      findByHash: async (_tx: Tx, sha: string) => (lines.find((l) => l.sha256 === sha) ? { id: lines.find((l) => l.sha256 === sha)!.id, status: 'processed' } : null),
       insert: async (_tx: Tx, d: NewDocument) => (lines.some((l) => l.sha256 === d.sha256) ? false : (lines.push(d), true)),
     },
     storage: { send: async (token: string, path: string, bytes: Uint8Array, mime: string) => void stored.push({ token, path, bytes, mime }), download: async () => new Uint8Array() },
@@ -45,12 +45,20 @@ describe('startUpload', () => {
     expect(m.stored).toHaveLength(1);
   });
 
+  it('the same file again, never read: lets the reading be tried again without storing it twice', async () => {
+    const m = build();
+    await startUpload(m.dep, CLAIMS, 'jwt', pdf);
+    m.dep.documents.findByHash = async () => ({ id: 'doc-1', status: 'uploaded' });
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'uploaded', documentId: 'doc-1', source: 'pdf' });
+    expect(m.stored).toHaveLength(1);
+  });
+
   it('race: if another upload wins the unique, returns the winner as a duplicate', async () => {
     const m = build();
     m.dep.documents.insert = async () => false;
     m.dep.documents.findByHash = (() => {
       let first = true;
-      return async () => (first ? ((first = false), null) : { id: 'doc-vencedor' });
+      return async () => (first ? ((first = false), null) : { id: 'doc-vencedor', status: 'uploaded' });
     })();
     expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'duplicate', documentId: 'doc-vencedor' });
   });

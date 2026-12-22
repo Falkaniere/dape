@@ -6,8 +6,8 @@ import type { DocumentsRepository } from '../../ports/documents-repository';
 import type { BatchesRepository } from '../../ports/batches-repository';
 import { extractDocument } from '../../ai/extraction/extract-document';
 import type { AccumulatedUsage } from '../../ai/extraction/extract-document';
-import { reconcileBatch, linesToInputs } from '../../ai/extraction/lines-for-proposals';
-import type { Reconciliation } from '../../ai/extraction/lines-for-proposals';
+import { reconcileBatch, linesToInputs, statementMonthOf, cardSuggestionOf, leftOutWarnings } from '../../ai/extraction/lines-for-proposals';
+import type { CardSuggestion, Reconciliation } from '../../ai/extraction/lines-for-proposals';
 import type { Extraction } from '../../ai/extraction/extraction-schema';
 import { TEMPLATES } from '../../ai/templates';
 import type { KeyTemplate } from '../../ai/templates';
@@ -42,7 +42,7 @@ export interface ItemBatch {
 }
 
 export type ProcessingResult =
-  | { type: 'batch'; batchId: string; typeDocument: Extraction['document_type']; reconciliation: Reconciliation; warnings: string[]; items: ItemBatch[] }
+  | { type: 'batch'; batchId: string; typeDocument: Extraction['document_type']; reconciliation: Reconciliation; warnings: string[]; items: ItemBatch[]; card: CardSuggestion | null }
   | { type: 'failure'; reason: KeyTemplate; text: string }
   | { type: 'not_found' };
 
@@ -91,8 +91,9 @@ export async function processDocument(
   const items = await run(async (tx) => {
     await dep.batches.create(tx, { id: batchId, documentId: input.documentId, source });
     const created: ItemBatch[] = [];
+    const statementMonth = statementMonthOf(extraction, dep.proposals.clock.today());
     for (const l of linesToInputs(extraction, input.paymentMethodId)) {
-      const p = await createProposal(dep.proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment });
+      const p = await createProposal(dep.proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth });
       created.push({
         proposalId: p.proposal_id, status: p.status, summary: p.summary, effects: p.effects, missing: p.missing,
         duplicateSuspicions: p.duplicate_suspicions, checkedByDefault: p.status === 'pending' && p.duplicate_suspicions.length === 0,
@@ -106,5 +107,5 @@ export async function processDocument(
     throw error;
   });
 
-  return { type: 'batch', batchId, typeDocument: extraction.document_type, reconciliation: reconcileBatch(extraction), warnings: extraction.warnings, items };
+  return { type: 'batch', batchId, typeDocument: extraction.document_type, reconciliation: reconcileBatch(extraction), warnings: [...extraction.warnings, ...leftOutWarnings(extraction)], items, card: cardSuggestionOf(extraction, dep.proposals.clock.today()) };
 }

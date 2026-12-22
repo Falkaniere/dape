@@ -1,4 +1,5 @@
-import { formatBrl, parseBrlAmount } from '@dape/core';
+import { formatBrl, parseBrlAmount, parseDateText, referenceMonthOf, toEpochDays } from '@dape/core';
+import type { CivilDate, ReferenceMonth } from '@dape/core';
 import type { TransactionInput } from '../../validation/transaction-input';
 import type { Extraction, ExtractedLine } from './extraction-schema';
 
@@ -25,7 +26,7 @@ function lineType(direction: ExtractedLine['direction'], documentType: Extractio
 
 /** Each line becomes the SAME input as the form and the AI (`TransactionInput`); the interpreter is `createProposal` (core). */
 export function linesToInputs(extraction: Extraction, paymentMethodId: string | null): LineForProposal[] {
-  return extraction.lines.map((l) => ({
+  return spendingLines(extraction).map((l) => ({
     input: {
       type: lineType(l.direction, extraction.document_type),
       amount_text: l.amount_text,
@@ -42,6 +43,68 @@ export function linesToInputs(extraction: Extraction, paymentMethodId: string | 
     },
     documentInstallment: parseDocumentInstallment(l.installment_text),
   }));
+}
+
+/**
+ * Month of the due date printed on a card statement: the statement its lines belong to.
+ * A due date without a year takes the one closest to today.
+ */
+export function statementMonthOf(extraction: Extraction, today: CivilDate): ReferenceMonth | null {
+  if (extraction.document_type !== 'card_statement') return null;
+  const due = closestDate(extraction.due_date_text, today);
+  return due === null ? null : referenceMonthOf(due);
+}
+
+export interface CardSuggestion {
+  name: string;
+  closingDay: number | null;
+  dueDay: number | null;
+}
+
+/** What a card statement says about the card itself, to fill the registration the user confirms. */
+export function cardSuggestionOf(extraction: Extraction, today: CivilDate): CardSuggestion | null {
+  if (extraction.document_type !== 'card_statement') return null;
+  const day = (text: string | null): number | null => {
+    const date = closestDate(text, today);
+    return date === null ? null : Number(date.slice(8, 10));
+  };
+  return { name: extraction.issuer_text?.trim().slice(0, 80) ?? '', closingDay: day(extraction.closing_text), dueDay: day(extraction.due_date_text) };
+}
+
+function closestDate(text: string | null, today: CivilDate): CivilDate | null {
+  if (text === null) return null;
+  const distance = (date: CivilDate): number => Math.abs(toEpochDays(date) - toEpochDays(today));
+  const readings = (['past', 'future'] as const).flatMap((preference) => {
+    const d = parseDateText(text, today, preference);
+    return d.ok ? [d.value] : [];
+  });
+  return readings.sort((a, b) => distance(a) - distance(b))[0] ?? null;
+}
+
+/** On a card statement, paying the last one and the balance it left are not new spending. */
+function spendingLines(extraction: Extraction): ExtractedLine[] {
+  if (extraction.document_type !== 'card_statement') return extraction.lines;
+  return extraction.lines.filter((l) => l.kind !== 'payment' && l.kind !== 'previous_balance');
+}
+
+function sumOf(lines: ExtractedLine[], kind: ExtractedLine['kind']): number {
+  return lines.filter((l) => l.kind === kind).reduce((sum, l) => {
+    // Payments and refunds are often printed with a minus sign; the kind already says which way they go.
+    const amount = parseBrlAmount(l.amount_text.replace(/[-−]/g, '').trim());
+    return amount.ok ? sum + amount.value : sum;
+  }, 0);
+}
+
+/** What a card statement charges that the app does not record, told to the user with amounts computed by code. */
+export function leftOutWarnings(extraction: Extraction): string[] {
+  if (extraction.document_type !== 'card_statement') return [];
+  const carried = sumOf(extraction.lines, 'previous_balance') - sumOf(extraction.lines, 'payment');
+  const refunded = sumOf(extraction.lines, 'refund');
+  const money = (value: number): string => formatBrl(value as Parameters<typeof formatBrl>[0]);
+  return [
+    carried > 0 ? `Ficou um saldo da fatura anterior de ${money(carried)} que não entra nos lançamentos. Anote em Contas se ainda for pagar.` : null,
+    refunded > 0 ? `Há estorno de ${money(refunded)} que o app não desconta sozinho: o valor da fatura aqui pode ficar maior que o real.` : null,
+  ].filter((w): w is string => w !== null);
 }
 
 export type Reconciliation =

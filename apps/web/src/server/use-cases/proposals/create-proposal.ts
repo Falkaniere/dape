@@ -1,5 +1,5 @@
 import {
-  referenceMonthOf, detectDuplicates, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, generateInstallments,
+  referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, generateInstallments,
   parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
@@ -7,6 +7,8 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewProposal, ProposalPersistence } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
+import { findSuspicions } from './find-suspicions';
+import { currentStatementMonth, installmentsLeft } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData, TransactionInput } from '../../validation/transaction-input';
 
@@ -31,6 +33,7 @@ export interface BatchContext {
   batchId?: string | null;
   messageId?: string | null;
   documentInstallment?: { number: number; total: number } | null;
+  statementMonth?: ReferenceMonth | null;
 }
 
 type Missing = { field: string; question: string };
@@ -137,6 +140,16 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
     else missing.push({ field: 'interest', question: j.error === 'period_not_supported' ? QUESTIONS.periodInterest : QUESTIONS.interest });
   }
 
+  // A card statement prints one installment: the purchase is the whole plan, so the next ones are not lost.
+  const printed = ctx.documentInstallment ?? null;
+  const isStatementPlan = e.type === 'expense' && paymentMethodType === 'card' && printed !== null && printed.total <= 120;
+  if (isStatementPlan && amount !== null) {
+    installments = printed.total;
+    amount = (amount * installmentsLeft(printed)) as Cents;
+  }
+  // Kept even without a payment method: the card may be registered from the statement itself, after the reading.
+  const statementMonth = paymentMethodType === 'account' ? null : (ctx.statementMonth ?? null);
+
   // Link (statement, debt, bill, income, receivable)
   let linkType: ProposalData['linkType'] = null;
   let linkId: string | null = null;
@@ -163,15 +176,16 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
   let interestText = '';
   if (amount !== null && date !== null && paymentMethodType !== null && installments > 1) {
     const card = paymentMethodType === 'card' ? find(s.cards, paymentMethodId) : undefined;
+    const count = isStatementPlan ? installmentsLeft(printed) : installments;
     const first: ReferenceMonth = card
-      ? purchaseStatement(date, card, s.statements.filter((f) => f.cardId === card.id), nationalBankHolidays).referenceMonth
+      ? currentStatementMonth({ date, card, statements: s.statements, statementMonth, documentInstallment: isStatementPlan ? printed : null })
       : referenceMonthOf(date);
-    const g = generateInstallments({ total: amount, n: installments, rate, firstReferenceMonth: first });
+    const g = generateInstallments({ total: amount, n: count, rate, firstReferenceMonth: first });
     totalAmount = g.totalAmount;
-    const last = addMonths(first, installments - 1);
+    const last = addMonths(first, count - 1);
     installmentAmount = formatBrl(g.installments[0]!.amount);
     interestText = rate === null || rate === 0 ? 'sem juros' : `com juros de ${formatRate(rate)} (total ${formatBrl(g.totalAmount)})`;
-    installmentsEffect = `${installments} parcelas de ${installmentAmount}, de ${monthInWords(first)} a ${monthInWords(last)}, ${interestText}.`;
+    installmentsEffect = `${count} parcelas de ${installmentAmount}, de ${monthInWords(first)} a ${monthInWords(last)}${isStatementPlan ? '' : `, ${interestText}`}.`;
   }
 
   // Readable effects
@@ -180,8 +194,13 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
       case 'expense':
         if (paymentMethodType === 'card') {
           const card = find(s.cards, paymentMethodId)!;
-          const f = purchaseStatement(date, card, s.statements.filter((x) => x.cardId === card.id), nationalBankHolidays);
-          effects.push(`Entra na fatura de ${monthInWords(f.referenceMonth)}, que vence em ${formatBrDate(f.dueAt)}.`);
+          if (statementMonth !== null) {
+            const which = isStatementPlan ? `Parcela ${printed.number} de ${printed.total} na` : 'Entra na';
+            effects.push(`${which} fatura de ${monthInWords(statementMonth)}.`);
+          } else {
+            const f = purchaseStatement(date, card, s.statements.filter((x) => x.cardId === card.id), nationalBankHolidays);
+            effects.push(`Entra na fatura de ${monthInWords(f.referenceMonth)}, que vence em ${formatBrDate(f.dueAt)}.`);
+          }
           if (installmentsEffect) effects.push(installmentsEffect);
           effects.push('Não sai dinheiro da conta agora: o cartão só debita no vencimento da fatura.');
         } else if (installments > 1) {
@@ -204,7 +223,9 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
 
   // Summary: "R$ 84,90 · Mercado · hoje · Conta Itaú"
   const parts = [
-    amount === null ? null : installments > 1 ? `${formatBrl(amount)} em ${installments}x` : formatBrl(amount),
+    amount === null ? null : isStatementPlan
+      ? `${formatBrl((amount / installmentsLeft(printed)) as Cents)} · parcela ${printed.number} de ${printed.total}`
+      : installments > 1 ? `${formatBrl(amount)} em ${installments}x` : formatBrl(amount),
     e.description.trim() || null,
     date === null ? null : when(date, today),
     paymentMethodName || null,
@@ -214,7 +235,7 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
     type: e.type, amount, totalAmount, description: e.description.trim(), date, paymentMethodId, paymentMethodType, destinationId, installments, interestPpm: rate,
     category: e.category, reversedId: original?.id ?? null, linkId, linkType,
     nicknameCounterpart: e.nickname_counterpart === null || e.nickname_counterpart.trim() === '' ? null : e.nickname_counterpart.trim(),
-    source, kind: 'transaction', transactionProposalId: null, documentInstallment: ctx.documentInstallment ?? null,
+    source, kind: 'transaction', transactionProposalId: null, documentInstallment: printed, statementMonth,
   };
   return { data, missing, effects, summary: parts.join(' · ') };
 }
@@ -241,24 +262,13 @@ export async function createProposal(
   const today = dep.clock.today();
   const r = interpret(input, snapshot, today, source, context);
 
-  let suspicionId: string | null = null;
-  const suspicions: string[] = [];
   const d = r.data;
-  if ((d.type === 'expense' || d.type === 'income') && d.totalAmount !== null && d.date !== null && d.paymentMethodId !== null && (d.installments === 1 || d.documentInstallment !== null)) {
-    const found = detectDuplicates(
-      {
-        amount: (d.totalAmount) as Cents, date: d.date as CivilDate, accountId: d.paymentMethodType === 'account' ? d.paymentMethodId : null,
-        cardId: d.paymentMethodType === 'card' ? d.paymentMethodId : null, source, externalId: null, installment: d.documentInstallment,
-      },
-      snapshot.transactions,
-      snapshot.installments,
-    );
-    for (const s of found) {
-      const l = snapshot.transactions.find((x) => x.id === s.transactionId);
-      if (l) suspicions.push(describeSuspicion(s.type, l));
-    }
-    suspicionId = found[0]?.transactionId ?? null;
-  }
+  const found = findSuspicions(proposalDataSchema.parse(d), snapshot);
+  const suspicions = found.flatMap((x) => {
+    const l = snapshot.transactions.find((t) => t.id === x.transactionId);
+    return l ? [describeSuspicion(x.type, l)] : [];
+  });
+  const suspicionId = found[0]?.transactionId ?? null;
 
   const id = dep.ids();
   const line: NewProposal = {

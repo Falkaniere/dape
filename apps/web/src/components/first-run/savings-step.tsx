@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { formatBrl } from '@dape/core';
 import type { FirstRunAccount } from '@/server/use-cases/first-run/get-first-run';
 import { RegistryForm } from '../accounts/registry-form';
@@ -35,6 +36,11 @@ export function SavingsStep({ accounts, onChange, send }: Props) {
         <summary className={SUMMARY}>Tenho dinheiro em outro lugar</summary>
         <div className="pb-4"><RegistryForm type="accounts" send={send} onChange={onChange} /></div>
       </details>
+      {accounts.some((c) => c.balance !== null) && (
+        <Link href="/first-run/statement" className="flex min-h-11 items-center text-[15px] text-plum underline underline-offset-4">
+          Tem cartão de crédito? Envie a última fatura
+        </Link>
+      )}
     </>
   );
 }

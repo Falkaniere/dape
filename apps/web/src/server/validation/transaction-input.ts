@@ -52,6 +52,8 @@ export const proposalDataSchema = z.strictObject({
   transactionProposalId: z.string().nullable(),
   /** Line extracted from a document: "PARC 03/10" text already read. */
   documentInstallment: z.object({ number: z.number().int(), total: z.number().int() }).nullable(),
+  /** Month (due date) of the card statement the line was read from. */
+  statementMonth: z.string().regex(/^\d{4}-\d{2}$/).nullable().default(null),
 });
 export type ProposalData = z.infer<typeof proposalDataSchema>;
 
