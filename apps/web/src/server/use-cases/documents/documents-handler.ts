@@ -5,7 +5,7 @@ import type { RequestCredentials } from '../get-request-user';
 import type { ResponseHttp } from '../registry/handle-registry';
 import type { SessionVerifier } from '../../ports/session-verifier';
 import { decideBatch } from './decide-batch';
-import type { DecisionDependencies } from './decide-batch';
+import type { Decision, DecisionDependencies } from './decide-batch';
 import { assignPaymentMethod } from './assign-payment-method';
 import { reopenBatch } from './reopen-batch';
 import type { ReopenDependencies } from './reopen-batch';
@@ -31,10 +31,11 @@ const MAX_CHOSEN_LINES = 5000;
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
 const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(UUID) });
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
+const chosenLines = z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES);
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
-  z.strictObject({ mode: z.literal('selected'), ids: z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES) }),
+  z.strictObject({ mode: z.literal('selected'), ids: chosenLines, acknowledged_duplicates: chosenLines.optional() }),
 ]);
 
 /** POST /api/documents/:id/process. An AI failure is 200 with `type: failure` (the screen opens the manual form). */
@@ -62,7 +63,10 @@ export async function handleBatchDecision(
   if (!UUID.test(req.batchId)) return NOT_FOUND;
   const body = bodyDecide.safeParse(req.body);
   if (!body.success) return { status: 422, body: { error: { field: 'mode', message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } } };
-  const r = await decideBatch(dep.decision, claims, req.batchId, body.data);
+  const decision: Decision = body.data.mode === 'selected'
+    ? { mode: 'selected', ids: body.data.ids, acknowledgedDuplicates: body.data.acknowledged_duplicates }
+    : body.data;
+  const r = await decideBatch(dep.decision, claims, req.batchId, decision);
   if (r.type === 'new_duplicates') return { status: 409, body: { error: { field: 'duplicates', message: NEW_DUPLICATES }, items: r.items } };
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }

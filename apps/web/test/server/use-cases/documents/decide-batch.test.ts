@@ -86,6 +86,9 @@ describe('decideBatch', () => {
       items: [{ proposalId: 'p-ok', checkedByDefault: false, duplicateSuspicions: [expect.any(String)] }, { proposalId: 'p-dup' }, { proposalId: 'p-falta' }],
     });
     expect(updates).toEqual([{ id: 'p-ok', duplicateOf: 't1' }]);
+    // A stored suspicion the screen did not show stops it too; one it showed does not.
+    const unseen = await decideBatch(m.dep, CLAIMS, 'l1', { mode: 'selected', ids: ['p-dup'], acknowledgedDuplicates: [] });
+    expect(unseen).toMatchObject({ type: 'new_duplicates' });
     expect(m.discarded).toEqual([]);
     expect(m.decided).toEqual([]);
   });

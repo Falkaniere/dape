@@ -83,17 +83,29 @@ describe('reopening a batch (integration)', () => {
     await decide(other.batchId, { mode: 'all' });
     expect(await recorded()).toBe(1);
 
-    const first = await decide(batchId, { mode: 'selected', ids });
+    const first = await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: [] });
     if (first.type !== 'new_duplicates') throw new Error(`unexpected ${first.type}`);
     expect(first.items).toHaveLength(2);
     expect(await recorded()).toBe(1);
     const [batch] = await admin`select decided_at from app.batches where id = ${batchId}`;
     expect(batch?.['decided_at']).toBeNull();
 
-    expect(await decide(batchId, { mode: 'selected', ids })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
+    // The answer was lost and the same tap is repeated: the warning was never seen, so it stops again.
+    expect(await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: [] })).toMatchObject({ type: 'new_duplicates' });
+    expect(await recorded()).toBe(1);
+
+    const again = { mode: 'selected' as const, ids, acknowledgedDuplicates: first.items.filter((i) => i.duplicateSuspicions.length > 0).map((i) => i.proposalId) };
+    expect(await decide(batchId, again)).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
     expect(await recorded()).toBe(2);
-    expect(await decide(batchId, { mode: 'selected', ids })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
+    expect(await decide(batchId, again)).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
     expect(await recorded()).toBe(2);
+  });
+
+  it('two equal purchases of the same document are both recorded', async () => {
+    const { batchId } = await seed('5');
+    await admin`update app.proposals set data = ${JSON.stringify(dataOf('CAFE 5', 1300))}::text::jsonb where batch_id = ${batchId}`;
+    const ids = (await admin<{ id: string }[]>`select id from app.proposals where batch_id = ${batchId}`).map((p) => p.id);
+    expect(await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: [] })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
   });
 
   it('another user\'s batch and an expired one are not found', async () => {

@@ -73,6 +73,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `shortfall` (quanto falta): first month that a simulated purchase leaves with negative cash, or more negative, with the missing amount and what was already missing (`amountBefore`); `SimulationComparison` (comparação da simulação) is the before/after of a simulated purchase shown on the screen.
 - `knownReserve` (total da reserva conhecido): what the reserve accounts hold, or null while one of them has no reported balance.
 - `next bill` (próxima conta): the oldest overdue unpaid bill or, without any, the nearest one.
+- `acknowledgedDuplicates` / `acknowledged_duplicates` (duplicatas avisadas): checked lines whose duplicate warning was on the screen.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

@@ -64,7 +64,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     setChecked((current) => new Set([...current].filter((id) => !flaggedNow.has(id))));
   }
 
-  async function decide(body: { mode: 'discard' } | { mode: 'selected'; ids: string[] }) {
+  async function decide(body: { mode: 'discard' } | { mode: 'selected'; ids: string[]; acknowledged_duplicates: string[] }) {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -102,6 +102,11 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     );
   }
 
+  function recordChecked() {
+    const acknowledged = items.filter((i) => checked.has(i.proposalId) && i.duplicateSuspicions.length > 0).map((i) => i.proposalId);
+    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged });
+  }
+
   const unchecked = items.length - checked.size;
   return (
     <section aria-label="Revisão do documento" className="flex flex-col gap-3">
@@ -124,7 +129,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       {unchecked > 0 && (
         <p className="m-0 text-sm text-muted">{unchecked === 1 ? '1 linha desmarcada não será anotada.' : `${unchecked} linhas desmarcadas não serão anotadas.`}</p>
       )}
-      <Button className="h-12" disabled={busy || checked.size === 0} onClick={() => void decide({ mode: 'selected', ids: [...checked] })}>
+      <Button className="h-12" disabled={busy || checked.size === 0} onClick={recordChecked}>
         {checked.size === 1 ? 'Anotar 1 lançamento' : `Anotar ${checked.size} lançamentos`}
       </Button>
       <button type="button" disabled={busy} onClick={() => void decide({ mode: 'discard' })} className={`${BUTTON_TEXT} mt-3`}>Descartar todos</button>

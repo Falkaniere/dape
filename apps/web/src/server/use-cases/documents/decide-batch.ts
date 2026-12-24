@@ -15,7 +15,11 @@ export interface DecisionDependencies {
   clock: Pick<Clock, 'now'>;
 }
 
-export type Decision = { mode: 'all' } | { mode: 'selected'; ids: readonly string[] } | { mode: 'discard' };
+/**
+ * `acknowledgedDuplicates`: chosen lines whose duplicate warning was on the screen. A stored suspicion alone does not prove it was seen
+ * (the answer may have been lost). Absent only in pages opened before it existed: then the stored suspicions count as seen.
+ */
+export type Decision = { mode: 'all' } | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined } | { mode: 'discard' };
 
 export type DecisionResult =
   /** `confirmed` and `discarded` count the whole batch, so repeating a decision gives the same answer. */
@@ -27,18 +31,18 @@ export type DecisionResult =
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Duplicates among the chosen lines that the review has not warned about yet. All of them are compared with what existed BEFORE
+ * Duplicates among the lines the user chose without seeing a warning. All of them are compared with what existed BEFORE
  * this decision, so two equal purchases of the same document do not block each other.
  */
-async function flagNewDuplicates(dep: DecisionDependencies, tx: Tx, chosen: readonly BatchProposal[]): Promise<ReadonlySet<string>> {
-  const unflagged = chosen.filter((p) => !p.hasDuplicateSuspicion && p.missingFields.length === 0);
+async function flagNewDuplicates(dep: DecisionDependencies, tx: Tx, unwarned: readonly BatchProposal[]): Promise<ReadonlySet<string>> {
+  const complete = unwarned.filter((p) => p.missingFields.length === 0);
   const flagged = new Set<string>();
-  if (unflagged.length === 0) return flagged;
+  if (complete.length === 0) return flagged;
   const { snapshot } = await dep.confirmation.snapshot.load(tx);
-  for (const p of unflagged) {
+  for (const p of complete) {
     const duplicateOf = findSuspicions(p.data as ProposalData, snapshot)[0]?.transactionId;
     if (duplicateOf === undefined) continue;
-    await dep.batches.updateProposal(tx, p.id, p.data, p.missingFields, duplicateOf);
+    if (!p.hasDuplicateSuspicion) await dep.batches.updateProposal(tx, p.id, p.data, p.missingFields, duplicateOf);
     flagged.add(p.id);
   }
   return flagged;
@@ -66,7 +70,9 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
       );
 
       if (decision.mode === 'selected') {
-        const flagged = await flagNewDuplicates(dep, tx, pending.filter((p) => chosen.has(p.id)));
+        const acknowledged = decision.acknowledgedDuplicates && new Set(decision.acknowledgedDuplicates);
+        const warned = (p: BatchProposal) => acknowledged?.has(p.id) ?? p.hasDuplicateSuspicion;
+        const flagged = await flagNewDuplicates(dep, tx, pending.filter((p) => chosen.has(p.id) && !warned(p)));
         if (flagged.size > 0) {
           return { type: 'new_duplicates', items: pending.map((p) => describeProposal({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) })) };
         }

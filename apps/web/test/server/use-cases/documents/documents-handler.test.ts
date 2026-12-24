@@ -85,6 +85,9 @@ describe('handleBatchReopening', () => {
     });
     const r = await handleBatchDecision(dep, { batchId: UUID, body: { mode: 'selected', ids: [UUID] }, credentials: cred });
     expect(r).toMatchObject({ status: 409, body: { error: { field: 'duplicates' }, items: [{ proposalId: UUID, checkedByDefault: false }] } });
+    const lost = { mode: 'selected', ids: [UUID], acknowledged_duplicates: [] };
+    Object.assign(dep.decision.batches, { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: true, data }] });
+    expect((await handleBatchDecision(dep, { batchId: UUID, body: lost, credentials: cred })).status).toBe(409);
   });
 
   it('accepts a statement with more than 500 checked lines', async () => {

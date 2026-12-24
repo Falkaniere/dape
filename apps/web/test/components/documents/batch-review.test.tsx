@@ -48,7 +48,7 @@ describe('RevisaoLote', () => {
     await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
     const [url, init] = send.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/batches/l1/decide');
-    expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'] });
+    expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'], acknowledged_duplicates: ['p2'] });
     expect(await screen.findByRole('status')).toHaveTextContent('2 lançamento(s) anotado(s) e 1 descartado(s).');
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     expect(onDecide).toHaveBeenCalledWith({ confirmed: 2, discarded: 1 });
