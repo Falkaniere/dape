@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
+import { DocumentBusyContext } from '../documents/document-busy';
 import { MessageField } from './message-field';
 import { MessageList } from './message-list';
 import type { ScreenMessage } from './message-list';
@@ -36,6 +37,7 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attachmentAberto, setAttachmentAberto] = useState(false);
+  const [documentBusy, setDocumentBusy] = useState(false);
 
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages.length, pending, failure]);
@@ -74,9 +76,14 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
         )}
       </div>
       <div className="sticky bottom-[72px] z-[5] lg:bottom-0">
-        {attachmentAberto && attachment !== undefined && <div className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">{attachment}</div>}
+        {attachment !== undefined && (
+          // Hidden, not unmounted: closing the panel must not lose a review.
+          <div hidden={!attachmentAberto} className="max-h-[60dvh] overflow-y-auto border-t border-line bg-mist px-5 py-4">
+            <DocumentBusyContext value={setDocumentBusy}>{attachment}</DocumentBusyContext>
+          </div>
+        )}
         <MessageField
-          onSend={(t) => void onSend(t)} disabled={thinking}
+          onSend={(t) => void onSend(t)} disabled={thinking} waiting={documentBusy ? 'Lendo o documento…' : null}
           {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
         />
       </div>
