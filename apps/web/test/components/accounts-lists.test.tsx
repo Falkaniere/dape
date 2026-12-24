@@ -7,13 +7,22 @@ import { InstallmentList } from '@/components/accounts/installment-list';
 describe('ListaContasAPagar', () => {
   it('groups by period with total and items with day and weekday', () => {
     render(<AccountsPayableList periods={[{ title: 'Até 31 de dezembro', total: 110000 as never, items: [
-      { billId: 'a', description: 'Luz e condomínio', amount: 31000 as never, due: '2026-12-18' as never, day: 18, weekDay: 'sex' },
+      { billId: 'a', description: 'Luz e condomínio', amount: 31000 as never, due: '2026-12-18' as never, day: 18, weekDay: 'sex', daysLeft: 2 },
     ] }]} />);
     expect(screen.getByRole('heading', { name: 'Até 31 de dezembro' })).toBeInTheDocument();
     expect(screen.getByText('Luz e condomínio').closest('li')).toHaveTextContent('18 sex');
     expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('R$ 310,00')).toBeInTheDocument();
     expect(screen.getByText('R$ 1.100,00')).toBeInTheDocument();
+  });
+  it('flags only what is due within three days', () => {
+    const item = (billId: string, daysLeft: number) => ({ billId, description: billId, amount: 100 as never, due: '2026-12-18' as never, day: 18, weekDay: 'sex' as const, daysLeft });
+    render(<AccountsPayableList periods={[{ title: 'Até 31 de dezembro', total: 400 as never, items: [item('hoje', 0), item('amanhã', 1), item('perto', 3), item('longe', 4), item('atrasada', -1)] }]} />);
+    expect(screen.getAllByText(/^vence/).map((e) => e.textContent)).toEqual(['vence hoje', 'vence amanhã', 'vence em 3 dias']);
+  });
+  it('shows the given action beside the title', () => {
+    render(<AccountsPayableList periods={[]} action={<button type="button">Adicionar</button>} />);
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });
   it('with no accounts, says there is nothing', () => {
     render(<AccountsPayableList periods={[]} />);

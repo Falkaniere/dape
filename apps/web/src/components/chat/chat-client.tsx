@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { SimulationComparison } from '@/server/ai/tools/definitions';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { DocumentBusyContext } from '../documents/document-busy';
@@ -11,7 +12,7 @@ import { MessageList } from './message-list';
 import type { ScreenMessage } from './message-list';
 
 type Result =
-  | { type: 'response' }
+  | { type: 'response'; messageId?: string; simulation?: SimulationComparison | null }
   | { type: 'failure'; text: string; form: { description: string } }
   | { error: { message: string } };
 
@@ -36,11 +37,16 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   const [pending, setPending] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Only for this visit: the comparison is not stored, the answer text is.
+  const [simulations, setSimulations] = useState<Record<string, SimulationComparison>>({});
   const [attachmentAberto, setAttachmentAberto] = useState(false);
   const [documentBusy, setDocumentBusy] = useState(false);
 
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages.length, pending, failure]);
+  // Braces on purpose: recent Chrome returns a promise from scrollIntoView, and React would call it as the effect's cleanup.
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: 'end' });
+  }, [messages.length, pending, failure]);
 
   async function onSend(text: string) {
     setThinking(true);
@@ -52,6 +58,10 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
       const result = await readLastLine(r);
       if ('error' in result) setError(result.error.message);
       else if (result.type === 'failure') setFailure({ text: result.text, description: result.form.description });
+      else {
+        const { messageId, simulation } = result;
+        if (messageId && simulation) setSimulations((s) => ({ ...s, [messageId]: simulation }));
+      }
       router.refresh();
     } catch {
       setFailure({ text: 'Não consegui ler agora.', description: text });
@@ -64,7 +74,7 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-end gap-2.5 px-5 pt-2 pb-4">
-        <MessageList messages={messages} paymentMethods={paymentMethods} onChange={() => router.refresh()} />
+        <MessageList messages={messages} paymentMethods={paymentMethods} simulations={simulations} onChange={() => router.refresh()} />
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
         {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}

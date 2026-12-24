@@ -6,6 +6,8 @@ import type { SessionVerifier } from '../../ports/session-verifier';
 import type { ResponseHttp } from '../registry/handle-registry';
 import { confirmProposal } from './confirm-proposal';
 import type { ConfirmationDependencies } from './confirm-proposal';
+import { CATEGORIES } from '../../validation/transaction-input';
+import type { Category } from '../../validation/transaction-input';
 import { undoTransaction } from './undo-transaction';
 
 export interface ProposalsHandlerDependencies extends ConfirmationDependencies {
@@ -17,16 +19,20 @@ export interface ProposalsHandlerDependencies extends ConfirmationDependencies {
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const isCategory = (value: unknown): value is Category => (CATEGORIES as readonly unknown[]).includes(value);
+
 /** POST /api/propostas/:id/confirmar */
 export async function handleConfirmation(
   dep: ProposalsHandlerDependencies,
-  req: { proposalId: string; body: { confirm_anyway?: boolean; idempotency_key?: string } | null; credentials: RequestCredentials },
+  req: { proposalId: string; body: { confirm_anyway?: boolean; idempotency_key?: string; category?: unknown } | null; credentials: RequestCredentials },
 ): Promise<ResponseHttp> {
   const claims = await getRequestUser(req.credentials, dep.verifier);
   if (claims === null) return WITHOUT_SESSION;
   if (!UUID.test(req.proposalId)) return { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
   const key = req.body?.idempotency_key;
   if (key !== undefined && !UUID.test(key)) return { status: 422, body: { error: { field: 'idempotency_key', message: 'Falta a chave de idempotência (um UUID).' } } };
+  const category = req.body?.category;
+  if (category !== undefined && !isCategory(category)) return { status: 422, body: { error: { field: 'category', message: 'Escolha uma categoria da lista.' } } };
 
   return dep.executor.withUserDbTransaction(
     claims,
@@ -35,7 +41,7 @@ export async function handleConfirmation(
         const previous = await dep.operation.findIdempotency(tx, key);
         if (previous) return { status: previous.status, body: { transaction_id: previous.resourceId, repeated: true } };
       }
-      const r = await confirmProposal(dep, tx, req.proposalId, { confirmAnyway: req.body?.confirm_anyway === true });
+      const r = await confirmProposal(dep, tx, req.proposalId, { confirmAnyway: req.body?.confirm_anyway === true, category });
       switch (r.type) {
         case 'not_found': return { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
         case 'unavailable': return { status: 409, body: { error: { field: 'status', message: 'Essa proposta não está mais pendente.' } } };

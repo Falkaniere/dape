@@ -1,11 +1,22 @@
+import type { ReactNode } from 'react';
 import { formatBrl } from '@dape/core';
 import type { PayablePeriod } from '@/server/use-cases/get-accounts-payable';
+import { dueSoon } from './due-wording';
 
-/** Bills by period (docs/screens/accounts.dc.html): big day, weekday, description and amount. */
-export function AccountsPayableList({ periods }: { periods: PayablePeriod[] }) {
+function DueSoonBadge({ daysLeft }: { daysLeft: number }) {
+  const text = dueSoon(daysLeft);
+  if (text === null) return null;
+  return <span className="mt-1 block w-fit rounded-[10px] bg-accent px-2 py-0.5 text-[13px] font-bold">{text}</span>;
+}
+
+/** Bills by period (docs/screens/accounts.dc.html): big day, weekday, description and amount. `action` sits beside the title. */
+export function AccountsPayableList({ periods, action }: { periods: PayablePeriod[]; action?: ReactNode }) {
   return (
     <section aria-labelledby="title-payable" className="flex flex-col gap-5">
-      <h2 id="title-payable" className="m-0 font-heading text-[26px] font-bold">Contas a pagar</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="title-payable" className="m-0 font-heading text-[26px] font-bold">Contas a pagar</h2>
+        {action}
+      </div>
       {periods.length === 0 && <p className="text-muted">Nada a pagar por enquanto.</p>}
       {periods.map((p) => (
         <div key={p.title}>
@@ -20,7 +31,7 @@ export function AccountsPayableList({ periods }: { periods: PayablePeriod[] }) {
                   <span className="block font-heading text-xl font-bold">{i.day}</span>{' '}
                   <span className="text-[13px] text-muted">{i.weekDay}</span>
                 </span>
-                <span className="flex-1 text-[17px] leading-[1.25]">{i.description}</span>
+                <span className="flex-1 text-[17px] leading-[1.25]">{i.description}<DueSoonBadge daysLeft={i.daysLeft} /></span>
                 <span className="text-[17px] font-bold whitespace-nowrap">{formatBrl(i.amount)}</span>
               </li>
             ))}

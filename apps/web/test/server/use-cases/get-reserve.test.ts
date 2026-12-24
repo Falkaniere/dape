@@ -36,11 +36,14 @@ describe('getReserve', () => {
       { id: 'res', name: 'Reserva', type: 'reserve', balance: 100000, inCash: false },
     ]);
     expect(r.reserveTotal).toBe(100000);
+    expect(r.knownReserve).toBe(100000);
   });
   it('an account without a reported balance appears with a null balance (the app asks)', () => {
     const s = withReserve(1);
     s.reportedBalances = s.reportedBalances.filter((x) => x.accountId !== 'res');
     expect(getReserve(s, today).accounts.find((c) => c.id === 'res')?.balance).toBeNull();
+    expect(getReserve(s, today).knownReserve).toBeNull();
+    expect(getReserve(base(), today).knownReserve).toBe(0);
   });
   it('targets of 1, 2 and 3 months of bills (monthly bills only) and how many months the reserve covers', () => {
     const r = getReserve(withReserve(400000), today);

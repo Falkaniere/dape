@@ -3,6 +3,7 @@ import { referenceMonthOf, addMonths, lastValidDay } from '../calendar/dates';
 import { nationalBankHolidays } from '../calendar/holidays';
 import { generateInstallments } from '../interest/generate-installments';
 
+import { cents } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate, Ppm } from '../types/brands';
 import { failure, ok } from '../types/result';
 import type { Result } from '../types/result';
@@ -27,6 +28,13 @@ export interface ScenarioSummary {
   exitMonth: ReferenceMonth | null;
   maxDailySpendingForExitMonth: Cents | null;
   negativeCashMonths: ReferenceMonth[];
+}
+
+/** First month that the purchase leaves short, or shorter: how much is missing in it with the purchase and without it (0 = it was fine). */
+export interface PurchaseShortfall {
+  referenceMonth: ReferenceMonth;
+  amount: Cents;
+  amountBefore: Cents;
 }
 
 export const ID_SIMULATED_PURCHASE = 'simulation';
@@ -72,6 +80,17 @@ function negativeCashMonths(p: Extract<Projection, { type: 'complete' }>): Refer
   return p.steps.filter((d) => d.alerts.includes('negative_cash')).map((d) => d.referenceMonth);
 }
 
+type CompleteProjection = Extract<Projection, { type: 'complete' }>;
+
+function purchaseShortfall(before: CompleteProjection, after: CompleteProjection): PurchaseShortfall | null {
+  const cashBefore = new Map(before.steps.map((d) => [d.referenceMonth, d.monthEndCash]));
+  for (const { referenceMonth, monthEndCash } of after.steps) {
+    const amountBefore = Math.max(0, -(cashBefore.get(referenceMonth) ?? 0));
+    if (-monthEndCash > amountBefore) return { referenceMonth, amount: cents(-monthEndCash), amountBefore: cents(amountBefore) };
+  }
+  return null;
+}
+
 function differenceInMonths(de: ReferenceMonth, until: ReferenceMonth): number {
   const index = (c: ReferenceMonth) => Number(c.slice(0, 4)) * 12 + Number(c.slice(5, 7));
   return index(until) - index(de);
@@ -83,7 +102,7 @@ export function simulatePurchase(
   today: CivilDate,
   p: ProjectionParameters,
   c: SimulatedPurchase,
-): Result<{ before: ScenarioSummary; after: ScenarioSummary; deltaMonths: number | null }, 'incomplete'> {
+): Result<{ before: ScenarioSummary; after: ScenarioSummary; deltaMonths: number | null; shortfall: PurchaseShortfall | null }, 'incomplete'> {
   const snapshotAfter = applySimulatedPurchase(s, c);
   const before = project(s, today, p);
   const after = project(snapshotAfter, today, p);
@@ -105,6 +124,6 @@ export function simulatePurchase(
   });
 
   const deltaMonths = before.exitMonth !== null && after.exitMonth !== null ? differenceInMonths(before.exitMonth, after.exitMonth) : null;
-  return ok({ before: summary(before, s), after: summary(after, snapshotAfter), deltaMonths });
+  return ok({ before: summary(before, s), after: summary(after, snapshotAfter), deltaMonths, shortfall: purchaseShortfall(before, after) });
 }
 

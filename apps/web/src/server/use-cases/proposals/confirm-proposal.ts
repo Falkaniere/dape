@@ -11,7 +11,7 @@ import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { findSuspicions } from './find-suspicions';
 import { currentStatementMonth } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
-import type { ProposalData } from '../../validation/transaction-input';
+import type { Category, ProposalData } from '../../validation/transaction-input';
 
 export interface ConfirmationDependencies {
   proposals: ProposalsRepository;
@@ -117,7 +117,7 @@ export async function confirmProposal(
   dep: ConfirmationDependencies,
   tx: Tx,
   proposalId: string,
-  options: { confirmAnyway: boolean },
+  options: { confirmAnyway: boolean; category?: Category | undefined },
 ): Promise<ConfirmationResult> {
   const proposal = await dep.proposals.lock(tx, proposalId);
   if (!proposal) return { type: 'not_found' };
@@ -126,7 +126,9 @@ export async function confirmProposal(
 
   const parse = proposalDataSchema.safeParse(proposal.data);
   if (!parse.success) return { type: 'missing_data', fields: ['data'] };
-  const d = parse.data;
+  // The category is the only thing the person may change on the card without correcting the whole proposal.
+  const chosen = parse.data.type === 'expense' ? options.category : undefined;
+  const d = chosen === undefined ? parse.data : { ...parse.data, category: chosen };
   if (isReceivable(d)) return { type: 'unavailable', status: 'receivable_follows_purchase' };
   const missing = proposal.missingFields;
   if (missing.length > 0 || d.amount === null || d.date === null) return { type: 'missing_data', fields: missing.length > 0 ? missing : ['amount'] };

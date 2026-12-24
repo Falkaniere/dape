@@ -9,10 +9,15 @@ import { OutputHeader } from '@/components/map/output-header';
 const g1 = loadGolden('01-loan-bank-slip.json');
 
 describe('CabecalhoSaida', () => {
-  it('with an exit: "Você sai do buraco em fevereiro de 2027"', () => {
+  it('with an exit: month in the title, year and distance to the floor below', () => {
     render(<OutputHeader projection={project(g1.snapshot, g1.today, { dailySpending: cents(5000), surplusStrategy: 'avalanche' })} />);
-    expect(screen.getByRole('heading')).toHaveTextContent('Você sai do buraco em fevereiro de 2027');
-    expect(screen.getByText('O que você tem menos o que você deve, no fim de cada mês.')).toBeInTheDocument();
+    expect(screen.getByRole('heading')).toHaveTextContent('Você sai do buraco em fevereiro');
+    expect(screen.getByText(/^Fevereiro de 2027\. Faltam R\$ [\d.,]+ até o chão\.$/)).toBeInTheDocument();
+  });
+  it('already on the floor this month: no "Faltam"', () => {
+    const p = project(g1.snapshot, g1.today, { dailySpending: cents(0), surplusStrategy: 'avalanche' });
+    render(<OutputHeader projection={p} />);
+    expect(screen.getByText('Janeiro de 2027. Você termina este mês fora do buraco.')).toBeInTheDocument();
   });
   it('growing debt: right message, link to Chat and no exit month', () => {
     render(<OutputHeader projection={{ type: 'complete', steps: [], exitMonth: null, noExitReason: 'grows_debt' }} />);

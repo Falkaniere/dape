@@ -17,11 +17,10 @@ export function ScreenForms({ paymentMethods }: { paymentMethods: PaymentMethodO
         <TransactionForm paymentMethods={paymentMethods} onChange={update} />
       </div>
       <details className="group rounded-2xl bg-sky-2 px-4">
-        <summary className="flex min-h-12 cursor-pointer items-center font-bold">Cadastrar conta, cartão ou conta a pagar</summary>
+        <summary className="flex min-h-12 cursor-pointer items-center font-bold">Cadastrar conta ou cartão</summary>
         <div className="flex flex-col gap-4 pb-4">
           <RegistryForm type="accounts" onChange={update} />
           <RegistryForm type="cards" accounts={accounts} onChange={update} />
-          <RegistryForm type="bills" onChange={update} />
         </div>
       </details>
       <Link href="/first-run" className={BUTTON_CONTORNO}>Cadastrar renda e dívidas</Link>

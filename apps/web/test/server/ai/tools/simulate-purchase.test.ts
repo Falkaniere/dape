@@ -18,6 +18,14 @@ describe('simulate_purchase', () => {
     expect(calls.readings).toBe(1);
   });
 
+  it('hands the comparison to the app apart from the text the AI reads', async () => {
+    const { dep } = readOnlyDependencies(golden02.snapshot, golden02.today);
+    const r = await simulatePurchase(dep, TX, input());
+    expect(r.simulation).toMatchObject({ exitBefore: expect.anything() });
+    expect(Object.keys(JSON.parse(r.content) as object)).toEqual(['summary', 'missing']);
+    expect((await simulatePurchase(dep, TX, input({ amount_text: 'uns mil' }))).simulation).toBeUndefined();
+  });
+
   it('an unreadable amount lists what is missing instead of guessing', async () => {
     const { dep } = readOnlyDependencies(golden02.snapshot, golden02.today);
     const body = JSON.parse((await simulatePurchase(dep, TX, input({ amount_text: 'uns mil' }))).content) as { missing: { field: string }[] };

@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { confirm_anyway?: boolean; idempotency_key?: string } | null;
+  const body = (await request.json().catch(() => null)) as { confirm_anyway?: boolean; idempotency_key?: string; category?: unknown } | null;
   const headerKey = request.headers.get('idempotency-key');
   const r = await handleConfirmation(proposalsHandlerDependencies(), {
     proposalId: id,

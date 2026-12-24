@@ -426,3 +426,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** anotar as linhas marcadas para (409, `new_duplicates`) quando uma delas foi anotada por outro caminho durante a revisão; ela volta desmarcada e com aviso, e marcar de novo confirma. Repetir uma decisão cuja resposta se perdeu mostra o que já foi anotado, em vez de "nenhum". O limite de 500 linhas marcadas subiu para 5.000. O seletor de arquivo espera a conta ser gravada.
 - **Aberto:** conta ou cartão escolhido errado não tem como trocar; um documento lido duas vezes pode reabrir a primeira leitura (as linhas repetidas voltam desmarcadas); extrato lido como cartão pergunta de novo a conta das entradas; o foco do teclado se perde ao descartar e desfazer.
 - **Não verificado:** leitura de um PDF real pela IA.
+
+## Novo desenho das telas (branch `feat/design-refresh`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Fonte: canvas em `docs/screens` (atualizado neste branch). Foi aplicado o que mudou no desenho em relação à versão anterior da pasta.
+- **Comportamento:**
+  - Começo e Entrar: link "Já tenho conta" e alternância "Criar conta / Entrar". Primeira conversa: "Terminar depois" e passo atual só contornado.
+  - Mapa: mês no título, ano e distância até o chão abaixo, posição do mês escrita no buraco quando cabe, atalho para a próxima conta.
+  - Contas: botão "Adicionar" ao lado do título e selo para o que vence em até 3 dias.
+  - Reserva: total guardado na faixa do chão e metas vazias descritas como metas.
+  - Conversa: atalhos, categoria trocável no cartão antes de confirmar e comparação da simulação.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e; telas conferidas em 390×844 e 1280×900.
+- **Decisões:** sem migração; a entrada continua sem senha; o gráfico diz "Este mês" (o número é o do fim do mês, não o de hoje); a categoria vai junto do `confirm` e, depois de confirmada, é lida do lançamento; a comparação da simulação vem do core, não é guardada e some ao recarregar (o texto da resposta fica).
+- **Correção junto:** a Conversa quebrava quando `scrollIntoView` devolve uma Promise (Chromium atual), porque o React a chamava como limpeza do efeito.
+- **Revisão antes do merge:** a falta na simulação só aparece quando a compra a cria ou piora, com o valor que já faltava ("em vez de"); a faixa da Reserva diz "Na reserva" e não afirma R$ 0,00 quando falta informar o saldo; os atalhos reconhecem a primeira letra maiúscula.
+- **Aberto:** no gráfico do Mapa o ponto amarelo pode encostar no sinal de menos do valor; se a confirmação se perde e a categoria é trocada antes de repetir, o cartão mostra a nova até recarregar; com duas simulações na mesma resposta só a última vira cartão.
+- **Sem teste próprio:** as páginas e a rota de confirmação só compõem peças testadas; `conversations-repository-sql.ts` é coberto pela integração.

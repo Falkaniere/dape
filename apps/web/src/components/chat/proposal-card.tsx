@@ -7,6 +7,7 @@ import type { CreatedTransaction, PaymentMethodOption } from '../accounts/transa
 import type { TransactionDraft } from '@/server/validation/transaction-input';
 import { Button } from '../button';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
+import { CategoryPicker } from './category-picker';
 
 export interface ProposalCardInfo {
   id: string;
@@ -39,6 +40,8 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
   const key = useRef(crypto.randomUUID());
   const [state, setState] = useState<State>(initialState(card.status));
   const [transactionId, setTransactionId] = useState(card.transactionId);
+  const originalCategory = card.correction?.category ?? null;
+  const [category, setCategory] = useState(originalCategory);
   const [correctedSummary, setCorrectedSummary] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
     const r = await requestJson<{ transaction_id: string; suspicions: string[] }>(send, `/api/proposals/${card.id}/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key.current },
-      body: JSON.stringify({ confirm_anyway: anyway }),
+      body: JSON.stringify({ confirm_anyway: anyway, ...(category !== originalCategory && { category }) }),
     });
     const { body } = r;
     setBusy(false);
@@ -100,6 +103,8 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
   }
 
   const largeAmount = card.amount === null ? null : `${card.amount}${card.installments > 1 ? ` em ${card.installments}x` : ''}`;
+  const hasCategory = card.correction?.type === 'expense';
+  const amountText = largeAmount !== null && <p className="m-0 font-heading text-2xl font-bold whitespace-nowrap">{largeAmount}</p>;
   const detalhes = [card.date, card.paymentMethod].filter((x) => x !== null);
 
   return (
@@ -109,9 +114,15 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
     >
       {correctedSummary !== null ? <p className="m-0">{correctedSummary}</p> : (
         <>
+          {hasCategory && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <CategoryPicker value={category} disabled={busy} {...(state === 'pending' ? { onChange: setCategory } : {})} />
+              {amountText}
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3">
             <p className="m-0">{card.description}</p>
-            {largeAmount !== null && <p className="m-0 font-heading text-2xl font-bold whitespace-nowrap">{largeAmount}</p>}
+            {!hasCategory && amountText}
           </div>
           <p className="m-0 border-t border-line-light pt-2 text-muted">{card.amount === null ? 'Falta o valor.' : detalhes.join(' · ')}</p>
         </>
@@ -126,7 +137,7 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
         <div ref={takeFocus} tabIndex={-1} className="flex flex-col gap-2 border-t border-line-light pt-3">
           {card.correction === null
             ? <p className="m-0">Escreva na conversa o que está errado, e eu preparo de novo.</p>
-            : <TransactionForm title="Corrigir lançamento" paymentMethods={paymentMethods} initial={card.correction} replacesProposalId={card.id} onSaved={corrected} send={send} />}
+            : <TransactionForm title="Corrigir lançamento" paymentMethods={paymentMethods} initial={{ ...card.correction, category }} replacesProposalId={card.id} onSaved={corrected} send={send} />}
           <button type="button" onClick={() => toggleCorrection(false)} className={BUTTON_TEXT}>Voltar</button>
         </div>
       )}

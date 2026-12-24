@@ -66,6 +66,13 @@ describe('confirmProposal', () => {
     expect(m.confirmed).toEqual([['p1', 'id-1']]);
   });
 
+  it('a category chosen on the card replaces the proposed one, only on expenses', async () => {
+    const m = build({ p1: {}, p2: { data: { ...baseData, type: 'income', category: null } } });
+    await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false, category: 'lazer' });
+    await confirmProposal(m.dep, TX, 'p2', { confirmAnyway: false, category: 'lazer' });
+    expect(m.inserted.map((x) => x.l.category)).toEqual(['lazer', null]);
+  });
+
   it('an already confirmed proposal returns the previous result without inserting again', async () => {
     const m = build({ p1: { status: 'confirmed', transactionId: 'L9' } });
     expect(await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false })).toEqual({ type: 'already_confirmed', transactionId: 'L9' });

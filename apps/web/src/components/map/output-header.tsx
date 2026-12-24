@@ -1,10 +1,18 @@
 import Link from 'next/link';
-import { monthInWords } from '@dape/core';
-import type { Projection } from '@dape/core';
+import { cents, formatBrl, monthInWords } from '@dape/core';
+import type { Projection, Step } from '@dape/core';
+import { fullMonth } from '../months';
 
 const TITLE = 'm-0 font-heading text-[32px] leading-[1.06] font-extrabold text-balance';
 const LOWER_TITLE = 'm-0 font-heading text-[26px] leading-[1.1] font-bold text-balance';
 const LINK = 'flex min-h-11 items-center self-start font-bold text-plum underline underline-offset-4';
+
+/** How far this month ends from the floor. */
+function distanceToFloor(current: Step | undefined): string {
+  if (current === undefined) return '';
+  if (current.monthEndPosition >= 0) return 'Você termina este mês fora do buraco.';
+  return `Faltam ${formatBrl(cents(-current.monthEndPosition))} até o chão.`;
+}
 
 /** Map header, over the sky. Never shows an exit month when the core says there is none. */
 export function OutputHeader({ projection }: { projection: Projection }) {
@@ -20,10 +28,12 @@ export function OutputHeader({ projection }: { projection: Projection }) {
     );
   }
   if (projection.exitMonth !== null) {
+    const [, year] = monthInWords(projection.exitMonth).split(' de ');
+    const month = fullMonth(projection.exitMonth);
     return (
       <header className="flex flex-col gap-1.5">
-        <h2 className={TITLE}>Você sai do buraco em {monthInWords(projection.exitMonth)}</h2>
-        <p className="text-base leading-[1.4]">O que você tem menos o que você deve, no fim de cada mês.</p>
+        <h2 className={TITLE}>Você sai do buraco em {month.toLowerCase()}</h2>
+        <p className="text-base leading-[1.4]">{`${month} de ${year}. ${distanceToFloor(projection.steps[0])}`.trimEnd()}</p>
       </header>
     );
   }

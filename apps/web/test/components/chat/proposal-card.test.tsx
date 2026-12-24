@@ -34,7 +34,7 @@ describe('CartaoProposta', () => {
 
   it('shows description, amount, date and payment method with the three paths', () => {
     render(<ProposalCard card={card()} />);
-    expect(screen.getByText('Mercado')).toBeInTheDocument();
+    expect(screen.getByText('Mercado', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('R$ 84,90')).toBeInTheDocument();
     expect(screen.getByText('05/01/2027 · Conta Itaú')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
@@ -57,6 +57,33 @@ describe('CartaoProposta', () => {
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     expect(send.mock.calls[1]?.[0]).toBe('/api/transactions/L1/undo');
     expect(await screen.findByText(/Desfeito/)).toBeInTheDocument();
+  });
+
+  it('the category can be changed before confirming, and goes along only when changed', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1' }));
+    const user = userEvent.setup();
+    render(<ProposalCard card={card()} send={send} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Comer fora');
+    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ confirm_anyway: false, category: 'restaurantes' });
+    expect(await screen.findByText('Anotado.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Categoria' })).toBeNull();
+    expect(screen.getByText('Comer fora')).toBeInTheDocument();
+  });
+
+  it('the changed category follows into the correction form', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1', summary: 'ok', effects: [] }));
+    const user = userEvent.setup();
+    render(<ProposalCard card={card()} paymentMethods={paymentMethods} send={send} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Lazer');
+    await user.click(screen.getByRole('button', { name: 'Corrigir' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({ category: 'lazer' });
+  });
+
+  it('only expenses have a category', () => {
+    render(<ProposalCard card={card({ correction: { ...correction, type: 'income' as never } })} />);
+    expect(screen.queryByRole('combobox', { name: 'Categoria' })).toBeNull();
   });
 
   it('"Corrigir" opens the form filled in, and saving replaces the proposal', async () => {

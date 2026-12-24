@@ -17,11 +17,11 @@ const show = (data: Partial<FirstRun>) => render(<FirstRunWizard data={{ ...empt
 beforeEach(() => refresh.mockClear());
 
 describe('FirstRunWizard', () => {
-  it('without an account there is no way forward, only "Fazer depois"', () => {
+  it('without an account there is no way forward, only "Terminar depois"', () => {
     show({});
     expect(screen.getByRole('heading', { name: 'Quanto entra?' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Continuar/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Fazer depois' })).toHaveAttribute('href', '/accounts');
+    expect(screen.getByRole('link', { name: 'Terminar depois' })).toHaveAttribute('href', '/accounts');
   });
   it('walks the steps, moving the focus to the new title', async () => {
     const user = userEvent.setup();

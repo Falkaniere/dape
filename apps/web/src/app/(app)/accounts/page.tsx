@@ -1,4 +1,5 @@
 import { AccountsPayableList } from '@/components/accounts/accounts-payable-list';
+import { AddBill } from '@/components/accounts/add-bill';
 import { InstallmentList } from '@/components/accounts/installment-list';
 import { ScreenForms } from '@/components/accounts/screen-forms';
 import { getAccountsPayable } from '@/server/use-cases/get-accounts-payable';
@@ -17,7 +18,7 @@ export default async function Page() {
     <main className="flex-1 bg-mist pb-[72px] lg:pb-0">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 pt-14 pb-8 lg:pt-8">
       <h1 className="sr-only">Contas</h1>
-      <AccountsPayableList periods={data.periods} />
+      <AccountsPayableList periods={data.periods} action={<AddBill />} />
       <InstallmentList installments={data.installments} />
       <ScreenForms paymentMethods={paymentMethods} />
       </div>
