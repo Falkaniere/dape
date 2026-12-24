@@ -73,4 +73,29 @@ describe('SeletorArquivo', () => {
     await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(new Uint8Array([1, 2, 3]), 'x.exe', 'application/octet-stream'));
     expect(await screen.findByText('Esse tipo de arquivo não é aceito.')).toBeInTheDocument();
   });
+
+  it('a repeated file with a batch to reopen goes to onDuplicate; without a listener, points to the chat', async () => {
+    const send = vi.fn(async () => json(200, { duplicate: true, document_id: 'd1', batch_id: 'b1', message: 'Este arquivo já foi enviado.' }));
+    const photo = () => file(new Uint8Array([0xff, 0xd8, 0xff, 0]), 'foto.jpg', 'image/jpeg');
+    const onDuplicate = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<FileSelector send={send} onDuplicate={onDuplicate} needsPassword={async () => false} />);
+    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    await waitFor(() => expect(onDuplicate).toHaveBeenCalledWith('b1'));
+    expect(screen.queryByText('Este arquivo já foi enviado.')).toBeNull();
+    rerender(<FileSelector send={send} needsPassword={async () => false} />);
+    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    expect(await screen.findByText(/envie de novo pela Conversa/)).toBeInTheDocument();
+  });
+
+  it('reports the upload as busy and clears the input, so the same file can be chosen again', async () => {
+    const onBusyChange = vi.fn();
+    const user = userEvent.setup();
+    render(<FileSelector send={vi.fn(async () => json(201, { document_id: 'd1' }))} onBusyChange={onBusyChange} needsPassword={async () => false} />);
+    const input = screen.getByLabelText<HTMLInputElement>('Escolha uma foto ou um PDF');
+    await user.upload(input, file(new Uint8Array([0xff, 0xd8, 0xff, 0]), 'foto.jpg', 'image/jpeg'));
+    await screen.findByText('Recebi o arquivo.');
+    expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+    expect(input.files).toHaveLength(0);
+  });
 });
