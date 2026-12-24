@@ -44,7 +44,7 @@ export function StatementCardStep({ batchId, draft, accounts, cards, onAssign, s
   async function assign(cardId: string) {
     setAssigning(true);
     setError(null);
-    const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/card`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ card_id: cardId }) });
+    const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/payment-method`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: cardId }) });
     setAssigning(false);
     if (r.ok && r.body.items) onAssign(r.body.items);
     else setError(r.body.error?.message ?? 'Não deu para usar esse cartão agora.');

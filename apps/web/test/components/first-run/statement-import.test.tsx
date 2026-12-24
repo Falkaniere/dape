@@ -30,7 +30,7 @@ describe('StatementImport', () => {
       '/api/documents': { document_id: 'd1' },
       '/api/documents/d1/process': { type: 'batch', batchId: 'b1', reconciliation: { type: 'without_total' }, warnings: [], items: [item()], card: { name: 'Banco', closingDay: 3, dueDay: 10 } },
       '/api/registry/cards': { id: 'card1' },
-      '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] },
+      '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] },
       '/api/batches/b1/decide': { confirmed: 1, discarded: 0 },
       '/api/batches/b1/paid': { type: 'paid' },
     });
@@ -43,7 +43,7 @@ describe('StatementImport', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
     expect(await screen.findByText('Anotei o pagamento dessa fatura.')).toBeTruthy();
     expect(calls.find((c) => c.url === '/api/registry/cards')?.body).toMatchObject({ name: 'Banco', closing_day: 3, due_day: 10, payment_account_id: 'a1' });
-    expect(calls.find((c) => c.url === '/api/batches/b1/card')?.body).toEqual({ card_id: 'card1' });
+    expect(calls.find((c) => c.url === '/api/batches/b1/payment-method')?.body).toEqual({ payment_method_id: 'card1' });
   });
 
   it('resumes a review that already has its card', () => {
@@ -54,11 +54,11 @@ describe('StatementImport', () => {
   });
 
   it('offers a registered card instead of a new one', async () => {
-    const { send, calls } = fake({ '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] } });
+    const { send, calls } = fake({ '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] } });
     render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
     expect(await screen.findByRole('button', { name: 'Já paguei' })).toBeTruthy();
-    expect(calls[0]?.body).toEqual({ card_id: 'card9' });
+    expect(calls[0]?.body).toEqual({ payment_method_id: 'card9' });
   });
 
   it('shows the reading failure', async () => {

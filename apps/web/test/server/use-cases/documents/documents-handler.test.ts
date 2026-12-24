@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleBatchDecision, handleCardAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
+import { handleBatchDecision, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
 import type { DocumentsHandlerDependencies } from '@/server/use-cases/documents/documents-handler';
 
 const UUID = 'd1111111-1111-4111-8111-111111111111';
@@ -19,7 +19,7 @@ function build(authenticated = true) {
     statement: {
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       batches: { batchProposals: async () => null },
-      snapshot: { load: async () => ({ snapshot: { cards: [] }, dataVersion: 1 }) },
+      snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [] }, dataVersion: 1 }) },
     },
   } as unknown as DocumentsHandlerDependencies;
   return dep;
@@ -50,11 +50,11 @@ describe('handleBatchDecision', () => {
 
 describe('statement routes', () => {
   it('card assignment: 401, 404, 422 and unknown batch', async () => {
-    const body = { card_id: UUID };
-    expect((await handleCardAssignment(build(false), { batchId: UUID, body, credentials: cred })).status).toBe(401);
-    expect((await handleCardAssignment(build(), { batchId: 'x', body, credentials: cred })).status).toBe(404);
-    expect((await handleCardAssignment(build(), { batchId: UUID, body: { card_id: 'x' }, credentials: cred })).status).toBe(422);
-    expect((await handleCardAssignment(build(), { batchId: UUID, body, credentials: cred })).status).toBe(404);
+    const body = { payment_method_id: UUID };
+    expect((await handlePaymentMethodAssignment(build(false), { batchId: UUID, body, credentials: cred })).status).toBe(401);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: 'x', body, credentials: cred })).status).toBe(404);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: UUID, body: { payment_method_id: 'x' }, credentials: cred })).status).toBe(422);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: UUID, body, credentials: cred })).status).toBe(404);
   });
 
   it('paid statement: 401 and unknown batch', async () => {

@@ -6,7 +6,7 @@ import type { ResponseHttp } from '../registry/handle-registry';
 import type { SessionVerifier } from '../../ports/session-verifier';
 import { decideBatch } from './decide-batch';
 import type { DecisionDependencies } from './decide-batch';
-import { assignCard } from './assign-card';
+import { assignPaymentMethod } from './assign-payment-method';
 import { payStatement } from './pay-statement';
 import type { PayStatementDependencies } from './pay-statement';
 import { processDocument } from './process-document';
@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
-const bodyCard = z.strictObject({ card_id: z.string().regex(UUID) });
+const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(UUID) });
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
@@ -60,17 +60,17 @@ export async function handleBatchDecision(
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 
-/** POST /api/batches/:id/card: the lines read without a payment method go to this card. */
-export async function handleCardAssignment(
+/** POST /api/batches/:id/payment-method: the lines read without a payment method go to this account or card. */
+export async function handlePaymentMethodAssignment(
   dep: DocumentsHandlerDependencies,
   req: { batchId: string; body: unknown; credentials: RequestCredentials },
 ): Promise<ResponseHttp> {
   const claims = await getRequestUser(req.credentials, dep.verifier);
   if (claims === null) return WITHOUT_SESSION;
   if (!UUID.test(req.batchId)) return NOT_FOUND;
-  const body = bodyCard.safeParse(req.body);
-  if (!body.success) return { status: 422, body: { error: { field: 'card_id', message: 'Escolha o cartão da fatura.' } } };
-  const r = await assignCard(dep.statement, claims, req.batchId, body.data.card_id);
+  const body = bodyPaymentMethod.safeParse(req.body);
+  if (!body.success) return { status: 422, body: { error: { field: 'payment_method_id', message: 'Escolha a conta ou o cartão do documento.' } } };
+  const r = await assignPaymentMethod(dep.statement, claims, req.batchId, body.data.payment_method_id);
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 
