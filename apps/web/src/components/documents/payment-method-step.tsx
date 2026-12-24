@@ -11,21 +11,27 @@ interface Props {
   batchId: string;
   paymentMethods: PaymentMethodOption[];
   onAssign: (items: ItemReview[]) => void;
+  onBusyChange?: (busy: boolean) => void;
   send: typeof fetch;
 }
 
 /** The document was read without an account or card: asks before the review, because no line can be recorded without one. */
-export function PaymentMethodStep({ batchId, paymentMethods, onAssign, send }: Props) {
+export function PaymentMethodStep({ batchId, paymentMethods, onAssign, onBusyChange, send }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function changeBusy(value: boolean) {
+    setBusy(value);
+    onBusyChange?.(value);
+  }
+
   async function assign(paymentMethodId: string) {
-    setBusy(true);
+    changeBusy(true);
     setError(null);
     const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/payment-method`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: paymentMethodId }),
     });
-    setBusy(false);
+    changeBusy(false);
     if (r.ok && r.body.items) onAssign(r.body.items);
     else setError(r.body.error?.message ?? 'Não deu para usar essa conta agora.');
   }

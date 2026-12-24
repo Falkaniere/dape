@@ -26,6 +26,7 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
   const [uploading, setUploading] = useState(false);
   const [reading, setReading] = useState(false);
   const [batch, setBatch] = useState<BatchForReview | null>(null);
+  const [assigning, setAssigning] = useState(false);
   const [askMethod, setAskMethod] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   useReportDocumentBusy(uploading || reading);
@@ -69,7 +70,7 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
         <option value="">Não sei (eu pergunto depois)</option>
         {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} disabled={reading} />
+      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} disabled={reading || assigning} />
       {documentId !== null && batch === null && !reading && <Button type="button" className="h-12" onClick={() => void read(documentId)}>Ler o documento</Button>}
       {reading && <p role="status" className="text-muted">Lendo o documento…</p>}
       {failure !== null && (
@@ -80,7 +81,7 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
       )}
       {batch !== null && askMethod && (
         <PaymentMethodStep
-          batchId={batch.batchId} paymentMethods={paymentMethods} send={send}
+          batchId={batch.batchId} paymentMethods={paymentMethods} send={send} onBusyChange={setAssigning}
           onAssign={(items) => {
             setBatch({ ...batch, items });
             setAskMethod(false);

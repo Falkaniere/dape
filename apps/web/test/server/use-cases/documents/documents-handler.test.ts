@@ -74,4 +74,21 @@ describe('handleBatchReopening', () => {
     expect((await handleBatchReopening(build(), { batchId: 'x', credentials: cred })).status).toBe(404);
     expect((await handleBatchReopening(build(), { batchId: UUID, credentials: cred })).status).toBe(404);
   });
+
+  it('a decision stopped by new duplicates is a 409 with the lines to review again', async () => {
+    const dep = build();
+    const data = { type: 'expense', totalAmount: 5000, amount: 5000, date: '2027-01-04', description: 'Mercado', paymentMethodId: 'acc', paymentMethodType: 'account', installments: 1, documentInstallment: null, source: 'pdf' };
+    const manual = { id: 't1', accountId: 'acc', cardId: null, totalAmount: 5000, date: '2027-01-04', description: 'Mercado', source: 'manual', externalId: null };
+    Object.assign(dep.decision, {
+      batches: { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data }], updateProposal: async () => undefined },
+      confirmation: { snapshot: { load: async () => ({ snapshot: { transactions: [manual], installments: [] }, dataVersion: 1 }) } },
+    });
+    const r = await handleBatchDecision(dep, { batchId: UUID, body: { mode: 'selected', ids: [UUID] }, credentials: cred });
+    expect(r).toMatchObject({ status: 409, body: { error: { field: 'duplicates' }, items: [{ proposalId: UUID, checkedByDefault: false }] } });
+  });
+
+  it('accepts a statement with more than 500 checked lines', async () => {
+    const r = await handleBatchDecision(build(), { batchId: UUID, body: { mode: 'selected', ids: Array.from({ length: 501 }, () => UUID) }, credentials: cred });
+    expect(r.status).toBe(404); // past the validation: the fake has no such batch
+  });
 });

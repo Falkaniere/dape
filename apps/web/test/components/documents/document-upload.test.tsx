@@ -138,4 +138,18 @@ describe('DocumentSubmission review', () => {
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
     expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeDisabled();
   });
+
+  it('takes no other file while the payment method is being saved', async () => {
+    const send = vi.fn<typeof fetch>((url) => {
+      if (String(url) === '/api/documents') return Promise.resolve(json(201, { document_id: 'd1' }));
+      if (String(url).endsWith('/payment-method')) return new Promise<Response>(() => undefined);
+      return Promise.resolve(json(200, { type: 'batch', batchId: 'l1', warnings: [], items: [withoutMethod] }));
+    });
+    const user = userEvent.setup();
+    render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
+    await choose(user);
+    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
+    await user.click(await screen.findByRole('button', { name: 'Itaú' }));
+    expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeDisabled();
+  });
 });

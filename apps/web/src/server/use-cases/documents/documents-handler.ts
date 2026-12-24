@@ -25,13 +25,16 @@ export interface DocumentsHandlerDependencies {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
+const NEW_DUPLICATES = 'Algumas linhas parecem com lançamentos anotados enquanto você revisava. Deixei essas desmarcadas: confira antes de anotar.';
+/** Far above any statement: an unchecked line is discarded, so nobody should have to uncheck lines to fit. */
+const MAX_CHOSEN_LINES = 5000;
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
 const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(UUID) });
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
-  z.strictObject({ mode: z.literal('selected'), ids: z.array(z.string().regex(UUID)).max(500) }),
+  z.strictObject({ mode: z.literal('selected'), ids: z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES) }),
 ]);
 
 /** POST /api/documents/:id/process. An AI failure is 200 with `type: failure` (the screen opens the manual form). */
@@ -60,6 +63,7 @@ export async function handleBatchDecision(
   const body = bodyDecide.safeParse(req.body);
   if (!body.success) return { status: 422, body: { error: { field: 'mode', message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } } };
   const r = await decideBatch(dep.decision, claims, req.batchId, body.data);
+  if (r.type === 'new_duplicates') return { status: 409, body: { error: { field: 'duplicates', message: NEW_DUPLICATES }, items: r.items } };
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 

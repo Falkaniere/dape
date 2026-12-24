@@ -73,6 +73,22 @@ describe('RevisaoLote', () => {
     expect(send.mock.calls[1]?.[0]).toBe('/api/batches/l1/reopen');
   });
 
+  it('a line recorded elsewhere during the review comes back unchecked and flagged; the other choices stay', async () => {
+    const [p1, p2, p3] = batch().items;
+    const flagged = { ...p1!, checkedByDefault: false, duplicateSuspicions: ['Parece com um lançamento que já existe.'] };
+    const send = vi.fn<typeof fetch>(async () => json(409, { error: { field: 'duplicates', message: 'Já existem lançamentos parecidos.' }, items: [flagged, p2, p3] }));
+    const onDecide = vi.fn();
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch()} send={send} onDecide={onDecide} />);
+    await user.click(screen.getByRole('checkbox', { name: /MERCADO/ }));
+    await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Já existem lançamentos parecidos.');
+    expect(screen.getByRole('checkbox', { name: /POSTO/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /MERCADO/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
+    expect(onDecide).not.toHaveBeenCalled();
+  });
+
   it('server errors become an alert and the buttons stay available', async () => {
     let calls = 0;
     const send = vi.fn<typeof fetch>(async () => (++calls === 2 ? json(200, { confirmed: 0, discarded: 3 }) : json(500, { error: { message: 'Tente de novo.' } })));

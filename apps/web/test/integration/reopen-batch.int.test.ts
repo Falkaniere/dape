@@ -7,6 +7,7 @@ import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repos
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
 import { TransactionsRepositoryDrizzle } from '@/server/adapters/db/transactions-repository-drizzle';
 import { decideBatch } from '@/server/use-cases/documents/decide-batch';
+import type { Decision } from '@/server/use-cases/documents/decide-batch';
 import { reopenBatch } from '@/server/use-cases/documents/reopen-batch';
 import { newId } from '@/server/infra/ids';
 import { SaoPauloClock } from '@/server/infra/sao-paulo-clock';
@@ -38,9 +39,9 @@ async function seed(sha: string): Promise<{ documentId: string; batchId: string 
   }
   return { documentId, batchId };
 }
-const decide = (batchId: string, mode: 'all' | 'discard') => decideBatch(
+const decide = (batchId: string, decision: Decision) => decideBatch(
   { executor, batches, clock, confirmation: { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot, clock, ids: newId } },
-  claimsOf(A), batchId, { mode },
+  claimsOf(A), batchId, decision,
 );
 const reopen = (batchId: string, user = A) => reopenBatch({ executor, batches, snapshot }, claimsOf(user), batchId);
 
@@ -58,7 +59,7 @@ afterAll(async () => {
 describe('reopening a batch (integration)', () => {
   it('discard, reopen twice and confirm; the file keeps the deletion date of the discard', async () => {
     const { documentId, batchId } = await seed('1');
-    expect(await decide(batchId, 'discard')).toMatchObject({ confirmed: 0, discarded: 2 });
+    expect(await decide(batchId, { mode: 'discard' })).toMatchObject({ confirmed: 0, discarded: 2 });
     const [before] = await admin`select delete_at from app.documents where id = ${documentId}`;
 
     expect(await reopen(batchId)).toMatchObject({ type: 'batch', items: [{ checkedByDefault: true }, { checkedByDefault: true }] });
@@ -68,13 +69,36 @@ describe('reopening a batch (integration)', () => {
     const [batch] = await admin`select decided_at from app.batches where id = ${batchId}`;
     expect(batch?.['decided_at']).toBeNull();
 
-    expect(await decide(batchId, 'all')).toMatchObject({ confirmed: 2, discarded: 0 });
+    expect(await decide(batchId, { mode: 'all' })).toMatchObject({ confirmed: 2, discarded: 0 });
     expect(await reopen(batchId)).toEqual({ type: 'not_found' });
+  });
+
+  it('an expense recorded elsewhere during the review is not recorded twice unless it is chosen again', async () => {
+    const { batchId } = await seed('3');
+    const recorded = async () => (await admin<{ n: number }[]>`select count(*)::int as n from app.transactions where user_id = ${A} and description like '%MERCADO 3'`)[0]?.n;
+    const other = await seed('4');
+    await admin`update app.proposals set data = ${JSON.stringify({ ...dataOf('MERCADO 3', 5300), source: 'manual' })}::text::jsonb where batch_id = ${other.batchId} and data ->> 'description' = 'MERCADO 4'`;
+    await admin`update app.proposals set data = jsonb_set(jsonb_set(data, '{amount}', '5300'), '{totalAmount}', '5300') where batch_id = ${batchId} and data ->> 'description' = 'MERCADO 3'`;
+    const ids = (await admin<{ id: string }[]>`select id from app.proposals where batch_id = ${batchId}`).map((p) => p.id);
+    await decide(other.batchId, { mode: 'all' });
+    expect(await recorded()).toBe(1);
+
+    const first = await decide(batchId, { mode: 'selected', ids });
+    if (first.type !== 'new_duplicates') throw new Error(`unexpected ${first.type}`);
+    expect(first.items).toHaveLength(2);
+    expect(await recorded()).toBe(1);
+    const [batch] = await admin`select decided_at from app.batches where id = ${batchId}`;
+    expect(batch?.['decided_at']).toBeNull();
+
+    expect(await decide(batchId, { mode: 'selected', ids })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
+    expect(await recorded()).toBe(2);
+    expect(await decide(batchId, { mode: 'selected', ids })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
+    expect(await recorded()).toBe(2);
   });
 
   it('another user\'s batch and an expired one are not found', async () => {
     const { documentId, batchId } = await seed('2');
-    await decide(batchId, 'discard');
+    await decide(batchId, { mode: 'discard' });
     expect(await reopen(batchId, B)).toEqual({ type: 'not_found' });
     const find = (user: string) => executor.withUserDbTransaction(claimsOf(user), (tx) => batches.reopenableId(tx, documentId));
     expect(await find(A)).toBe(batchId);

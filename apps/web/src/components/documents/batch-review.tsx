@@ -56,13 +56,24 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     });
   }
 
+  /** Lines flagged only now are unchecked; every other choice stays as it was. */
+  function reviewAgain(next: ItemReview[]) {
+    const known = new Set(items.filter((i) => i.duplicateSuspicions.length > 0).map((i) => i.proposalId));
+    const flaggedNow = new Set(next.filter((i) => i.duplicateSuspicions.length > 0 && !known.has(i.proposalId)).map((i) => i.proposalId));
+    setItems(next);
+    setChecked((current) => new Set([...current].filter((id) => !flaggedNow.has(id))));
+  }
+
   async function decide(body: { mode: 'discard' } | { mode: 'selected'; ids: string[] }) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const r = await requestJson<{ confirmed: number; discarded: number }>(send, `/api/batches/${batch.batchId}/decide`, post(body));
+    const r = await requestJson<{ confirmed: number; discarded: number; items: ItemReview[] }>(send, `/api/batches/${batch.batchId}/decide`, post(body));
     setBusy(false);
-    if (!r.ok) return setError(r.body.error?.message ?? 'Não deu para concluir agora.');
+    if (!r.ok) {
+      if (r.body.items) reviewAgain(r.body.items);
+      return setError(r.body.error?.message ?? 'Não deu para concluir agora.');
+    }
     const decided = { confirmed: r.body.confirmed ?? 0, discarded: r.body.discarded ?? 0 };
     setResult(decided);
     onDecide?.(decided);
