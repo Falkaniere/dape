@@ -36,33 +36,53 @@ describe('RevisaoLote', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('R$ 15,10');
   });
 
-  it('"Confirmar selecionadas" sends only the checked ones; checking the duplicate includes it', async () => {
+  it('the main button counts the checked lines and sends only them; the unchecked ones are announced', async () => {
     const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 2, discarded: 1 }));
     const onDecide = vi.fn();
     const user = userEvent.setup();
     render(<BatchReview batch={batch()} send={send} onDecide={onDecide} />);
+    expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
+    expect(screen.getByText('2 linhas desmarcadas não serão anotadas.')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: /MERCADO/ }));
-    await user.click(screen.getByRole('button', { name: 'Confirmar selecionadas' }));
+    expect(screen.getByText('1 linha desmarcada não será anotada.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
     const [url, init] = send.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/batches/l1/decide');
     expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'] });
     expect(await screen.findByRole('status')).toHaveTextContent('2 lançamento(s) anotado(s) e 1 descartado(s).');
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     expect(onDecide).toHaveBeenCalledWith({ confirmed: 2, discarded: 1 });
   });
 
-  it('"Confirmar todas" and "Descartar" send the right mode; a server error becomes an alert', async () => {
-    const send = vi.fn<typeof fetch>(async () => json(422, { error: { message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } }));
-    const user = userEvent.setup();
-    render(<BatchReview batch={batch({ reconciliation: { type: 'without_total' } })} send={send} />);
-    await user.click(screen.getByRole('button', { name: 'Confirmar todas' }));
-    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'all' });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha confirmar');
-    await user.click(screen.getByRole('button', { name: 'Descartar' }));
-    expect(JSON.parse((send.mock.calls[1]?.[1] as RequestInit).body as string)).toEqual({ mode: 'discard' });
+  it('with nothing checked the main button is disabled, so it can never discard everything', () => {
+    render(<BatchReview batch={batch({ items: batch().items.slice(1) })} />);
+    expect(screen.getByRole('button', { name: 'Anotar 0 lançamentos' })).toBeDisabled();
   });
 
-  it('with nothing checked, "Confirmar selecionadas" is disabled', () => {
-    render(<BatchReview batch={batch({ items: [{ proposalId: 'p2', status: 'pending', summary: 'X', effects: [], missing: [], duplicateSuspicions: ['dup'], checkedByDefault: false }] })} />);
-    expect(screen.getByRole('button', { name: 'Confirmar selecionadas' })).toBeDisabled();
+  it('"Descartar todos" can be undone: the review comes back with what the server returns', async () => {
+    const send = vi.fn<typeof fetch>(async (url) => String(url).endsWith('/reopen')
+      ? json(200, { type: 'batch', batchId: 'l1', items: [batch().items[0]] })
+      : json(200, { confirmed: 0, discarded: 3 }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch()} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'discard' });
+    expect(await screen.findByRole('status')).toHaveTextContent('Nenhum lançamento foi anotado.');
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(await screen.findByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
+    expect(send.mock.calls[1]?.[0]).toBe('/api/batches/l1/reopen');
+  });
+
+  it('server errors become an alert and the buttons stay available', async () => {
+    let calls = 0;
+    const send = vi.fn<typeof fetch>(async () => (++calls === 2 ? json(200, { confirmed: 0, discarded: 3 }) : json(500, { error: { message: 'Tente de novo.' } })));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch({ reconciliation: { type: 'without_total' } })} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tente de novo.');
+    await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tente de novo.');
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeEnabled();
   });
 });
