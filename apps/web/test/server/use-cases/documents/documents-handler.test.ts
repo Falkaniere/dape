@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleBatchDecision, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
+import { handleBatchDecision, handleBatchReopening, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
 import type { DocumentsHandlerDependencies } from '@/server/use-cases/documents/documents-handler';
 
 const UUID = 'd1111111-1111-4111-8111-111111111111';
@@ -15,6 +15,10 @@ function build(authenticated = true) {
     decision: {
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       batches: { batchProposals: async () => null },
+    },
+    reopening: {
+      executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
+      batches: { reopen: async () => false },
     },
     statement: {
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
@@ -61,5 +65,13 @@ describe('statement routes', () => {
     expect((await handleStatementPaid(build(false), { batchId: UUID, body: null, credentials: cred })).status).toBe(401);
     expect((await handleStatementPaid(build(), { batchId: UUID, body: null, credentials: cred })).status).toBe(404);
     expect((await handleStatementPaid(build(), { batchId: UUID, body: { pay_on: 'amanhã' }, credentials: cred })).status).toBe(422);
+  });
+});
+
+describe('handleBatchReopening', () => {
+  it('without a session → 401; invalid id or a batch that cannot be reopened → 404', async () => {
+    expect((await handleBatchReopening(build(false), { batchId: UUID, credentials: cred })).status).toBe(401);
+    expect((await handleBatchReopening(build(), { batchId: 'x', credentials: cred })).status).toBe(404);
+    expect((await handleBatchReopening(build(), { batchId: UUID, credentials: cred })).status).toBe(404);
   });
 });

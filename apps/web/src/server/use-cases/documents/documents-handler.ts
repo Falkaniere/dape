@@ -7,6 +7,8 @@ import type { SessionVerifier } from '../../ports/session-verifier';
 import { decideBatch } from './decide-batch';
 import type { DecisionDependencies } from './decide-batch';
 import { assignPaymentMethod } from './assign-payment-method';
+import { reopenBatch } from './reopen-batch';
+import type { ReopenDependencies } from './reopen-batch';
 import { payStatement } from './pay-statement';
 import type { PayStatementDependencies } from './pay-statement';
 import { processDocument } from './process-document';
@@ -17,6 +19,7 @@ export interface DocumentsHandlerDependencies {
   processing: ProcessingDependencies;
   decision: DecisionDependencies;
   statement: PayStatementDependencies;
+  reopening: ReopenDependencies;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,5 +90,17 @@ export async function handleStatementPaid(
   if (!body.success) return invalidDate;
   const r = await payStatement(dep.statement, claims, req.batchId, (body.data.pay_on ?? null) as CivilDate | null);
   if (r.type === 'invalid_date') return invalidDate;
+  return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
+}
+
+/** POST /api/batches/:id/reopen: undoes the discard of the whole batch. */
+export async function handleBatchReopening(
+  dep: DocumentsHandlerDependencies,
+  req: { batchId: string; credentials: RequestCredentials },
+): Promise<ResponseHttp> {
+  const claims = await getRequestUser(req.credentials, dep.verifier);
+  if (claims === null) return WITHOUT_SESSION;
+  if (!UUID.test(req.batchId)) return NOT_FOUND;
+  const r = await reopenBatch(dep.reopening, claims, req.batchId);
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }

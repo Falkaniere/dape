@@ -45,6 +45,7 @@ export function documentsDependencies(): DocumentsHandlerDependencies {
       executor: base.executor, documents: new DocumentsRepositorySql(), batches, storage: storage(), ai: chat.ai, usage: chat.usage,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids }, ids: base.ids,
     },
+    reopening: { executor: base.executor, batches, snapshot: proposals.snapshot },
     statement: {
       executor: base.executor, batches, snapshot: proposals.snapshot, confirmation: proposals,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },
