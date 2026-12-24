@@ -416,3 +416,11 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 - Duplicatas também são detectadas ao atribuir o cartão; pagamento e saldo anterior da fatura não viram gasto; do parcelamento entram só as parcelas que faltam; fatura não paga pede o dia do pagamento (a partir de amanhã); cartão não é salvo duas vezes; arquivo enviado e não lido pode ser lido de novo.
 - **Aberto:** estorno e saldo anterior não pago só geram aviso; cartão escolhido errado não tem desfazer; sem vencimento legível a fatura não é retomada.
+
+## Envio de PDF na Conversa (branch `feat/document-review-safety`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-24-document-review-safety.md`.
+- **DoD verificado:** campo, envio e clipe bloqueados durante envio e leitura; um botão principal com contagem; "Descartar todos" separado, com "Desfazer"; arquivo repetido reabre a revisão; conta que faltou é perguntada. Lint, typecheck, testes unitários, integração, pgTAP, build e e2e.
+- **Arquivos e testes:** `assign-payment-method.ts`, `reopen-batch.ts`, rotas `payment-method` e `reopen`, `batch-review.tsx`, `payment-method-step.tsx`, `document-busy.ts`, `file-selector.tsx`, `document-upload.tsx`, `message-field.tsx`, `chat-client.tsx`; testes unitários de cada um, `reopen-batch.int.test.ts` e `e2e/document-review.spec.ts`.
+- **Decisões:** reabrir só sem nenhum lançamento confirmado e em até 7 dias; o arquivo mantém o prazo de exclusão. Rotas cobertas por e2e; `batches-repository-sql.ts` por integração.
+- **Não verificado:** leitura de um PDF real pela IA.

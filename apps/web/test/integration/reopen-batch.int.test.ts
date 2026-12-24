@@ -11,11 +11,12 @@ import { reopenBatch } from '@/server/use-cases/documents/reopen-batch';
 import { newId } from '@/server/infra/ids';
 import { SaoPauloClock } from '@/server/infra/sao-paulo-clock';
 
-const A = 'aa999999-9999-4999-8999-999999999991';
-const B = 'aa999999-9999-4999-8999-999999999992';
-const ACCOUNT = 'ca999999-0000-4000-8000-000000000001';
+const A = 'ae555555-5555-4555-8555-555555555551';
+const B = 'ae555555-5555-4555-8555-555555555552';
+const ACCOUNT = 'ce555555-0000-4000-8000-000000000001';
 const claimsOf = (sub: string) => ({ sub, role: 'authenticated' as const });
-const clock = new SaoPauloClock(() => new Date('2027-01-05T15:00:00Z'));
+// Far in the future: the purge test shares this database and must not see these files.
+const clock = new SaoPauloClock(() => new Date('2099-01-05T15:00:00Z'));
 const batches = new BatchesRepositorySql();
 const snapshot = new SnapshotRepositoryDrizzle();
 let admin: DbConnection;
@@ -30,7 +31,7 @@ const dataOf = (description: string, amount: number) => ({
 async function seed(sha: string): Promise<{ documentId: string; batchId: string }> {
   const [documentId, batchId] = [newId(), newId()];
   await admin`insert into app.documents (id, user_id, path, mime, bytes, sha256, status, delete_at)
-    values (${documentId}, ${A}, ${`${A}/${documentId}`}, 'application/pdf', 10, ${sha.repeat(64)}, 'processed', now() + interval '7 days')`;
+    values (${documentId}, ${A}, ${`${A}/${documentId}`}, 'application/pdf', 10, ${sha.repeat(64)}, 'processed', '2099-03-08T12:00:00Z')`;
   await admin`insert into app.batches (id, user_id, document_id, source) values (${batchId}, ${A}, ${documentId}, 'pdf')`;
   for (const [text, amount] of [[`MERCADO ${sha}`, 5000], [`POSTO ${sha}`, 7000]] as const) {
     await admin`insert into app.proposals (user_id, batch_id, data) values (${A}, ${batchId}, ${JSON.stringify(dataOf(text, amount))}::text::jsonb)`;
@@ -47,7 +48,7 @@ beforeAll(async () => {
   const url = process.env['DATABASE_URL_TESTE'] as string;
   admin = createConnection(url, 2);
   executor = new PostgresDbTransactionExecutor(createConnection(url, 4));
-  await admin`insert into auth.users (id, email) values (${A}, 'aa9a@test.dev'), (${B}, 'aa9b@test.dev')`;
+  await admin`insert into auth.users (id, email) values (${A}, 'ae5a@test.dev'), (${B}, 'ae5b@test.dev')`;
   await admin`insert into app.accounts (id, user_id, name, type) values (${ACCOUNT}, ${A}, 'Conta A', 'checking')`;
 });
 afterAll(async () => {

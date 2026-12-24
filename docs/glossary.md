@@ -34,7 +34,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 
 ## Screens, routes and modules
 
-Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/decide`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
+Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/{decide,reopen,payment-method,paid}`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
 
 ## Database
 
@@ -57,6 +57,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 
 ## Names invented outside the original glossary
 
+- `reopen` (reabrir): a discarded or unfinished document batch goes back to review (`/api/batches/[id]/reopen`, `use-cases/documents/reopen-batch.ts`).
 - `registry` (cadastros): the manual registration of accounts, cards, bills, debts, incomes and balances (`/api/registry/[type]`, `use-cases/registry`).
 - `first-run` (primeiro acesso): the guided steps in `/first-run` (`incomes`, `debts`, `bills`, `savings`) that fill the first Map; `installment plan` (parcelas fixas) is what is left of a loan, stored as an installment expense.
 - `statement import` (envio da última fatura): the optional page `/first-run/statement`; `statement month` is the due-date month of the card statement a line was read from.
