@@ -89,6 +89,14 @@ describe('converse', () => {
     expect(m.usage.settlements).toEqual([{ reserved: TURN_MAX_COST_MICROUSD, real: 10 }]);
   });
 
+  it('a simulated purchase comes back as data for the screen, tied to the answer', async () => {
+    const m = build([call('simulate_purchase', { amount_text: '1.200', installments_text: '6x', interest_text: null, payment_method_id: 'cart', date_text: null }), text('Dá para comprar, com calma.')]);
+    const r = await converse(m.dep, CLAIMS, 'e se eu comprar uma TV de 1.200 em 6x?');
+    if (r.type !== 'response') throw new Error('failure');
+    expect(r.simulation).not.toBeNull();
+    expect(m.saved.find((x) => x.role === 'assistant')?.id).toBe(r.messageId);
+  });
+
   it('AI text with a derived number → the template replaces the text', async () => {
     const m = build([text('Então sobram R$ 1.300 por mês.')], { history: [{ id: 'm0', role: 'user', text: 'ganho 4.500 e gasto uns 3.200' }] });
     const r = await converse(m.dep, CLAIMS, 'quanto sobra?');

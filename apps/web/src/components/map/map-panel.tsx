@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { cents, dailySpendingForDate, project, addMonths, referenceMonthOf } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Projection, Snapshot } from '@dape/core';
+import type { ItemAPagar } from '@/server/use-cases/get-accounts-payable';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { MonthAlerts } from './month-alerts';
+import { NextBill } from './next-bill';
 import { OutputHeader } from './output-header';
 import { ModeControl } from './mode-control';
 import type { MapMode } from './mode-control';
@@ -21,6 +23,7 @@ interface Props {
   today: CivilDate;
   initialDailySpending: Cents;
   initialStrategy: SurplusStrategy;
+  nextBill?: ItemAPagar | null;
   send?: typeof fetch;
 }
 
@@ -28,7 +31,7 @@ interface Props {
  * Map. The simulation (slider and modes) runs IN THE BROWSER with `@dape/core`, read-only: moving the
  * controls never writes. Only the "Guardar este ritmo" button writes (the preferences).
  */
-export function MapPanel({ snapshot, today, initialDailySpending, initialStrategy, send = (...a) => fetch(...a) }: Props) {
+export function MapPanel({ snapshot, today, initialDailySpending, initialStrategy, nextBill = null, send = (...a) => fetch(...a) }: Props) {
   const [mode, setMode] = useState<MapMode>('spending');
   const [spending, setSpending] = useState<Cents>(initialDailySpending);
   const [target, setTarget] = useState<ReferenceMonth>(addMonths(referenceMonthOf(today), 6));
@@ -69,6 +72,7 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
         {complete ? <StepsChart steps={projection.steps} exitMonth={projection.exitMonth} /> : <div className="h-6" />}
         <div className="-mt-px flex flex-1 flex-col gap-6 bg-plum px-6 pt-3 pb-8 text-white">
           <SpendingByDay value={shownSpending} onChange={setSpending} disabled={mode === 'date'} />
+          {nextBill !== null && <NextBill bill={nextBill} />}
           {complete && <MonthAlerts steps={projection.steps} />}
           <ModeControl mode={mode} onChangeMode={setMode} target={target} onChangeTarget={setTarget} today={today} />
           <SurplusChoice value={strategy} onChange={setStrategy} />

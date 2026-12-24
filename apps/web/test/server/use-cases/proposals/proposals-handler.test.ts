@@ -54,6 +54,11 @@ describe('handleConfirmation', () => {
   it('invalid idempotency key → 422', async () => {
     expect((await handleConfirmation(build().dep, { proposalId: ID, body: { idempotency_key: 'x' }, credentials: good })).status).toBe(422);
   });
+  it('an unknown category → 422 without touching the database', async () => {
+    const m = build();
+    expect((await handleConfirmation(m.dep, { proposalId: ID, body: { category: 'inventada' }, credentials: good })).status).toBe(422);
+    expect(m.writes).toEqual([]);
+  });
   it('proposta expirada → 409', async () => {
     const m = build({ confirm: { id: ID, status: 'expired', data: {}, missingFields: [], transactionId: null } });
     expect((await handleConfirmation(m.dep, { proposalId: ID, body: null, credentials: good })).status).toBe(409);

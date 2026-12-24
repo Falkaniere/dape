@@ -7,6 +7,7 @@ import type { UsageDependencies } from '../use-cases/ai/usage-control';
 import { toolsDefinitions } from './tools/definitions';
 import { dispatchTool } from './tools/dispatch';
 import type { ToolsDependencies } from './tools/dispatch';
+import type { SimulationComparison } from './tools/definitions';
 import { PROMPT_SYSTEM } from './system-prompt';
 import { TEMPLATES, templateForNumberWithoutSource } from './templates';
 import type { KeyTemplate } from './templates';
@@ -27,7 +28,7 @@ export interface ChatDependencies {
 }
 
 export type ChatResponse =
-  | { type: 'response'; userMessageId: string; text: string; proposalIds: string[] }
+  | { type: 'response'; userMessageId: string; messageId: string; text: string; proposalIds: string[]; simulation: SimulationComparison | null }
   /** Falha de IA (timeout, 5xx, recusa, limite, sem aceite): o app mostra o formulário manual com o texto original. */
   | { type: 'failure'; reason: KeyTemplate; text: string; form: { description: string } };
 
@@ -83,6 +84,7 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
   const tools = toolsDefinitions();
   const toolResults: string[] = [];
   const proposalIds: string[] = [];
+  let simulation: SimulationComparison | null = null;
   let cost = 0;
   let last: AiResponse | null = null;
   const sum = { input: 0, output: 0, cacheWrite: 0, cacheReading: 0 };
@@ -110,7 +112,7 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
           await dep.conversations.add(tx, { id: messageId, conversationId: start.conversationId, role: 'assistant', text });
           await settle(tx);
         });
-        return { type: 'response', userMessageId: start.messageId, text, proposalIds };
+        return { type: 'response', userMessageId: start.messageId, messageId, text, proposalIds, simulation };
       }
       if (iteration === MAX_TOOL_ITERATIONS) break;
 
@@ -120,6 +122,7 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
         const result = await run((tx) => dispatchTool(dep.tools, tx, usage.name, usage.input, { messageId: start.messageId }));
         if (!result.error) {
           toolResults.push(result.content);
+          simulation = result.simulation ?? simulation;
           const proposalId = proposalOf(result.content);
           if (proposalId !== null) proposalIds.push(proposalId);
         }

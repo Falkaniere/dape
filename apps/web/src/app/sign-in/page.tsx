@@ -1,5 +1,7 @@
 import { SignInPage } from './sign-in-page';
 
-export default function Page() {
-  return <SignInPage />;
+/** `?mode=returning` comes from "Já tenho conta" on the onboarding screen. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string | string[] }> }) {
+  const { mode } = await searchParams;
+  return <SignInPage initialMode={mode === 'returning' ? 'returning' : 'new'} />;
 }

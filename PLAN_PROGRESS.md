@@ -416,3 +416,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 - Duplicatas também são detectadas ao atribuir o cartão; pagamento e saldo anterior da fatura não viram gasto; do parcelamento entram só as parcelas que faltam; fatura não paga pede o dia do pagamento (a partir de amanhã); cartão não é salvo duas vezes; arquivo enviado e não lido pode ser lido de novo.
 - **Aberto:** estorno e saldo anterior não pago só geram aviso; cartão escolhido errado não tem desfazer; sem vencimento legível a fatura não é retomada.
+
+## Novo desenho das telas (branch `feat/design-refresh`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Fonte: canvas em `docs/screens` (atualizado neste branch). Foi aplicado o que mudou no desenho em relação à versão anterior da pasta.
+- **Comportamento:**
+  - Começo e Entrar: link "Já tenho conta" e alternância "Criar conta / Entrar". Primeira conversa: "Terminar depois" e passo atual só contornado.
+  - Mapa: mês no título, ano e distância até o chão abaixo, posição do mês escrita no buraco quando cabe, atalho para a próxima conta.
+  - Contas: botão "Adicionar" ao lado do título e selo para o que vence em até 3 dias.
+  - Reserva: total guardado na faixa do chão e metas vazias descritas como metas.
+  - Conversa: atalhos, categoria trocável no cartão antes de confirmar e comparação da simulação.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e; telas conferidas em 390×844 e 1280×900.
+- **Decisões:** sem migração; a entrada continua sem senha; o gráfico diz "Este mês" (o número é o do fim do mês, não o de hoje); a categoria vai junto do `confirm` e, depois de confirmada, é lida do lançamento; a comparação da simulação vem do core, não é guardada e some ao recarregar (o texto da resposta fica).
+- **Correção junto:** a Conversa quebrava quando `scrollIntoView` devolve uma Promise (Chromium atual), porque o React a chamava como limpeza do efeito.
+- **Sem teste próprio:** as páginas e a rota de confirmação só compõem peças testadas; `conversations-repository-sql.ts` é coberto pela integração.

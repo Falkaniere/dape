@@ -88,8 +88,10 @@ describe('chat (integration, fake AI)', () => {
     expect(card).toMatchObject({ id: r.proposalIds[0], status: 'pending' });
     expect(JSON.stringify(card?.data)).toContain('8490');
 
-    const confirmed = await handleConfirmation(proposals, { proposalId: r.proposalIds[0] as string, body: null, credentials: { authorization: 'Bearer a', cookies: {} } });
+    const confirmed = await handleConfirmation(proposals, { proposalId: r.proposalIds[0] as string, body: { category: 'lazer' }, credentials: { authorization: 'Bearer a', cookies: {} } });
     expect(confirmed.status).toBe(201);
+    const [after] = await executor.withUserDbTransaction(CLAIMS, (tx) => chat.conversations.messagesProposals(tx, [r.userMessageId]));
+    expect(after).toMatchObject({ status: 'confirmed', data: { category: 'lazer', amount: 8490 } });
     expect(await version()).toBeGreaterThan(before);
 
     const msgs = await admin`select role::text as p, text from app.messages where user_id = ${A} order by created_at, id`;

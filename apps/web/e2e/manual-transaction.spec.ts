@@ -8,7 +8,7 @@ test('registers a card, posts a TV in 10 installments, sees the installments on 
   await page.goto('/accounts');
   await expect(page.getByRole('heading', { name: 'Contas', exact: true })).toBeVisible();
 
-  await page.getByText('Cadastrar conta, cartão ou conta a pagar').click();
+  await page.getByText('Cadastrar conta ou cartão').click();
   const newAccount = page.getByRole('form', { name: 'Nova conta', exact: true });
   await newAccount.getByLabel('Nome da conta').fill('Conta Itaú');
   await newAccount.getByRole('button', { name: 'Salvar conta', exact: true }).click();

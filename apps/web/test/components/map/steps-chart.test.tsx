@@ -43,6 +43,17 @@ describe('StepsChart', () => {
     const { container } = render(<StepsChart steps={p.steps} exitMonth={null} />);
     expect(container.querySelector('[data-bandeira]')).toBeNull();
   });
+  it('writes this month\'s position inside the hole when there is room', () => {
+    const steps = [-430000, -410000, -300000, -190000, -80000, 30000, 140000, 250000].map((v, i) => ({ ...p.steps[i]!, monthEndPosition: cents(v) }));
+    render(<StepsChart steps={steps} />);
+    expect(screen.getByText('Este mês')).toBeInTheDocument();
+    expect(screen.getByText('−R$ 4.300,00')).toBeInTheDocument();
+  });
+  it('leaves the position out when the label would cover the stairs', () => {
+    const steps = [-10000, 300000, 600000].map((v, i) => ({ ...p.steps[i]!, monthEndPosition: cents(v) }));
+    render(<StepsChart steps={steps} />);
+    expect(screen.queryByText('Este mês')).toBeNull();
+  });
   it('without steps it renders nothing', () => {
     const { container } = render(<StepsChart steps={[]} />);
     expect(container).toBeEmptyDOMElement();

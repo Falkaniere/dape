@@ -69,6 +69,8 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `inflows` / `outflows` (entradas / saídas), `monthEndCash` / `monthEndPosition` (fim de mês).
 - `parseBrlAmount`, `parseDateText`, `parseInterestText`, `parseInstallmentsText` (lerValorBR, lerDataTexto, …).
 - `confirmAnyway` / `confirm_anyway` (confirmarMesmoAssim), `reversedId` (estornaId), `transactionProposalId` (propostaDoLancamentoId).
+- `shortfall` (quanto falta): first month that ends with negative cash and the missing amount; `SimulationComparison` (comparação da simulação) is the before/after of a simulated purchase shown on the screen.
+- `next bill` (próxima conta): the oldest overdue unpaid bill or, without any, the nearest one.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

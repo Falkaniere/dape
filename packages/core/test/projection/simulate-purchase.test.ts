@@ -45,6 +45,16 @@ describe('simulatePurchase', () => {
     expect((r.value.after.maxDailySpendingForExitMonth ?? 0)).toBeLessThan(5440);
   });
 
+  it('reports how much is missing in the first month with negative cash', () => {
+    const s = golden01WithCard();
+    const r = simulatePurchase(s, today, params, { ...tv, amount: R(9000000), nInstallments: 1 });
+    if (!r.ok) throw new Error('incomplete');
+    const first = steps(applySimulatedPurchase(s, { ...tv, amount: R(9000000), nInstallments: 1 })).find((x) => x.monthEndCash < 0)!;
+    expect(r.value.after.firstShortfall).toEqual({ referenceMonth: first.referenceMonth, amount: -first.monthEndCash });
+    const fine = simulatePurchase(s, today, { ...params, dailySpending: cents(0) }, { ...tv, amount: R(100), nInstallments: 1 });
+    expect(fine.ok && fine.value.after.firstShortfall).toBeNull();
+  });
+
   it('a purchase with interest uses the Price table (larger total amount)', () => {
     const s = golden01WithCard();
     const withInterest = applySimulatedPurchase(s, { ...tv, rate: ppm(19900) });

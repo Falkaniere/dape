@@ -12,7 +12,7 @@ const ndjson = (...lines: unknown[]) => new Response(lines.map((l) => JSON.strin
 
 const scrollIntoView = vi.fn();
 beforeEach(() => {
-  scrollIntoView.mockClear();
+  scrollIntoView.mockReset();
   Element.prototype.scrollIntoView = scrollIntoView;
 });
 
@@ -28,6 +28,14 @@ describe('ConversaCliente', () => {
   });
 
 
+  it('survives a browser whose scrollIntoView returns a promise (recent Chrome)', () => {
+    scrollIntoView.mockImplementation(() => Promise.resolve());
+    const message = (id: string) => ({ id, role: 'user' as const, text: id, cards: [] });
+    const { rerender } = render(<ChatClient messages={[message('m1')]} paymentMethods={paymentMethods} />);
+    rerender(<ChatClient messages={[message('m1'), message('m2')]} paymentMethods={paymentMethods} />);
+    expect(screen.getByText('m2')).toBeInTheDocument();
+  });
+
   it('sends the text to /api/chat, reads the last NDJSON line and reloads from the database', async () => {
     const send = vi.fn(async () => ndjson({ type: 'processing' }, { type: 'response', text: 'Anotei.', proposalIds: ['p1'], userMessageId: 'm1' }));
     const user = userEvent.setup();
@@ -40,6 +48,19 @@ describe('ConversaCliente', () => {
     expect(JSON.parse(init.body as string)).toEqual({ text: 'mercado 84,90' });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the simulation comparison under the answer it belongs to', async () => {
+    const simulation = { exitBefore: '2027-05', exitAfter: '2027-07', shortfall: null };
+    const send = vi.fn(async () => ndjson({ type: 'response', text: 'Você sai depois.', proposalIds: [], userMessageId: 'm1', messageId: 'm2', simulation }));
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatClient messages={[]} paymentMethods={paymentMethods} send={send as never} />);
+    await user.type(screen.getByLabelText('Mensagem'), 'e se eu comprar uma TV?');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    rerender(<ChatClient messages={[{ id: 'm2', role: 'assistant', text: 'Você sai depois.', cards: [] }]} paymentMethods={paymentMethods} send={send as never} />);
+    expect(await screen.findByText('Com a compra')).toBeInTheDocument();
+    expect(screen.getByText('julho de 2027')).toBeInTheDocument();
   });
 
   it('AI failure shows the notice and the manual form pre-filled with the original text', async () => {

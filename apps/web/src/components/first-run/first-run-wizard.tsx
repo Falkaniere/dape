@@ -51,8 +51,8 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-6 pt-14 pb-8">
         <header className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="m-0 font-heading text-[26px] font-bold">Montando seu mapa</h1>
-            <Link href="/accounts" className="flex min-h-11 items-center text-[15px] text-plum underline underline-offset-4">Fazer depois</Link>
+            <h1 className="m-0 font-heading text-[22px] font-bold">Montando seu mapa</h1>
+            <Link href="/accounts" className="flex min-h-11 flex-none items-center text-[15px] text-plum underline underline-offset-4">Terminar depois</Link>
           </div>
           <StepProgress current={step} locked={withoutAccount} onSelect={setStep} />
         </header>

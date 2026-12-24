@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cents, referenceMonth, civilDate } from '@dape/core';
 import type { Snapshot } from '@dape/core';
-import { getAccountsPayable } from '@/server/use-cases/get-accounts-payable';
+import { getAccountsPayable, nextBill } from '@/server/use-cases/get-accounts-payable';
 
 const today = civilDate('2026-12-17');
 const d = civilDate;
@@ -61,6 +61,18 @@ describe('getAccountsPayable: periods', () => {
     // …but those that came due and were not paid appear separately (they never vanish silently)
     expect(r2.periods[0]?.title).toBe('Já venceram e ainda não foram pagas');
     expect(r2.periods[0]?.items.map((i) => i.description)).toEqual(['Luz e condomínio', 'Internet', 'Seguro']);
+  });
+});
+
+describe('nextBill', () => {
+  it('is the nearest unpaid bill, with the days left', () => {
+    expect(nextBill(getAccountsPayable(snapshot(), today))).toMatchObject({ description: 'Luz e condomínio', daysLeft: 1 });
+  });
+  it('an overdue bill comes first', () => {
+    expect(nextBill(getAccountsPayable(snapshot(), d('2026-12-25')))).toMatchObject({ description: 'Luz e condomínio', daysLeft: -7 });
+  });
+  it('without bills there is none', () => {
+    expect(nextBill(getAccountsPayable(snapshot({ bills: [] }), today))).toBeNull();
   });
 });
 

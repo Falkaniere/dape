@@ -9,9 +9,10 @@ texto, cores e tipografia para a implementação em `apps/web`.
 | Arquivo | Tela | O que mostra |
 |---|---|---|
 | `onboarding.dc.html` | Começo | Boas-vindas: "Saia do buraco um mês de cada vez" e o botão "Montar meu mapa" |
+| `sign-in.dc.html` | Entrar ou criar conta | Alternância "Criar conta / Entrar". Senha, nome e Google do desenho não existem no app: a entrada é só por código no e-mail |
 | `first-run.dc.html` | Primeira conversa | Onboarding pelo chat (Renda, Dívidas, Contas, Guardado); leitura de fatura PDF e foto do contrato; confirmação "Está certo / Corrigir" |
 | `map.dc.html` | Mapa | "Você sai do buraco em maio", quanto falta para o chão, gasto por dia, alerta de mês que não fecha |
-| `chat.dc.html` | Conversa | Simulação ("TV de 1.800 em 10x?"), lançamento rápido com "Desfazer" (protótipo interativo) |
+| `chat.dc.html` | Conversa | Atalhos, categoria no cartão, simulação ("TV de 1.800 em 10x?"), lançamento rápido com "Desfazer" (protótipo interativo) |
 | `accounts.dc.html` | Contas | Contas a pagar por período e parcelas com o mês em que acabam |
 | `reserve.dc.html` | Reserva | "Primeiro o chão, depois a reserva"; onde o dinheiro está; o app não indica investimentos |
 | `desktop.dc.html` | No computador | Mapa em tabela mensal + conversa lado a lado |

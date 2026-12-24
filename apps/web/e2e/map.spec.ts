@@ -24,7 +24,9 @@ test.beforeAll(async () => {
 test('the Map reproduces golden 01, moving the control does not write and the cash alert shows up', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
   await page.goto('/map');
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('Você sai do buraco em fevereiro de 2027');
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('Você sai do buraco em fevereiro');
+  await expect(page.getByText(/^Fevereiro de 2027\. Faltam/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Próxima conta: Aluguel, hoje/ })).toBeVisible();
   await expect(page.locator('[data-step]').first()).toBeVisible();
   expect(await page.locator('[data-step]').count()).toBeGreaterThanOrEqual(2);
   await expect(page.getByText('o chão', { exact: true })).toBeVisible();
@@ -32,8 +34,8 @@ test('the Map reproduces golden 01, moving the control does not write and the ca
   const writes: string[] = [];
   page.on('request', (r) => { if (!['GET', 'HEAD'].includes(r.method())) writes.push(`${r.method()} ${r.url()}`); });
   await page.getByRole('slider').fill('300');
-  await expect(page.getByRole('heading', { level: 2 })).not.toContainText('fevereiro de 2027');
+  await expect(page.getByRole('heading', { level: 2 })).not.toContainText('em fevereiro');
   await page.getByRole('slider').fill('0');
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('janeiro de 2027');
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('em janeiro');
   expect(writes).toEqual([]);
 });

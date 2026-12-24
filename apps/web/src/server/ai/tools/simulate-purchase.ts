@@ -63,5 +63,8 @@ export async function simulatePurchase(dep: SimulationDependencies, tx: Tx, rawI
     { dailySpending: cents(prefs.dailySpending), surplusStrategy: prefs.surplusStrategy },
     { amount: amount.value, nInstallments, rate, paymentMethod, date },
   );
-  return resultOk({ summary: simulationSummary(result, today).text, missing: [] });
+  const answer = resultOk({ summary: simulationSummary(result, today).text, missing: [] });
+  if (!result.ok) return answer;
+  const { before, after } = result.value;
+  return { ...answer, simulation: { exitBefore: before.exitMonth, exitAfter: after.exitMonth, shortfall: after.firstShortfall } };
 }

@@ -28,7 +28,7 @@ export function InstallmentList({ installments }: { installments: InstallmentsSu
             </li>
           ))}
         </ul>
-        <ol aria-label="Linha do tempo das parcelas" className="m-0 grid list-none p-0 text-center text-xs" style={{ gridTemplateColumns: `repeat(${months}, minmax(0, 1fr))` }}>
+        <ol aria-label="Linha do tempo das parcelas" className="m-0 grid list-none p-0 text-center text-[13px]" style={{ gridTemplateColumns: `repeat(${months}, minmax(0, 1fr))` }}>
           {installments.timeline.map((m) => (
             <li key={m.referenceMonth} data-active={m.active.length} aria-label={`${monthInWords(m.referenceMonth)}: ${m.active.length} parcela(s)`}>{shortMonth(m.referenceMonth)}</li>
           ))}

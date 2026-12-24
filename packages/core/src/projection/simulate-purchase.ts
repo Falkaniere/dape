@@ -3,6 +3,7 @@ import { referenceMonthOf, addMonths, lastValidDay } from '../calendar/dates';
 import { nationalBankHolidays } from '../calendar/holidays';
 import { generateInstallments } from '../interest/generate-installments';
 
+import { cents } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate, Ppm } from '../types/brands';
 import { failure, ok } from '../types/result';
 import type { Result } from '../types/result';
@@ -27,6 +28,8 @@ export interface ScenarioSummary {
   exitMonth: ReferenceMonth | null;
   maxDailySpendingForExitMonth: Cents | null;
   negativeCashMonths: ReferenceMonth[];
+  /** First month that ends with negative cash and how much is missing in it (positive amount). */
+  firstShortfall: { referenceMonth: ReferenceMonth; amount: Cents } | null;
 }
 
 export const ID_SIMULATED_PURCHASE = 'simulation';
@@ -72,6 +75,11 @@ function negativeCashMonths(p: Extract<Projection, { type: 'complete' }>): Refer
   return p.steps.filter((d) => d.alerts.includes('negative_cash')).map((d) => d.referenceMonth);
 }
 
+function firstShortfall(p: Extract<Projection, { type: 'complete' }>): ScenarioSummary['firstShortfall'] {
+  const step = p.steps.find((d) => d.monthEndCash < 0);
+  return step === undefined ? null : { referenceMonth: step.referenceMonth, amount: cents(-step.monthEndCash) };
+}
+
 function differenceInMonths(de: ReferenceMonth, until: ReferenceMonth): number {
   const index = (c: ReferenceMonth) => Number(c.slice(0, 4)) * 12 + Number(c.slice(5, 7));
   return index(until) - index(de);
@@ -102,6 +110,7 @@ export function simulatePurchase(
     exitMonth: proj.exitMonth,
     maxDailySpendingForExitMonth: limit(snapshot),
     negativeCashMonths: negativeCashMonths(proj),
+    firstShortfall: firstShortfall(proj),
   });
 
   const deltaMonths = before.exitMonth !== null && after.exitMonth !== null ? differenceInMonths(before.exitMonth, after.exitMonth) : null;

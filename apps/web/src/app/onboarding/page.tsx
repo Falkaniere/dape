@@ -28,6 +28,7 @@ export default function Page() {
           >
             Montar meu mapa
           </Link>
+          <Link href="/sign-in?mode=returning" className="flex min-h-11 items-center self-center text-base text-white underline underline-offset-[3px]">Já tenho conta</Link>
         </div>
       </div>
     </main>
