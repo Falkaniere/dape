@@ -69,7 +69,7 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
         <option value="">Não sei (eu pergunto depois)</option>
         {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} />
+      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} disabled={reading} />
       {documentId !== null && batch === null && !reading && <Button type="button" className="h-12" onClick={() => void read(documentId)}>Ler o documento</Button>}
       {reading && <p role="status" className="text-muted">Lendo o documento…</p>}
       {failure !== null && (

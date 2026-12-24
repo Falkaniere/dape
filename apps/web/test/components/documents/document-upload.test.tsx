@@ -127,4 +127,15 @@ describe('DocumentSubmission review', () => {
     await screen.findByText('A resposta demorou demais.');
     expect(report).toHaveBeenLastCalledWith(false);
   });
+
+  it('takes no other file while one is being read, so a late answer cannot replace it', async () => {
+    const send = vi.fn<typeof fetch>((url) => String(url) === '/api/documents'
+      ? Promise.resolve(json(201, { document_id: 'd1' }))
+      : new Promise<Response>(() => undefined));
+    const user = userEvent.setup();
+    render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
+    await choose(user);
+    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
+    expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeDisabled();
+  });
 });
