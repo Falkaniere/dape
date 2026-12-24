@@ -20,7 +20,7 @@ export function dependenciesUpload(): HandlerDependenciesUpload {
   const base = handlerDependencies();
   upload = {
     verifier: base.verifier,
-    upload: { executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), clock: base.clock, ids: base.ids },
+    upload: { executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), batches: new BatchesRepositorySql(), clock: base.clock, ids: base.ids },
   };
   return upload;
 }

@@ -14,6 +14,7 @@ function build() {
   const lines: NewDocument[] = [];
   let n = 0;
   const dep = {
+    batches: { reopenableId: async (): Promise<string | null> => null },
     executor: { withUserDbTransaction: async <T>(_c: unknown, fn: (tx: Tx) => Promise<T>) => fn({} as Tx) },
     documents: {
       get: async () => null,
@@ -41,7 +42,7 @@ describe('startUpload', () => {
     const m = build();
     await startUpload(m.dep, CLAIMS, 'jwt', pdf);
     const r = await startUpload(m.dep, CLAIMS, 'jwt', pdf);
-    expect(r).toEqual({ type: 'duplicate', documentId: 'doc-1' });
+    expect(r).toEqual({ type: 'duplicate', documentId: 'doc-1', batchId: null });
     expect(m.stored).toHaveLength(1);
   });
 
@@ -53,6 +54,14 @@ describe('startUpload', () => {
     expect(m.stored).toHaveLength(1);
   });
 
+  it('the same file whose review can be reopened: says which batch', async () => {
+    const m = build();
+    await startUpload(m.dep, CLAIMS, 'jwt', pdf);
+    m.dep.batches.reopenableId = async () => 'batch-1';
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'duplicate', documentId: 'doc-1', batchId: 'batch-1' });
+    expect(m.stored).toHaveLength(1);
+  });
+
   it('race: if another upload wins the unique, returns the winner as a duplicate', async () => {
     const m = build();
     m.dep.documents.insert = async () => false;
@@ -60,7 +69,7 @@ describe('startUpload', () => {
       let first = true;
       return async () => (first ? ((first = false), null) : { id: 'doc-vencedor', status: 'uploaded' });
     })();
-    expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'duplicate', documentId: 'doc-vencedor' });
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', pdf)).toEqual({ type: 'duplicate', documentId: 'doc-vencedor', batchId: null });
   });
 
   it('an executable named .pdf is refused by its bytes', async () => {

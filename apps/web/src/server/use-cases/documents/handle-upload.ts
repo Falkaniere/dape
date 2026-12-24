@@ -28,7 +28,7 @@ export async function handleUpload(
   const r = await startUpload(dep.upload, claims, token, req.bytes);
   switch (r.type) {
     case 'uploaded': return { status: 201, body: { document_id: r.documentId, source: r.source } };
-    case 'duplicate': return { status: 200, body: { duplicate: true, document_id: r.documentId, message: 'Este arquivo já foi enviado.' } };
+    case 'duplicate': return { status: 200, body: { duplicate: true, document_id: r.documentId, batch_id: r.batchId, message: 'Este arquivo já foi enviado.' } };
     case 'refused': return { status: r.reason === 'too_large' ? 413 : 422, body: { error: { field: 'file', message: MESSAGES[r.reason] } } };
   }
 }
