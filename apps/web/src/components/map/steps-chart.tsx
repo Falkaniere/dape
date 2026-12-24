@@ -8,6 +8,8 @@ const START = 38; // the floor before the hole, on the left
 const TOPO = 64; // room for the flag above the highest step
 const BASE = 250; // lowest step; below it sits the months strip
 const MAX_STEPS = 12;
+const LABEL_WIDTH = 124; // "−R$ 4.300,00" in bold, with slack
+const LABEL_HEIGHT = 52; // the two label lines below the floor line
 const AMEIXA = '#3A1D28';
 const AMARELO = '#FFC02E';
 
@@ -35,6 +37,10 @@ export function StepsChart({ steps, exitMonth = null }: Props) {
   const lineEnd = firstAcima <= 0 ? WIDTH : xOf(firstAcima);
   const terreno = `M0 ${floor} H${START} ${amounts.map((v, i) => `V${y(v)} H${xOf(i + 1)}`).join(' ')} V${HEIGHT} H0 Z`;
   const iOutput = exitMonth === null ? -1 : shown.findIndex((d) => d.referenceMonth === exitMonth);
+  const underLabel = amounts.filter((_, i) => xOf(i) < START + LABEL_WIDTH);
+  const labelFits = Math.min(...underLabel.map(y)) > floor + LABEL_HEIGHT;
+  const dotX = xOf(0) + step / 2;
+  const dotY = y(amounts[0] as number) - 11;
   const monthSize = shown.length > 9 ? 11 : 13;
 
   return (
@@ -43,7 +49,8 @@ export function StepsChart({ steps, exitMonth = null }: Props) {
         <line x1={START} x2={lineEnd} y1={floor} y2={floor} stroke={AMEIXA} strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
         <path data-terreno d={terreno} fill={AMEIXA} />
         <text x={START + 8} y={floor - 10} fontSize="14" fill={AMEIXA}>o chão</text>
-        <circle cx={xOf(0) + step / 2} cy={y(amounts[0] as number) - 11} r="9" fill={AMARELO} />
+        {labelFits && <CurrentPosition floor={floor} dotX={dotX} dotY={dotY} step={shown[0] as Step} />}
+        <circle cx={dotX} cy={dotY} r="9" fill={AMARELO} />
         {shown.map((d, i) => (
           <rect
             key={d.referenceMonth} data-step={d.referenceMonth} x={xOf(i)} width={step} y={Math.min(floor, y(d.monthEndPosition))}
@@ -61,6 +68,19 @@ export function StepsChart({ steps, exitMonth = null }: Props) {
       </svg>
       <figcaption className="sr-only">Quanto falta para o chão, mês a mês.</figcaption>
     </figure>
+  );
+}
+
+/** This month's position, written in the empty part of the hole and tied to the yellow dot when there is distance between them. */
+function CurrentPosition({ floor, dotX, dotY, step }: { floor: number; dotX: number; dotY: number; step: Step }) {
+  const lineTop = floor + LABEL_HEIGHT;
+  const lineBottom = dotY - 13;
+  return (
+    <g>
+      <text x={START + 10} y={floor + 22} fontSize="14" fill={AMEIXA}>Este mês</text>
+      <text x={START + 10} y={floor + 43} fontSize="17" fontWeight="700" fill={AMEIXA}>{formatBrl(step.monthEndPosition)}</text>
+      {lineBottom - lineTop > 6 && <path d={`M${dotX} ${lineTop}V${lineBottom}`} stroke={AMEIXA} strokeWidth="2" />}
+    </g>
   );
 }
 

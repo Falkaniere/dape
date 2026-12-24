@@ -22,7 +22,7 @@ export default async function Page() {
           <div className="mt-4 flex items-end">
             {/* Em telas largas, os blocos laterais continuam o chão sob as camadas. */}
             <div className="h-[26px] flex-1 bg-plum" />
-            <div className="w-full max-w-[390px] flex-none"><ReservePyramid goals={reserve.goals} /></div>
+            <div className="w-full max-w-[390px] flex-none"><ReservePyramid goals={reserve.goals} saved={reserve.knownReserve} /></div>
             <div className="h-[26px] flex-1 bg-plum" />
           </div>
         ) : <div className="h-6" />}

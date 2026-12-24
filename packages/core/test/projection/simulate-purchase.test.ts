@@ -45,6 +45,36 @@ describe('simulatePurchase', () => {
     expect((r.value.after.maxDailySpendingForExitMonth ?? 0)).toBeLessThan(5440);
   });
 
+  it('reports how much is missing in the first month with negative cash', () => {
+    const s = golden01WithCard();
+    const r = simulatePurchase(s, today, params, { ...tv, amount: R(9000000), nInstallments: 1 });
+    if (!r.ok) throw new Error('incomplete');
+    const first = steps(applySimulatedPurchase(s, { ...tv, amount: R(9000000), nInstallments: 1 })).find((x) => x.monthEndCash < 0)!;
+    expect(r.value.shortfall).toMatchObject({ referenceMonth: first.referenceMonth, amount: -first.monthEndCash });
+    const fine = simulatePurchase(s, today, { ...params, dailySpending: cents(0) }, { ...tv, amount: R(100), nInstallments: 1 });
+    expect(fine.ok && fine.value.shortfall).toBeNull();
+  });
+
+  it('a month that was already short is blamed on the purchase only when the purchase makes it worse', () => {
+    const s = golden01WithCard();
+    const alreadyShort = { ...params, dailySpending: cents(10000) };
+    const p = project(s, today, alreadyShort);
+    if (p.type !== 'complete') throw new Error('incomplete');
+    const january = p.steps[0]!;
+    expect(january.monthEndCash).toBeLessThan(0);
+    // Card purchase: it only weighs from the February statement on, so January stays exactly as short as before.
+    const onCard = simulatePurchase(s, today, alreadyShort, tv);
+    if (!onCard.ok) throw new Error('incomplete');
+    const february = p.steps[1]!;
+    expect(onCard.value.shortfall).toEqual({
+      referenceMonth: '2027-02', amount: -(february.monthEndCash - 18000), amountBefore: Math.max(0, -february.monthEndCash),
+    });
+    const onAccount = simulatePurchase(s, today, alreadyShort, { ...tv, nInstallments: 1, paymentMethod: { accountId: 'cc' } });
+    expect(onAccount.ok && onAccount.value.shortfall).toEqual({
+      referenceMonth: '2027-01', amount: -january.monthEndCash + 180000, amountBefore: -january.monthEndCash,
+    });
+  });
+
   it('a purchase with interest uses the Price table (larger total amount)', () => {
     const s = golden01WithCard();
     const withInterest = applySimulatedPurchase(s, { ...tv, rate: ppm(19900) });

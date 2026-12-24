@@ -13,15 +13,21 @@ const panel = (g = g1, spending = 5000, send = vi.fn(async () => new Response('{
   render(<MapPanel snapshot={g.snapshot} today={g.today} initialDailySpending={cents(spending)} initialStrategy="avalanche" send={send as never} />);
 
 describe('MapPanel', () => {
-  it('golden 01: the header shows "fevereiro de 2027" and the chart has 2+ steps', () => {
+  it('golden 01: the header shows "fevereiro" and the chart has 2+ steps', () => {
     const { container } = panel();
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('fevereiro de 2027');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('em fevereiro');
     expect(container.querySelectorAll('[data-step]').length).toBeGreaterThanOrEqual(2);
   });
 
   it('the chart flag marks the exit month', () => {
     panel();
     expect(screen.getByText('Fevereiro')).toBeInTheDocument();
+  });
+
+  it('shows the next bill, leading to Contas', () => {
+    render(<MapPanel snapshot={g1.snapshot} today={g1.today} initialDailySpending={cents(5000)} initialStrategy="avalanche"
+      nextBill={{ billId: 'l', description: 'Luz', amount: cents(31000), due: '2027-01-02' as never, day: 2, weekDay: 'sáb', daysLeft: 1 }} />);
+    expect(screen.getByRole('link', { name: /Próxima conta: Luz, amanhã/ })).toHaveAttribute('href', '/accounts');
   });
 
   it('the month-by-month table has its own title', () => {
@@ -33,7 +39,7 @@ describe('MapPanel', () => {
     const send = vi.fn(async () => new Response('{}'));
     panel(g1, 5000, send);
     fireEvent.change(screen.getByRole('slider'), { target: { value: '300' } });
-    expect(screen.getByRole('heading', { level: 2 })).not.toHaveTextContent('fevereiro de 2027');
+    expect(screen.getByRole('heading', { level: 2 })).not.toHaveTextContent('em fevereiro');
     expect(send).not.toHaveBeenCalled();
   });
 

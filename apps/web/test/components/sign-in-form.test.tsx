@@ -32,6 +32,22 @@ describe('FormularioEntrar', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Confira seu e-mail' })).toBeInTheDocument();
   });
 
+  it('switches between creating an account and signing in, keeping the typed e-mail', async () => {
+    const user = userEvent.setup();
+    render(<SignInForm authenticator={fakeAuthenticator()} onSuccess={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByLabelText('Seu e-mail'), 'pessoa@exemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Que bom te ver de novo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Seu e-mail')).toHaveValue('pessoa@exemplo.com');
+  });
+
+  it('opens in the returning mode when asked to', () => {
+    render(<SignInForm authenticator={fakeAuthenticator()} onSuccess={vi.fn()} initialMode="returning" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Que bom te ver de novo' })).toBeInTheDocument();
+  });
+
   it('"Usar outro e-mail" goes back to the e-mail step', async () => {
     const auth = fakeAuthenticator();
     const { user } = await goToCode(auth);

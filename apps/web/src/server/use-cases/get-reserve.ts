@@ -18,6 +18,8 @@ export interface ReserveGoal {
 export interface Reserve {
   accounts: MoneyAccount[];
   reserveTotal: Cents;
+  /** Same total to state on the screen: null when a reserve account has no reported balance. */
+  knownReserve: Cents | null;
   /** The reserve counts toward position and NOT toward cash. */
   reserveEffect: { inPosition: Cents; inCash: Cents };
   currentPosition: Cents | null;
@@ -33,7 +35,9 @@ export function getReserve(s: Snapshot, today: CivilDate): Reserve {
     const balance = accountBalance(s, c.id, today, movements);
     return { id: c.id, name: c.name, type: c.type, balance: balance.ok ? balance.value : null, inCash: c.inCash };
   });
-  const reserveTotal = cents(accounts.filter((c) => c.type === 'reserve').reduce((t, c) => t + (c.balance ?? 0), 0));
+  const reserveAccounts = accounts.filter((c) => c.type === 'reserve');
+  const reserveTotal = cents(reserveAccounts.reduce((t, c) => t + (c.balance ?? 0), 0));
+  const knownReserve = reserveAccounts.some((c) => c.balance === null) ? null : reserveTotal;
 
   const parameters = { dailySpending: cents(0), surplusStrategy: 'avalanche' as const, horizonMonths: 1 };
   const projection = project(s, today, parameters);
@@ -45,7 +49,7 @@ export function getReserve(s: Snapshot, today: CivilDate): Reserve {
   }));
 
   return {
-    accounts, reserveTotal,
+    accounts, reserveTotal, knownReserve,
     reserveEffect: { inPosition: reserveTotal, inCash: cents(0) },
     currentPosition: first?.monthEndPosition ?? null,
     currentCash: first?.monthEndCash ?? null,

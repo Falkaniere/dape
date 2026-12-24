@@ -1,9 +1,20 @@
 import { z } from 'zod';
+import type { PurchaseShortfall, ReferenceMonth } from '@dape/core';
 import type { ToolDefinition } from '../../ports/ai-client';
 import { transactionInputSchema } from '../../validation/transaction-input';
 
-/** Result returned to the model as `tool_result`. An error comes with a short instruction on what to do. */
-export type ToolResult = { content: string; error: boolean };
+/** Exit month without and with a simulated purchase, computed by the core. */
+export interface SimulationComparison {
+  exitBefore: ReferenceMonth | null;
+  exitAfter: ReferenceMonth | null;
+  shortfall: PurchaseShortfall | null;
+}
+
+/**
+ * Result returned to the model as `tool_result`. An error comes with a short instruction on what to do.
+ * `simulation` goes to the screen only: the model reads just `content`.
+ */
+export type ToolResult = { content: string; error: boolean; simulation?: SimulationComparison };
 
 export const MAP_QUESTIONS = ['summary', 'output_month', 'daily_spending', 'month_cash', 'debts', 'spending_for_date'] as const;
 export const LISTING_TYPES = ['all', 'accounts', 'cards', 'bills', 'debts', 'incomes'] as const;

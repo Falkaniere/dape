@@ -15,6 +15,7 @@
   --color-field-border: #6A8090;
   --color-muted: #69525C;
   --color-green: #1B6B4A;
+  --color-alert: #A82E18;
   --font-heading: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
 }

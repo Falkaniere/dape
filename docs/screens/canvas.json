@@ -2,7 +2,7 @@
  "v": 3,
  "attachments": {},
  "boards": {
-  "Comeco.dc.html": {
+  "Artboard-hxtd.dc.html": {
    "h": 844,
    "handmade": true,
    "title": "Começo",
@@ -10,22 +10,30 @@
    "x": 0,
    "y": 0
   },
-  "Primeira.dc.html": {
+  "Entrar.dc.html": {
    "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Entrar ou criar conta",
+   "is_interactive": true
+  },
+  "Primeira.dc.html": {
+   "x": 940,
    "y": 0,
    "w": 390,
    "h": 844,
    "title": "Primeira conversa"
   },
   "Mapa.dc.html": {
-   "x": 940,
+   "x": 1410,
    "y": 0,
    "w": 390,
    "h": 844,
    "title": "Mapa"
   },
   "Conversa.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 0,
    "w": 390,
    "h": 844,
@@ -33,14 +41,14 @@
    "is_interactive": true
   },
   "Contas.dc.html": {
-   "x": 1880,
+   "x": 2350,
    "y": 0,
    "w": 390,
    "h": 844,
    "title": "Contas"
   },
   "Reserva.dc.html": {
-   "x": 2350,
+   "x": 2820,
    "y": 0,
    "w": 390,
    "h": 844,
@@ -63,7 +71,8 @@
  "launch": {},
  "notes": {},
  "order": [
-  "Comeco.dc.html",
+  "Artboard-hxtd.dc.html",
+  "Entrar.dc.html",
   "Primeira.dc.html",
   "Mapa.dc.html",
   "Conversa.dc.html",

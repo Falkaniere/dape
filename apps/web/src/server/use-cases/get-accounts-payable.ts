@@ -1,5 +1,5 @@
 import {
-  MONTH_NAMES, referenceMonthOf, weekDay, nationalBankHolidays, billOccurrence, addMonths, lastDay,
+  MONTH_NAMES, referenceMonthOf, weekDay, nationalBankHolidays, billOccurrence, addMonths, lastDay, toEpochDays,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Snapshot } from '@dape/core';
 
@@ -10,6 +10,8 @@ export interface ItemAPagar {
   due: CivilDate;
   day: number;
   weekDay: 'dom' | 'seg' | 'ter' | 'qua' | 'qui' | 'sex' | 'sáb';
+  /** Days from today to the due date; negative when overdue. */
+  daysLeft: number;
 }
 export interface PayablePeriod {
   title: string;
@@ -60,7 +62,7 @@ function accountsByPeriod(s: Snapshot, today: CivilDate): PayablePeriod[] {
     for (const c of s.bills) {
       const o = billOccurrence(c, comp, payments, holidays);
       if (o === null || o.paid) continue;
-      all.push({ billId: c.id, description: c.description, amount: o.amount, due: o.due, day: Number(o.due.slice(8, 10)), weekDay: DAYS[weekDay(o.due)] as ItemAPagar['weekDay'] });
+      all.push({ billId: c.id, description: c.description, amount: o.amount, due: o.due, day: Number(o.due.slice(8, 10)), weekDay: DAYS[weekDay(o.due)] as ItemAPagar['weekDay'], daysLeft: toEpochDays(o.due) - toEpochDays(today) });
     }
   }
   const monthOf = (d: CivilDate) => referenceMonthOf(d);
@@ -106,6 +108,11 @@ function installmentsSummary(s: Snapshot, today: CivilDate): InstallmentsSummary
       return { referenceMonth, active: items.filter((i) => referenceMonthsByTransaction.get(i.transactionId)?.has(referenceMonth)).map((i) => i.transactionId) };
     }),
   };
+}
+
+/** The unpaid bill to look at first: the oldest overdue one or, without any, the nearest. */
+export function nextBill(a: AccountsPayable): ItemAPagar | null {
+  return a.periods[0]?.items[0] ?? null;
 }
 
 /** Accounts screen: what is left to pay (by period, only bills not yet paid) and the installments with the month they end. */
