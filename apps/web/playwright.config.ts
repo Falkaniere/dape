@@ -33,6 +33,7 @@ export default defineConfig({
     port: port,
     reuseExistingServer: false,
     env: {
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'chave-publica-de-teste',
       NEXT_PUBLIC_SUPABASE_URL: process.env['E2E_SUPABASE_URL'] as string,
       SUPABASE_JWT_SECRET: process.env['E2E_JWT_SECRET'] as string,
       DATABASE_URL: process.env['E2E_DATABASE_URL'] as string,

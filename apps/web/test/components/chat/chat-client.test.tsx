@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { useReportDocumentBusy } from '@/components/documents/document-busy';
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
@@ -92,13 +94,30 @@ describe('ConversaCliente', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Entre de novo');
   });
-  it('o clipe abre e fecha o painel de foto ou PDF', async () => {
+  it('the paperclip shows and hides the panel without losing what is in it', async () => {
     const user = userEvent.setup();
-    render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<p>painel de anexo</p>} />);
-    expect(screen.queryByText('painel de anexo')).toBeNull();
+    render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<input aria-label="painel de anexo" />} />);
+    expect(screen.getByLabelText('painel de anexo')).not.toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
-    expect(screen.getByText('painel de anexo')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('painel de anexo'), 'abc');
     await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
-    expect(screen.queryByText('painel de anexo')).toBeNull();
+    expect(screen.getByLabelText('painel de anexo')).not.toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    expect(screen.getByLabelText('painel de anexo')).toHaveValue('abc');
+  });
+
+  it('a document being read blocks the message field until it ends', async () => {
+    function Reader() {
+      const [busy, setBusy] = useState(false);
+      useReportDocumentBusy(busy);
+      return <button type="button" onClick={() => setBusy(!busy)}>ler</button>;
+    }
+    const user = userEvent.setup();
+    render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<Reader />} />);
+    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    await user.click(screen.getByRole('button', { name: 'ler' }));
+    expect(screen.getByLabelText('Mensagem')).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'ler' }));
+    expect(screen.getByLabelText('Mensagem')).toBeEnabled();
   });
 });

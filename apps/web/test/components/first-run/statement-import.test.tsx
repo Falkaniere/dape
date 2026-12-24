@@ -30,7 +30,7 @@ describe('StatementImport', () => {
       '/api/documents': { document_id: 'd1' },
       '/api/documents/d1/process': { type: 'batch', batchId: 'b1', reconciliation: { type: 'without_total' }, warnings: [], items: [item()], card: { name: 'Banco', closingDay: 3, dueDay: 10 } },
       '/api/registry/cards': { id: 'card1' },
-      '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] },
+      '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] },
       '/api/batches/b1/decide': { confirmed: 1, discarded: 0 },
       '/api/batches/b1/paid': { type: 'paid' },
     });
@@ -40,25 +40,25 @@ describe('StatementImport', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Dia que a fatura fecha').value).toBe('3');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Já paguei' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Anotar 1 lançamento' }));
     expect(await screen.findByText('Anotei o pagamento dessa fatura.')).toBeTruthy();
     expect(calls.find((c) => c.url === '/api/registry/cards')?.body).toMatchObject({ name: 'Banco', closing_day: 3, due_day: 10, payment_account_id: 'a1' });
-    expect(calls.find((c) => c.url === '/api/batches/b1/card')?.body).toEqual({ card_id: 'card1' });
+    expect(calls.find((c) => c.url === '/api/batches/b1/payment-method')?.body).toEqual({ payment_method_id: 'card1' });
   });
 
   it('resumes a review that already has its card', () => {
     render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={fake({}).send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Já paguei' }));
-    expect(screen.getByRole('button', { name: 'Confirmar todas' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeTruthy();
     expect(screen.queryByText('O documento não trouxe um total para conferir.')).toBeNull();
   });
 
   it('offers a registered card instead of a new one', async () => {
-    const { send, calls } = fake({ '/api/batches/b1/card': { type: 'batch', batchId: 'b1', items: [ready] } });
+    const { send, calls } = fake({ '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] } });
     render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
     expect(await screen.findByRole('button', { name: 'Já paguei' })).toBeTruthy();
-    expect(calls[0]?.body).toEqual({ card_id: 'card9' });
+    expect(calls[0]?.body).toEqual({ payment_method_id: 'card9' });
   });
 
   it('shows the reading failure', async () => {
@@ -82,7 +82,7 @@ describe('StatementImport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ainda não' }));
     fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), { target: { value: '2027-01-12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar todas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Anotar 1 lançamento' }));
     expect(await screen.findByText('Anotei o pagamento para o dia que você escolheu.')).toBeTruthy();
     expect(calls.find((c) => c.url === '/api/batches/b1/paid')?.body).toEqual({ pay_on: '2027-01-12' });
   });

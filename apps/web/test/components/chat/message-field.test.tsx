@@ -73,4 +73,19 @@ describe('CampoMensagem', () => {
     render(<MessageField onSend={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Enviar foto ou PDF' })).toBeNull();
   });
+
+  it('while waiting, field, send, shortcuts and paperclip are disabled, and the typed text is kept', async () => {
+    const props = { onSend: vi.fn(), onAnexar: vi.fn() };
+    const { rerender } = render(<MessageField {...props} />);
+    await userEvent.setup().type(screen.getByLabelText('Mensagem'), 'mercado 10');
+    rerender(<MessageField {...props} waiting="Lendo o documento…" />);
+    expect(screen.getByLabelText('Mensagem')).toBeDisabled();
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('mercado 10');
+    expect(screen.getByLabelText('Mensagem')).toHaveAttribute('placeholder', 'Lendo o documento…');
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Gastei' })).toBeDisabled();
+    rerender(<MessageField {...props} />);
+    expect(screen.getByLabelText('Mensagem')).toBeEnabled();
+  });
 });

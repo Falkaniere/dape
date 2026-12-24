@@ -109,7 +109,7 @@ describe('document → batch → decision (integration, fake AI)', () => {
   it('deciding the same batch again duplicates nothing', async () => {
     const id = String((await admin`select id from app.batches where user_id = ${A}`)[0]?.['id']);
     const r = await decideBatch({ executor, batches: dep.batches, confirmation, clock }, CLAIMS, id, { mode: 'all' });
-    expect(r).toMatchObject({ type: 'decided', confirmed: 0, discarded: 0 });
+    expect(r).toMatchObject({ type: 'decided', confirmed: 2, discarded: 2 });
     expect(await count('POSTO')).toBe(1);
   });
 

@@ -103,9 +103,9 @@ describe('without a connection, every writer says so and can be tried again', ()
   it('batch review', async () => {
     const user = userEvent.setup();
     render(<BatchReview batch={{ batchId: 'l1', reconciliation: { type: 'without_total' }, warnings: [], items: [] }} send={offline} />);
-    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
-    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Descartar todos' })).toBeEnabled();
   });
 
   it('AI consent', async () => {

@@ -1,5 +1,5 @@
 import type { UserClaims } from '../../ports/db-transaction-executor';
-import type { BatchReadDependencies } from './assign-card';
+import type { BatchReadDependencies } from './assign-payment-method';
 import { describeProposal } from './batch-items';
 import type { ItemBatch } from './process-document';
 

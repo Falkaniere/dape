@@ -20,7 +20,7 @@ export function dependenciesUpload(): HandlerDependenciesUpload {
   const base = handlerDependencies();
   upload = {
     verifier: base.verifier,
-    upload: { executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), clock: base.clock, ids: base.ids },
+    upload: { executor: base.executor, documents: new DocumentsRepositorySql(), storage: storage(), batches: new BatchesRepositorySql(), clock: base.clock, ids: base.ids },
   };
   return upload;
 }
@@ -45,6 +45,7 @@ export function documentsDependencies(): DocumentsHandlerDependencies {
       executor: base.executor, documents: new DocumentsRepositorySql(), batches, storage: storage(), ai: chat.ai, usage: chat.usage,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids }, ids: base.ids,
     },
+    reopening: { executor: base.executor, batches, snapshot: proposals.snapshot },
     statement: {
       executor: base.executor, batches, snapshot: proposals.snapshot, confirmation: proposals,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },

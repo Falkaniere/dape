@@ -6,7 +6,7 @@ import type { ConfirmationDependencies } from '../proposals/confirm-proposal';
 import { createProposal } from '../proposals/create-proposal';
 import type { ProposalDependencies } from '../proposals/create-proposal';
 import type { ProposalData } from '../../validation/transaction-input';
-import type { BatchReadDependencies } from './assign-card';
+import type { BatchReadDependencies } from './assign-payment-method';
 
 export interface PayStatementDependencies extends BatchReadDependencies {
   proposals: ProposalDependencies;

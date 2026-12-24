@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleBatchDecision, handleCardAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
+import { handleBatchDecision, handleBatchReopening, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
 import type { DocumentsHandlerDependencies } from '@/server/use-cases/documents/documents-handler';
 
 const UUID = 'd1111111-1111-4111-8111-111111111111';
@@ -16,10 +16,14 @@ function build(authenticated = true) {
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       batches: { batchProposals: async () => null },
     },
+    reopening: {
+      executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
+      batches: { reopen: async () => false },
+    },
     statement: {
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       batches: { batchProposals: async () => null },
-      snapshot: { load: async () => ({ snapshot: { cards: [] }, dataVersion: 1 }) },
+      snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [] }, dataVersion: 1 }) },
     },
   } as unknown as DocumentsHandlerDependencies;
   return dep;
@@ -50,16 +54,44 @@ describe('handleBatchDecision', () => {
 
 describe('statement routes', () => {
   it('card assignment: 401, 404, 422 and unknown batch', async () => {
-    const body = { card_id: UUID };
-    expect((await handleCardAssignment(build(false), { batchId: UUID, body, credentials: cred })).status).toBe(401);
-    expect((await handleCardAssignment(build(), { batchId: 'x', body, credentials: cred })).status).toBe(404);
-    expect((await handleCardAssignment(build(), { batchId: UUID, body: { card_id: 'x' }, credentials: cred })).status).toBe(422);
-    expect((await handleCardAssignment(build(), { batchId: UUID, body, credentials: cred })).status).toBe(404);
+    const body = { payment_method_id: UUID };
+    expect((await handlePaymentMethodAssignment(build(false), { batchId: UUID, body, credentials: cred })).status).toBe(401);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: 'x', body, credentials: cred })).status).toBe(404);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: UUID, body: { payment_method_id: 'x' }, credentials: cred })).status).toBe(422);
+    expect((await handlePaymentMethodAssignment(build(), { batchId: UUID, body, credentials: cred })).status).toBe(404);
   });
 
   it('paid statement: 401 and unknown batch', async () => {
     expect((await handleStatementPaid(build(false), { batchId: UUID, body: null, credentials: cred })).status).toBe(401);
     expect((await handleStatementPaid(build(), { batchId: UUID, body: null, credentials: cred })).status).toBe(404);
     expect((await handleStatementPaid(build(), { batchId: UUID, body: { pay_on: 'amanhã' }, credentials: cred })).status).toBe(422);
+  });
+});
+
+describe('handleBatchReopening', () => {
+  it('without a session → 401; invalid id or a batch that cannot be reopened → 404', async () => {
+    expect((await handleBatchReopening(build(false), { batchId: UUID, credentials: cred })).status).toBe(401);
+    expect((await handleBatchReopening(build(), { batchId: 'x', credentials: cred })).status).toBe(404);
+    expect((await handleBatchReopening(build(), { batchId: UUID, credentials: cred })).status).toBe(404);
+  });
+
+  it('a decision stopped by new duplicates is a 409 with the lines to review again', async () => {
+    const dep = build();
+    const data = { type: 'expense', totalAmount: 5000, amount: 5000, date: '2027-01-04', description: 'Mercado', paymentMethodId: 'acc', paymentMethodType: 'account', installments: 1, documentInstallment: null, source: 'pdf' };
+    const manual = { id: 't1', accountId: 'acc', cardId: null, totalAmount: 5000, date: '2027-01-04', description: 'Mercado', source: 'manual', externalId: null };
+    Object.assign(dep.decision, {
+      batches: { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data }], updateProposal: async () => undefined },
+      confirmation: { snapshot: { load: async () => ({ snapshot: { transactions: [manual], installments: [] }, dataVersion: 1 }) } },
+    });
+    const r = await handleBatchDecision(dep, { batchId: UUID, body: { mode: 'selected', ids: [UUID] }, credentials: cred });
+    expect(r).toMatchObject({ status: 409, body: { error: { field: 'duplicates' }, items: [{ proposalId: UUID, checkedByDefault: false }] } });
+    const lost = { mode: 'selected', ids: [UUID], acknowledged_duplicates: [] };
+    Object.assign(dep.decision.batches, { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: true, data }] });
+    expect((await handleBatchDecision(dep, { batchId: UUID, body: lost, credentials: cred })).status).toBe(409);
+  });
+
+  it('accepts a statement with more than 500 checked lines', async () => {
+    const r = await handleBatchDecision(build(), { batchId: UUID, body: { mode: 'selected', ids: Array.from({ length: 501 }, () => UUID) }, credentials: cred });
+    expect(r.status).toBe(404); // past the validation: the fake has no such batch
   });
 });

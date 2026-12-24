@@ -11,7 +11,7 @@ import { AiUsageRepositorySql } from '@/server/adapters/db/ai-usage-repository-s
 import { decideBatch } from '@/server/use-cases/documents/decide-batch';
 import { processDocument } from '@/server/use-cases/documents/process-document';
 import type { ProcessingDependencies } from '@/server/use-cases/documents/process-document';
-import { assignCard } from '@/server/use-cases/documents/assign-card';
+import { assignPaymentMethod } from '@/server/use-cases/documents/assign-payment-method';
 import { payStatement } from '@/server/use-cases/documents/pay-statement';
 import { pendingBatch } from '@/server/use-cases/documents/pending-batch';
 import { newId } from '@/server/infra/ids';
@@ -71,7 +71,7 @@ describe('card statement with no card registered (integration, fake AI)', () => 
 
     await admin`insert into app.cards (id, user_id, name, closing_day, due_day, payment_account_id) values (${CARD}, ${A}, 'Banco', 3, 10, ${ACCOUNT})`;
     const shared = { executor, batches: dep.batches, snapshot: dep.proposals.snapshot };
-    const assigned = await assignCard(shared, CLAIMS, read.batchId, CARD);
+    const assigned = await assignPaymentMethod(shared, CLAIMS, read.batchId, CARD);
     expect(assigned).toMatchObject({ type: 'batch', items: [{ status: 'pending' }, { status: 'pending' }] });
     expect((await pendingBatch(shared, CLAIMS))?.batchId).toBe(read.batchId);
 

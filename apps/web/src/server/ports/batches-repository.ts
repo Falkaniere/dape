@@ -21,3 +21,11 @@ export interface BatchesRepository {
   /** Marks the batch as decided and the document to be deleted at `deleteDocumentAt`. */
   decide(tx: Tx, batchId: string, when: Date, deleteDocumentAt: Date): Promise<void>;
 }
+
+/** A batch can be reopened while its proposals have not expired and none was confirmed. Confirmed lines are undone one by one. */
+export interface BatchReopenRepository {
+  /** The latest batch read from this document that can still be reviewed, if any. */
+  reopenableId(tx: Tx, documentId: string): Promise<string | null>;
+  /** Discarded proposals become pending again. `false` when the batch is not the user's or cannot be reopened. Idempotent. */
+  reopen(tx: Tx, batchId: string): Promise<boolean>;
+}

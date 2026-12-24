@@ -5,8 +5,10 @@ import type { RequestCredentials } from '../get-request-user';
 import type { ResponseHttp } from '../registry/handle-registry';
 import type { SessionVerifier } from '../../ports/session-verifier';
 import { decideBatch } from './decide-batch';
-import type { DecisionDependencies } from './decide-batch';
-import { assignCard } from './assign-card';
+import type { Decision, DecisionDependencies } from './decide-batch';
+import { assignPaymentMethod } from './assign-payment-method';
+import { reopenBatch } from './reopen-batch';
+import type { ReopenDependencies } from './reopen-batch';
 import { payStatement } from './pay-statement';
 import type { PayStatementDependencies } from './pay-statement';
 import { processDocument } from './process-document';
@@ -17,18 +19,23 @@ export interface DocumentsHandlerDependencies {
   processing: ProcessingDependencies;
   decision: DecisionDependencies;
   statement: PayStatementDependencies;
+  reopening: ReopenDependencies;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
+const NEW_DUPLICATES = 'Algumas linhas parecem com lançamentos anotados enquanto você revisava. Deixei essas desmarcadas: confira antes de anotar.';
+/** Far above any statement: an unchecked line is discarded, so nobody should have to uncheck lines to fit. */
+const MAX_CHOSEN_LINES = 5000;
 const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
-const bodyCard = z.strictObject({ card_id: z.string().regex(UUID) });
+const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(UUID) });
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
+const chosenLines = z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES);
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
-  z.strictObject({ mode: z.literal('selected'), ids: z.array(z.string().regex(UUID)).max(500) }),
+  z.strictObject({ mode: z.literal('selected'), ids: chosenLines, acknowledged_duplicates: chosenLines.optional() }),
 ]);
 
 /** POST /api/documents/:id/process. An AI failure is 200 with `type: failure` (the screen opens the manual form). */
@@ -56,21 +63,25 @@ export async function handleBatchDecision(
   if (!UUID.test(req.batchId)) return NOT_FOUND;
   const body = bodyDecide.safeParse(req.body);
   if (!body.success) return { status: 422, body: { error: { field: 'mode', message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } } };
-  const r = await decideBatch(dep.decision, claims, req.batchId, body.data);
+  const decision: Decision = body.data.mode === 'selected'
+    ? { mode: 'selected', ids: body.data.ids, acknowledgedDuplicates: body.data.acknowledged_duplicates }
+    : body.data;
+  const r = await decideBatch(dep.decision, claims, req.batchId, decision);
+  if (r.type === 'new_duplicates') return { status: 409, body: { error: { field: 'duplicates', message: NEW_DUPLICATES }, items: r.items } };
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 
-/** POST /api/batches/:id/card: the lines read without a payment method go to this card. */
-export async function handleCardAssignment(
+/** POST /api/batches/:id/payment-method: the lines read without a payment method go to this account or card. */
+export async function handlePaymentMethodAssignment(
   dep: DocumentsHandlerDependencies,
   req: { batchId: string; body: unknown; credentials: RequestCredentials },
 ): Promise<ResponseHttp> {
   const claims = await getRequestUser(req.credentials, dep.verifier);
   if (claims === null) return WITHOUT_SESSION;
   if (!UUID.test(req.batchId)) return NOT_FOUND;
-  const body = bodyCard.safeParse(req.body);
-  if (!body.success) return { status: 422, body: { error: { field: 'card_id', message: 'Escolha o cartão da fatura.' } } };
-  const r = await assignCard(dep.statement, claims, req.batchId, body.data.card_id);
+  const body = bodyPaymentMethod.safeParse(req.body);
+  if (!body.success) return { status: 422, body: { error: { field: 'payment_method_id', message: 'Escolha a conta ou o cartão do documento.' } } };
+  const r = await assignPaymentMethod(dep.statement, claims, req.batchId, body.data.payment_method_id);
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 
@@ -87,5 +98,17 @@ export async function handleStatementPaid(
   if (!body.success) return invalidDate;
   const r = await payStatement(dep.statement, claims, req.batchId, (body.data.pay_on ?? null) as CivilDate | null);
   if (r.type === 'invalid_date') return invalidDate;
+  return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
+}
+
+/** POST /api/batches/:id/reopen: undoes the discard of the whole batch. */
+export async function handleBatchReopening(
+  dep: DocumentsHandlerDependencies,
+  req: { batchId: string; credentials: RequestCredentials },
+): Promise<ResponseHttp> {
+  const claims = await getRequestUser(req.credentials, dep.verifier);
+  if (claims === null) return WITHOUT_SESSION;
+  if (!UUID.test(req.batchId)) return NOT_FOUND;
+  const r = await reopenBatch(dep.reopening, claims, req.batchId);
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
