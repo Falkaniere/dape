@@ -1,6 +1,6 @@
 # Envio de PDF na Conversa: esperar a leitura e não perder lançamentos
 
-**Pedido do Jonatas (2026-12-22):** bloquear o campo do chat enquanto o PDF carrega e melhorar a revisão, porque ele descartou todos os lançamentos sem querer. **Status:** aguardando aprovação. Nada foi implementado.
+**Pedido do Jonatas (2026-12-22):** bloquear o campo do chat enquanto o PDF carrega e melhorar a revisão, porque ele descartou todos os lançamentos sem querer. **Status:** aprovado pelo Jonatas em 2026-12-24, com "Desfazer depois". Plano em `docs/superpowers/plans/2026-12-24-document-review-safety.md`.
 
 Parte da `main`. Os PRs 57 a 65 (planos pagos) ficam em espera e não são dependência.
 
