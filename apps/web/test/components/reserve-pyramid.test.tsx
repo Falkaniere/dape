@@ -27,13 +27,18 @@ describe('ReservePyramid', () => {
     render(<ReservePyramid goals={goals} saved={450000 as never} />);
     expect(screen.getByText('1 mês de contas · já tem')).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAccessibleName(
-      'Reserva em camadas: 1 mês de contas, R$ 4.100,00, já tem; 2 meses de contas, R$ 8.200,00; 3 meses de contas, R$ 12.300,00. Guardado até agora: R$ 4.500,00',
+      'Reserva em camadas: 1 mês de contas, R$ 4.100,00, já tem; 2 meses de contas, R$ 8.200,00; 3 meses de contas, R$ 12.300,00. Na reserva: R$ 4.500,00',
     );
   });
   it('with nothing saved, says the layers are goals still empty and how much is saved', () => {
     render(<ReservePyramid goals={goals.map((g) => ({ ...g, reached: false }))} saved={0 as never} />);
-    expect(screen.getByText('Guardado até agora: R$ 0,00')).toBeInTheDocument();
+    expect(screen.getByText('Na reserva: R$ 0,00')).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAccessibleName(/^Metas da reserva, ainda vazias: 1 mês de contas/);
+  });
+  it('a reserve without a reported balance is said to be unknown, never zero', () => {
+    render(<ReservePyramid goals={goals.map((g) => ({ ...g, reached: false }))} saved={null} />);
+    expect(screen.getByText('Na reserva: saldo não informado')).toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s0,00/)).toBeNull();
   });
   it('without goals it renders nothing', () => {
     const { container } = render(<ReservePyramid goals={[]} saved={0 as never} />);

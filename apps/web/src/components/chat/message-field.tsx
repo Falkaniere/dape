@@ -13,7 +13,7 @@ const SHORTCUTS = [
 
 /** Swaps the beginning of the sentence, keeping what was typed after another shortcut. */
 function startWith(start: string, text: string): string {
-  const current = SHORTCUTS.find((s) => text.startsWith(s.start));
+  const current = SHORTCUTS.find((s) => text.toLowerCase().startsWith(s.start));
   return start + (current === undefined ? text : text.slice(current.start.length));
 }
 

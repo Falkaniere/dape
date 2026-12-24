@@ -12,12 +12,12 @@ const LAYERS = {
 
 const accountsMonths = (m: ReserveGoal['months']) => `${m} ${m === 1 ? 'mês' : 'meses'} de contas`;
 
-/** Reserve in layers over the floor: a full layer in green; the missing one is only a dashed outline. The floor strip says how much is saved. */
-export function ReservePyramid({ goals, saved }: { goals: readonly ReserveGoal[]; saved: Cents }) {
+/** Reserve in layers over the floor: a full layer in green; the missing one is only a dashed outline. The floor strip says how much is in the reserve accounts. */
+export function ReservePyramid({ goals, saved }: { goals: readonly ReserveGoal[]; saved: Cents | null }) {
   if (goals.length === 0) return null;
   const description = goals.map((m) => `${accountsMonths(m.months)}, ${formatBrl(m.amount)}${m.reached ? ', já tem' : ''}`).join('; ');
   const title = goals.some((m) => m.reached) ? 'Reserva em camadas' : 'Metas da reserva, ainda vazias';
-  const savedText = `Guardado até agora: ${formatBrl(saved)}`;
+  const savedText = `Na reserva: ${saved === null ? 'saldo não informado' : formatBrl(saved)}`;
   return (
     <svg viewBox="0 0 390 236" role="img" aria-label={`${title}: ${description}. ${savedText}`} className="block h-auto w-full max-w-[390px] font-sans">
       {goals.map((m) => {

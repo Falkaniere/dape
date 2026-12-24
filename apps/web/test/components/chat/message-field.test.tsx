@@ -61,6 +61,14 @@ describe('CampoMensagem', () => {
     expect(field).toHaveValue('e se eu comprar 30 na padaria');
   });
 
+  it('replaces the shortcut also when the phone capitalized the first letter', async () => {
+    const user = userEvent.setup();
+    render(<MessageField onSend={vi.fn()} />);
+    await user.type(screen.getByLabelText('Mensagem'), 'Gastei 30 na padaria');
+    await user.click(screen.getByRole('button', { name: 'Recebi' }));
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('recebi 30 na padaria');
+  });
+
   it('without onAttach, there is no paperclip', () => {
     render(<MessageField onSend={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Enviar foto ou PDF' })).toBeNull();

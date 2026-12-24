@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Cents, ReferenceMonth } from '@dape/core';
+import type { PurchaseShortfall, ReferenceMonth } from '@dape/core';
 import type { ToolDefinition } from '../../ports/ai-client';
 import { transactionInputSchema } from '../../validation/transaction-input';
 
@@ -7,8 +7,7 @@ import { transactionInputSchema } from '../../validation/transaction-input';
 export interface SimulationComparison {
   exitBefore: ReferenceMonth | null;
   exitAfter: ReferenceMonth | null;
-  /** First month in the red with the purchase. */
-  shortfall: { referenceMonth: ReferenceMonth; amount: Cents } | null;
+  shortfall: PurchaseShortfall | null;
 }
 
 /**

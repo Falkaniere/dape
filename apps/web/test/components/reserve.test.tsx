@@ -11,7 +11,7 @@ beforeEach(() => vi.stubGlobal('crypto', { randomUUID: () => 'chave-1' }));
 
 const reserve: Reserve = {
   accounts: [{ id: 'cc', name: 'Conta corrente', type: 'checking', balance: 191800 as never, inCash: true }, { id: 'res', name: 'Reserva', type: 'reserve', balance: null, inCash: false }],
-  reserveTotal: 0 as never, reserveEffect: { inPosition: 0 as never, inCash: 0 as never }, currentPosition: null, currentCash: null, goals: [], coveredMonths: 0,
+  reserveTotal: 0 as never, knownReserve: null, reserveEffect: { inPosition: 0 as never, inCash: 0 as never }, currentPosition: null, currentCash: null, goals: [], coveredMonths: 0,
 };
 
 describe('WhereIsTheMoney', () => {

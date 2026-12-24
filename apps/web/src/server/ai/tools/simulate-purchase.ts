@@ -65,6 +65,6 @@ export async function simulatePurchase(dep: SimulationDependencies, tx: Tx, rawI
   );
   const answer = resultOk({ summary: simulationSummary(result, today).text, missing: [] });
   if (!result.ok) return answer;
-  const { before, after } = result.value;
-  return { ...answer, simulation: { exitBefore: before.exitMonth, exitAfter: after.exitMonth, shortfall: after.firstShortfall } };
+  const { before, after, shortfall } = result.value;
+  return { ...answer, simulation: { exitBefore: before.exitMonth, exitAfter: after.exitMonth, shortfall } };
 }

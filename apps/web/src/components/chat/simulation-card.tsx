@@ -16,7 +16,10 @@ export function SimulationCard({ simulation: { exitBefore, exitAfter, shortfall 
       {shortfall !== null && (
         <>
           <dt>Falta em {monthInWords(shortfall.referenceMonth)}</dt>
-          <dd className="m-0 font-bold whitespace-nowrap">{formatBrl(shortfall.amount)}</dd>
+          <dd className="m-0">
+            <span className="font-bold whitespace-nowrap">{formatBrl(shortfall.amount)}</span>
+            {shortfall.amountBefore > 0 && <span className="block text-[14px] whitespace-nowrap"> em vez de {formatBrl(shortfall.amountBefore)}</span>}
+          </dd>
         </>
       )}
     </dl>
