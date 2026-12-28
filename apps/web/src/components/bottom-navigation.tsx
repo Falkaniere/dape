@@ -2,13 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { TABS_APP, activeTab } from './app-tabs';
+import { CHAT_HREF, TABS_APP, activeTab } from './app-tabs';
+import type { AppTab } from './app-tabs';
 
-/** Mobile tab bar (docs/screens): icon in a pill, yellow on the current tab. On wide screens the top header takes over. */
+const CURRENT_LABEL = 'font-bold text-plum shadow-[inset_0_-4px_0_var(--color-accent)]';
+
+function TabIcon({ tab }: { tab: AppTab }) {
+  if (tab.href !== CHAT_HREF) return <span className="flex h-7 items-center">{tab.icon}</span>;
+  return <span className="-mt-[22px] flex size-11 items-center justify-center rounded-full bg-plum text-accent">{tab.icon}</span>;
+}
+
+/** Mobile tab bar (docs/redesign/screens): the current tab is bold and underlined in yellow; the chat is a raised circle. */
 export function BottomNavigation() {
   const current = usePathname();
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-mist pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-[72px] max-w-xl grid-cols-4">
         {TABS_APP.map((tab) => {
           const active = activeTab(current, tab.href);
@@ -17,10 +25,10 @@ export function BottomNavigation() {
               <Link
                 href={tab.href}
                 {...(active ? { 'aria-current': 'page' as const } : {})}
-                className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-[13px] no-underline ${active ? 'font-bold text-plum' : 'text-muted'}`}
+                className={`flex min-h-11 flex-1 flex-col items-center justify-end gap-0.5 pb-3 text-[13px] no-underline ${active ? 'text-plum' : 'text-muted'}`}
               >
-                <span className={`flex rounded-[14px] px-3.5 py-[3px] ${active ? 'bg-accent' : ''}`}>{tab.icone}</span>
-                {tab.label}
+                <TabIcon tab={tab} />
+                <span className={`px-0.5 pb-0.5 ${active ? CURRENT_LABEL : ''}`}>{tab.label}</span>
               </Link>
             </li>
           );

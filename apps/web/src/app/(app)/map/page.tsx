@@ -18,7 +18,7 @@ export default async function Page() {
   if (needsFirstRun(snapshot)) redirect('/first-run');
   return (
     <main className="flex flex-1 flex-col bg-mist pb-[72px] lg:pb-0">
-      <h1 className="sr-only">Mapa</h1>
+      <h1 className="sr-only">Projeção</h1>
       <MapPanel
         snapshot={snapshot} today={today} initialDailySpending={prefs.dailySpending} initialStrategy={prefs.surplusStrategy}
         nextBill={nextBill(getAccountsPayable(snapshot, today))} settlement={getMonthSettlement(snapshot, today)}

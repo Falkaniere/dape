@@ -16,7 +16,7 @@ export default async function Page() {
   ];
   return (
     <main className="flex-1 bg-mist pb-[72px] lg:pb-0">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 pt-14 pb-8 lg:pt-8">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 pt-3 pb-8 lg:pt-8">
       <h1 className="sr-only">Contas</h1>
       <AccountsPayableList periods={data.periods} action={<AddBill />} />
       <InstallmentList installments={data.installments} />

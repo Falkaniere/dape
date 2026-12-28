@@ -50,8 +50,8 @@ test('a new user goes through the guided steps and gets the Map', async ({ page,
   await page.getByRole('button', { name: 'Informar saldo' }).click();
   await expect(page.getByText('R$ 500,00')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Ver meu mapa' }).click();
-  await expect(page).toHaveURL(/\/map$/);
+  await page.getByRole('link', { name: 'Ver como estou agora' }).click();
+  await expect(page).toHaveURL(/\/now$/);
   await expect(page.getByRole('heading', { level: 2 })).toContainText('Você sai do buraco em');
 
   const sql = db();

@@ -32,7 +32,7 @@ describe('FirstRunWizard', () => {
     expect(screen.getByRole('form', { name: 'Nova conta a pagar' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Não tenho contas fixas' }));
     expect(screen.getByText('Falta o saldo de Conta principal para desenhar o mapa.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ver meu mapa' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver como estou agora' })).not.toBeInTheDocument();
   });
   it('after the balance, asks what it already had', () => {
     const day = civilDate('2027-01-05');
@@ -40,9 +40,9 @@ describe('FirstRunWizard', () => {
     show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings', settlement });
     expect(screen.getByRole('checkbox', { name: /Aluguel/ })).toBeInTheDocument();
   });
-  it('with every balance reported, leads to the Map', () => {
+  it('with every balance reported, leads to Agora', () => {
     show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings' });
-    expect(screen.getByRole('link', { name: 'Ver meu mapa' })).toHaveAttribute('href', '/map');
+    expect(screen.getByRole('link', { name: 'Ver como estou agora' })).toHaveAttribute('href', '/now');
   });
   it('reloads the data after a removal', async () => {
     show({ accounts: [account], incomes: [{ id: 'r', label: 'Renda fixa', detail: 'R$ 1,00', removal: 'income' }] });

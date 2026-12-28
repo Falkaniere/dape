@@ -71,7 +71,7 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(360px,460px)_1fr]">
       <div className="flex flex-col bg-sky">
-        <div className="flex flex-col gap-3 px-6 pt-14 lg:pt-6">
+        <div className="flex flex-col gap-3 px-6 pt-2 lg:pt-6">
           <OutputHeader projection={projection} />
         </div>
         {complete ? <StepsChart steps={projection.steps} exitMonth={projection.exitMonth} /> : <div className="h-6" />}
