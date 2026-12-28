@@ -1,7 +1,7 @@
 /** Fixed failure texts. None has a digit: numbers only reach the user coming from code. */
 export const TEMPLATES = {
   number_without_source:
-    'Não consegui confirmar esse número, então prefiro não mostrar. Posso pedir o cálculo ao app: abra o Mapa ou me peça para consultar o mapa.',
+    'Não consegui confirmar esse número, então prefiro não mostrar. Posso pedir o cálculo ao app: abra a Projeção ou me peça para consultar.',
   ai_unavailable:
     'Não consegui responder agora. Você pode registrar pelo formulário, que já está preenchido com o que entendi, e tentar a conversa de novo daqui a pouco.',
   refusal: 'Não posso ajudar com esse pedido. Se foi um engano, reformule ou use o formulário.',

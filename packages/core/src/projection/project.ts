@@ -13,6 +13,7 @@ import type { SurplusStrategy } from './allocate-surplus';
 import { cashMovements } from './effects';
 import type { Movement } from './effects';
 import { accountBalance, anchorDate, debtBalance } from './balances';
+import { overdueStatements } from '../statement/unpaid-statements';
 import type { HolidaysByYear, Snapshot } from './snapshot';
 
 /**
@@ -228,6 +229,10 @@ export function project(
     if (isObligation && k === undefined && m.date > (endOf[horizon - 1] as CivilDate)) obligationsBeyondHorizon += m.amount;
     if (k !== undefined && inCash.has(m.accountId)) classify(m, byMonth[k] as MonthMovements);
   }
+  // A statement due before the balance and never confirmed as paid still leaves the cash this month.
+  const overdue = overdueStatements(anchored, today, holidaysByYear).reduce((t, f) => t + f.owed, 0);
+  (byMonth[0] as MonthMovements).statements += overdue;
+  (settledByMonth[0] as MonthMovements).statements -= overdue;
   // obligationsAfter[k] = Σ (negative) of statement/installment movements dated after the end of month k.
   const obligationsAfter = referenceMonths.map(() => 0);
   let accumulated = obligationsBeyondHorizon;
@@ -289,7 +294,7 @@ export function project(
   };
 
   const steps: Step[] = [];
-  let accumulatedFlow = 0;
+  let accumulatedFlow = -overdue; // not in the balances: its due date is before them
   let exitMonth: ReferenceMonth | null = null;
   for (let k = 0; k < horizon; k++) {
     const comp = referenceMonths[k] as ReferenceMonth;

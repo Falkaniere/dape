@@ -13,7 +13,7 @@ export default async function Page() {
   const claims = await requireSession();
   return (
     <main className="flex-1 bg-mist pb-[72px] lg:pb-0">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pt-14 pb-8 lg:pt-8">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pt-3 pb-8 lg:pt-8">
         <h1 className="m-0 font-heading text-[26px] font-bold">Ajustes</h1>
         <DataExport />
         <section aria-labelledby="title-texts" className={CARD}>

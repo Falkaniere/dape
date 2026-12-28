@@ -17,7 +17,7 @@ export default async function Page() {
   const consented = await chat.executor.withUserDbTransaction(claims, (tx) => verifyConsent(chat.usage, tx));
   if (!consented) {
     return (
-      <main className="flex flex-1 flex-col gap-4 bg-sky px-6 pt-14 pb-[104px] lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-6 lg:pb-8">
+      <main className="flex flex-1 flex-col gap-4 bg-sky px-6 pt-3 pb-[104px] lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-6 lg:pb-8">
         <h1 className={TITLE}>Conversa</h1>
         <Consent terms={readContent('ai-terms-v1')} version={TERMS_VERSION} />
       </main>
@@ -30,7 +30,7 @@ export default async function Page() {
   );
   return (
     <main className="flex flex-1 flex-col bg-sky pb-[72px] lg:mx-auto lg:w-full lg:max-w-2xl lg:pb-0">
-      <h1 className={`${TITLE} px-6 pt-14 pb-3 lg:pt-6`}>Conversa</h1>
+      <h1 className={`${TITLE} px-6 pt-3 pb-3 lg:pt-6`}>Conversa</h1>
       <ChatClient messages={messages} paymentMethods={paymentMethods} attachment={<DocumentSubmission paymentMethods={paymentMethods} />} />
     </main>
   );

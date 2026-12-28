@@ -33,8 +33,8 @@ describe('MapPanel', () => {
 
   it('asks what the reported balance already had, beside the table', () => {
     const settlement = {
-      balanceDate: g1.today, accountId: 'cc', needsAnswer: true, outdatedBalances: [],
-      items: [{ id: 'l', type: 'bill' as const, description: 'Luz', amount: cents(31000), date: g1.today, settledOn: g1.today }],
+      balanceDate: g1.today, needsAnswer: true, outdatedBalances: [],
+      items: [{ id: 'l', type: 'bill' as const, description: 'Luz', amount: cents(31000), date: g1.today, settledOn: g1.today, accountId: 'cc' }],
     };
     render(<MapPanel snapshot={g1.snapshot} today={g1.today} initialDailySpending={cents(5000)} initialStrategy="avalanche" settlement={settlement} />);
     expect(screen.getByRole('checkbox', { name: /Luz, dia 1/ })).toBeInTheDocument();

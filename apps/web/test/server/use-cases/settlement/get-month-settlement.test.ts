@@ -17,11 +17,11 @@ const linked = (over: object) => ({ id: 't', type: 'expense', billId: null, inco
 describe('getMonthSettlement', () => {
   it('lists the unpaid bills of the month and the income still expected, with the day each would be recorded', () => {
     expect(getMonthSettlement(snapshot({ bills: [bill('late', 30), bill('rent', 10)], incomes: [salary(30)] }), today)).toEqual({
-      balanceDate: '2026-12-27', accountId: 'cc', needsAnswer: true, outdatedBalances: [],
+      balanceDate: '2026-12-27', needsAnswer: true, outdatedBalances: [],
       items: [
-        { id: 'rent', type: 'bill', description: 'rent', amount: 1000, date: '2026-12-10', settledOn: '2026-12-10' },
-        { id: 'late', type: 'bill', description: 'late', amount: 1000, date: '2026-12-30', settledOn: '2026-12-27' },
-        { id: 'salary', type: 'income', description: 'Renda', amount: 850000, date: '2026-12-30', settledOn: '2026-12-27' },
+        { id: 'rent', type: 'bill', description: 'rent', amount: 1000, date: '2026-12-10', settledOn: '2026-12-10', accountId: 'cc' },
+        { id: 'late', type: 'bill', description: 'late', amount: 1000, date: '2026-12-30', settledOn: '2026-12-27', accountId: 'cc' },
+        { id: 'salary', type: 'income', description: 'Renda', amount: 850000, date: '2026-12-30', settledOn: '2026-12-27', accountId: 'cc' },
       ],
     });
   });
@@ -43,6 +43,31 @@ describe('getMonthSettlement', () => {
     expect(getMonthSettlement(snapshot({ bills, reportedBalances: [] }), today)).toBeNull();
     const second = { id: 'b', name: 'Outra', type: 'checking' as const, inCash: true, inPosition: true };
     expect(getMonthSettlement(snapshot({ bills, accounts: [...snapshot().accounts, second] }), today)).toBeNull();
+  });
+
+  const card = { id: 'card', name: 'Nubank', closingDay: 10, dueDay: 20, paymentAccountId: 'cc', archived: false };
+  const statement = { id: 'dec', cardId: 'card', referenceMonth: referenceMonth('2026-12'), closesAt: civilDate('2026-12-10'), dueAt: civilDate('2026-12-20'), reportedTotal: null };
+  const purchase = (date: string) => ({ ...linked({ id: `p-${date}`, cardId: 'card', accountId: null, date: civilDate(date), totalAmount: cents(70000), nInstallments: 1, reversedId: null, statementId: null, counterpart: null, category: null, source: 'manual' }) });
+
+  it('asks about the card statement of the month that is closed and has no payment', () => {
+    const s = snapshot({ cards: [card], statements: [statement], transactions: [purchase('2026-12-05'), purchase('2026-12-15')], bills: [bill('rent', 22)] });
+    expect(getMonthSettlement(s, today)).toMatchObject({
+      needsAnswer: true,
+      items: [
+        { id: 'dec', type: 'statement', description: 'Fatura Nubank', amount: 70000, date: '2026-12-21', settledOn: '2026-12-21', accountId: 'cc' },
+        { id: 'rent' },
+      ],
+    });
+  });
+  it('a closed statement still to be due may have been paid early; one that was open on the day of the balance may not', () => {
+    const late = { ...card, dueDay: 30 };
+    const s = (closesAt: string) => snapshot({ cards: [late], statements: [{ ...statement, closesAt: civilDate(closesAt), dueAt: civilDate('2026-12-30') }], transactions: [purchase('2026-12-05')] });
+    expect(getMonthSettlement(s('2026-12-10'), today)).toMatchObject({ needsAnswer: false, items: [{ id: 'dec', settledOn: '2026-12-27' }] });
+    expect(getMonthSettlement(s('2026-12-27'), today)).toBeNull();
+  });
+  it('a paid statement is not asked about', () => {
+    const paid = linked({ type: 'statement_payment', statementId: 'dec', accountId: 'cc', date: civilDate('2026-12-20'), totalAmount: cents(70000) });
+    expect(getMonthSettlement(snapshot({ cards: [card], statements: [statement], transactions: [purchase('2026-12-05'), paid] }), today)).toBeNull();
   });
 
   const accounts = [...snapshot().accounts, { id: 'b', name: 'B', type: 'checking' as const, inCash: true, inPosition: true }, { id: 'r', name: 'R', type: 'reserve' as const, inCash: false, inPosition: true }];

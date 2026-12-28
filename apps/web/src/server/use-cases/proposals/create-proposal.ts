@@ -218,7 +218,7 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
     }
   }
   if (e.nickname_counterpart !== null && e.nickname_counterpart.trim() !== '' && amount !== null) {
-    effects.push(`Vou anotar que ${e.nickname_counterpart.trim()} te deve ${formatBrl(amount)}, sem data combinada: não entra no Mapa até você combinar data e valor.`);
+    effects.push(`Vou anotar que ${e.nickname_counterpart.trim()} te deve ${formatBrl(amount)}, sem data combinada: não entra na projeção até você combinar data e valor.`);
   }
 
   // Summary: "R$ 84,90 · Mercado · hoje · Conta Itaú"

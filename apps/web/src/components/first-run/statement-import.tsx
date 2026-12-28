@@ -60,7 +60,7 @@ export function StatementImport({ today, accounts, cards, pending, send = (...a)
       {batch !== null && !needsCard(batch) && answer === null && <StatementPaidStep today={today} onAnswer={(payOn) => setAnswer({ payOn })} />}
       {batch !== null && !needsCard(batch) && answer !== null && <BatchReview batch={batch} send={send} onDecide={(r) => setConfirmed(r.confirmed > 0)} />}
       {batch !== null && answer !== null && confirmed && <StatementPayment batchId={batch.batchId} payOn={answer.payOn} send={sender} />}
-      <Link href="/map" className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : 'Ver meu mapa'}</Link>
+      <Link href="/now" className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : 'Ver como estou agora'}</Link>
     </div>
   );
 }

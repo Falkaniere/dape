@@ -9,11 +9,13 @@ const KEY = '01890000-0000-7000-8000-000000000001';
 const RENT = 'b0000000-0000-4000-8000-000000000001';
 const POWER = 'b0000000-0000-4000-8000-000000000002';
 const SALARY = 'e0000000-0000-4000-8000-000000000001';
+const CARD = 'c0000000-0000-4000-8000-000000000001';
+const STATEMENT = 'f0000000-0000-4000-8000-000000000001';
 const credentials = { authorization: 'Bearer bom', cookies: {} };
 const start = civilDate('2026-12-27');
 const bill = (id: string, description: string, dueDay: number) => ({ id, description, amount: cents(120050), recurrence: 'monthly', dueDay, dueMonth: null, start, end: null });
 
-function build() {
+function build(card: { cards: object[]; statements: object[]; transactions: object[] } = { cards: [], statements: [], transactions: [] }) {
   const inserted: NewTransaction[] = [];
   const events: string[] = [];
   const idem = new Map<string, unknown>();
@@ -39,7 +41,7 @@ function build() {
         snapshot: {
           accounts: [{ id: 'cc', name: 'Conta', type: 'checking', inCash: true, inPosition: true }],
           reportedBalances: [{ accountId: 'cc', debtId: null, date: start, amount: cents(5000) }],
-          cards: [], statements: [], installments: [], receivables: [], debts: [], transactions: [...inserted],
+          cards: card.cards, statements: card.statements, installments: [], receivables: [], debts: [], transactions: [...card.transactions, ...inserted],
           bills: [bill(RENT, 'Aluguel', 10), bill(POWER, 'Luz', 10)],
           incomes: [{ id: SALARY, type: 'fixed', amount: cents(850000), floor: null, day: 30, referenceMonth: null, start, end: null }],
         },
@@ -63,6 +65,15 @@ describe('handleSettleMonth', () => {
       { type: 'income', billId: null, incomeId: SALARY, referenceMonth: '2026-12', date: '2026-12-27', totalAmount: 850000, accountId: 'cc' },
     ]);
     expect(m.events).toEqual(['create transaction', 'create transaction']);
+  });
+  it('records a statement as paid from the account of the card, not as a new expense', async () => {
+    const m = build({
+      cards: [{ id: CARD, name: 'Nubank', closingDay: 10, dueDay: 21, paymentAccountId: 'cc', archived: false }],
+      statements: [{ id: STATEMENT, cardId: CARD, referenceMonth: '2026-12', closesAt: civilDate('2026-12-10'), dueAt: civilDate('2026-12-21'), reportedTotal: null }],
+      transactions: [{ id: 'p', type: 'expense', totalAmount: cents(70000), date: civilDate('2026-12-05'), cardId: CARD, accountId: null, nInstallments: 1, billId: null, incomeId: null, statementId: null, reversedId: null, counterpart: null, category: null }],
+    });
+    expect((await m.settle({ ids: [STATEMENT] })).status).toBe(200);
+    expect(m.inserted).toMatchObject([{ type: 'statement_payment', statementId: STATEMENT, date: '2026-12-21', totalAmount: 70000, accountId: 'cc', cardId: null }]);
   });
   it('two bills of the same amount and day are not taken as duplicates', async () => {
     const m = build();

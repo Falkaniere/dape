@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <main className="flex flex-1 flex-col bg-plum pb-[72px] lg:pb-0">
       <div className="flex flex-col bg-sky">
-        <header className="mx-auto flex w-full max-w-[390px] flex-col gap-2 px-6 pt-14 lg:pt-6">
+        <header className="mx-auto flex w-full max-w-[390px] flex-col gap-2 px-6 pt-3 lg:pt-6">
           <h1 className="m-0 font-heading text-[32px] leading-[1.06] font-extrabold">Primeiro o chão, depois a reserva</h1>
           <p className="text-base leading-[1.4]">
             Cada camada cobre um mês das suas contas fixas. Primeiro você chega no chão; depois, a sobra pode vir para cá.

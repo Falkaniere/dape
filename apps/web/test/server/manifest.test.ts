@@ -6,7 +6,7 @@ describe('PWA manifest', () => {
   it('is installable: name, start_url, display standalone and 192 and 512 icons', () => {
     expect(m.name).toBe('dápé');
     expect(m.display).toBe('standalone');
-    expect(m.start_url).toBe('/map');
+    expect(m.start_url).toBe('/now');
     const sizes = (m.icons ?? []).map((i) => i.sizes);
     expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
   });

@@ -12,7 +12,7 @@ export function SignInPage({ initialMode }: { initialMode: SignInMode }) {
   const authenticator = useMemo(() => createAuthenticatorSupabase(), []);
   return (
     <ScreenSignIn>
-      <SignInForm initialMode={initialMode} authenticator={authenticator} onSuccess={() => router.replace('/map')} />
+      <SignInForm initialMode={initialMode} authenticator={authenticator} onSuccess={() => router.replace('/now')} />
     </ScreenSignIn>
   );
 }

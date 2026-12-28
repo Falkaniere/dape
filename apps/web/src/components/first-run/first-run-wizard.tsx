@@ -70,7 +70,7 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
         )}
         {next === undefined && (withoutBalance.length > 0
           ? <p className="m-0 text-[15px] leading-[1.4]">Falta o saldo de {withoutBalance.map((c) => c.name).join(', ')} para desenhar o mapa.</p>
-          : <Link href="/map" className="flex h-[52px] items-center justify-center rounded-xl bg-accent text-lg font-bold text-plum no-underline">Ver meu mapa</Link>)}
+          : <Link href="/now" className="flex h-[52px] items-center justify-center rounded-xl bg-accent text-lg font-bold text-plum no-underline">Ver como estou agora</Link>)}
       </div>
     </main>
   );

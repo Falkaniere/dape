@@ -18,5 +18,5 @@ test('the optional statement step asks for consent and then for the file, and ca
   await expect(page.getByLabel('Escolha uma foto ou um PDF')).toBeVisible();
   await page.screenshot({ path: 'test-results/statement.png' });
   await page.getByRole('link', { name: 'Agora não' }).click();
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(page).toHaveURL(/\/now$/);
 });

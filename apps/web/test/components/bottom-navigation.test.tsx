@@ -2,22 +2,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-const path = vi.hoisted(() => ({ current: '/map' }));
+const path = vi.hoisted(() => ({ current: '/now' }));
 vi.mock('next/navigation', () => ({ usePathname: () => path.current }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 
 import { BottomNavigation } from '@/components/bottom-navigation';
 
-describe('NavegacaoInferior', () => {
+describe('BottomNavigation', () => {
   it('has the 4 tabs, in this order', () => {
     render(<BottomNavigation />);
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Mapa', 'Conversa', 'Contas', 'Reserva']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Conversa', 'Projeção', 'Contas']);
   });
   it('marks only the current tab with aria-current="page"', () => {
     path.current = '/accounts';
     render(<BottomNavigation />);
     expect(screen.getByRole('link', { name: 'Contas' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Mapa' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Agora' })).not.toHaveAttribute('aria-current');
   });
   it('sub-routes also mark the tab', () => {
     path.current = '/chat/abc';
@@ -31,6 +31,12 @@ describe('NavegacaoInferior', () => {
   it('each tab has a decorative icon (outside the accessibility tree)', () => {
     render(<BottomNavigation />);
     for (const l of screen.getAllByRole('link')) expect(l.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('the current tab has a mark besides the color, and only it', () => {
+    path.current = '/map';
+    render(<BottomNavigation />);
+    expect(screen.getByText('Projeção').className).toMatch(/shadow-\[inset.*accent.*font-bold|font-bold.*shadow-\[inset.*accent/);
+    expect(screen.getByText('Agora').className).not.toMatch(/font-bold|shadow/);
   });
   it('disappears on wide screens (there the top header does the navigation)', () => {
     render(<BottomNavigation />);
