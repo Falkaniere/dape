@@ -7,6 +7,7 @@ import { useReportDocumentBusy } from '@/components/documents/document-busy';
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+import { tvSimulation } from '../../fixtures/purchase-simulation';
 import { ChatClient } from '@/components/chat/chat-client';
 
 const paymentMethods = [{ id: 'c1', name: 'Conta Itaú', type: 'account' as const }];
@@ -52,17 +53,19 @@ describe('ConversaCliente', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows the simulation comparison under the answer it belongs to', async () => {
-    const simulation = { exitBefore: '2027-05', exitAfter: '2027-07', shortfall: null };
-    const send = vi.fn(async () => ndjson({ type: 'response', text: 'Você sai depois.', proposalIds: [], userMessageId: 'm1', messageId: 'm2', simulation }));
+  it('draws the comparison in the answer it belongs to, with what people usually ask next', async () => {
+    const send = vi.fn(async () => ndjson({ type: 'response', text: 'Você sai depois.', proposalIds: [], userMessageId: 'm1', messageId: 'm2', simulations: [tvSimulation()] }));
     const user = userEvent.setup();
     const { rerender } = render(<ChatClient messages={[]} paymentMethods={paymentMethods} send={send as never} />);
     await user.type(screen.getByLabelText('Mensagem'), 'e se eu comprar uma TV?');
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     rerender(<ChatClient messages={[{ id: 'm2', role: 'assistant', text: 'Você sai depois.', cards: [] }]} paymentMethods={paymentMethods} send={send as never} />);
-    expect(await screen.findByText('Com a compra')).toBeInTheDocument();
-    expect(screen.getByText('julho de 2027')).toBeInTheDocument();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Outro valor' }));
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('E se custar ');
+    await user.click(screen.getByRole('button', { name: 'Simular em 5x' }));
+    expect(JSON.parse((send.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as string)).toEqual({ text: 'E em 5x?' });
   });
 
   it('AI failure shows the notice and the manual form pre-filled with the original text', async () => {

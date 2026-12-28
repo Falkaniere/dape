@@ -11,7 +11,7 @@ import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { findSuspicions } from './find-suspicions';
 import { currentStatementMonth } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
-import type { Category, ProposalData } from '../../validation/transaction-input';
+import type { ProposalData } from '../../validation/transaction-input';
 
 export interface ConfirmationDependencies {
   proposals: ProposalsRepository;
@@ -119,7 +119,7 @@ export async function confirmProposal(
   tx: Tx,
   proposalId: string,
   /** `billMonth`: the month a bill payment is for, when it is not the one it was paid in. */
-  options: { confirmAnyway: boolean; category?: Category | undefined; billMonth?: ReferenceMonth },
+  options: { confirmAnyway: boolean; category?: string | undefined; billMonth?: ReferenceMonth },
 ): Promise<ConfirmationResult> {
   const proposal = await dep.proposals.lock(tx, proposalId);
   if (!proposal) return { type: 'not_found' };

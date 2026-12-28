@@ -79,7 +79,7 @@ export function evaluateQuestion(expected: ExpectedQuestion, response: ModelResp
   if (calls.length !== 1 || calls[0]?.name !== expected.tool) return verdict([`esperava ${expected.tool}`]);
   const input = calls[0].input;
   const reasons: string[] = [];
-  if (expected.question !== undefined && field(input, 'question') !== expected.question) reasons.push('wrong map question');
+  if (expected.question !== undefined && field(input, 'question') !== expected.question) reasons.push('wrong question about the numbers');
   if (expected.type !== undefined && field(input, 'type') !== expected.type) reasons.push('wrong listing type');
   if (expected.cents !== undefined && centsOf(field(input, 'amount_text')) !== expected.cents) reasons.push('wrong simulation amount');
   if (expected.installments !== undefined && installmentsOf(field(input, 'installments_text')) !== expected.installments) reasons.push('wrong simulation installments');

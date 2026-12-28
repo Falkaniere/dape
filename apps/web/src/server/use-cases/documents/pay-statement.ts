@@ -27,7 +27,7 @@ export type PayResult = { type: 'paid' | 'scheduled' | 'nothing_to_pay' | 'inval
 
 /**
  * "I already paid this statement" records the payment today, so it is not taken from the balance a second time.
- * "I will pay on `payOn`" records it on that day: an overdue statement would otherwise be left out of the Map.
+ * "I will pay on `payOn`" records it on that day: an overdue statement would otherwise be left out of the projection.
  */
 export async function payStatement(dep: PayStatementDependencies, claims: UserClaims, batchId: string, payOn: CivilDate | null = null): Promise<PayResult> {
   if (payOn !== null && payOn <= dep.proposals.clock.today()) return { type: 'invalid_date' };

@@ -15,13 +15,13 @@ describe('proxy', () => {
     expect(r.headers.get('location')).toBe('http://localhost/sign-in');
   });
   it('without a session, the API answers 401', async () => {
-    expect((await proxy(req('/api/map'))).status).toBe(401);
+    expect((await proxy(req('/api/transactions'))).status).toBe(401);
   });
   it('an invalid token is also 401', async () => {
-    expect((await proxy(req('/api/map', 'Bearer ruim'))).status).toBe(401);
+    expect((await proxy(req('/api/transactions', 'Bearer ruim'))).status).toBe(401);
   });
   it('with a valid session, lets through', async () => {
-    const r = await proxy(req('/api/map', 'Bearer bom'));
+    const r = await proxy(req('/api/transactions', 'Bearer bom'));
     expect(r.status).toBe(200);
   });
   it('/sign-in is public', async () => {

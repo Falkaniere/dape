@@ -38,7 +38,7 @@ function loggerSpy(): { logger: Logger; events: EventLog[] } {
   return { events, logger: { info: (e) => events.push(e), error: (e) => events.push(e) } };
 }
 
-const tools = [{ name: 'query_map', description: 'Lê o mapa', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false }, strict: true }];
+const tools = [{ name: 'query_numbers', description: 'Lê o mapa', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false }, strict: true }];
 const request = { route: 'text' as const, system: 'Você explica.', tools, messages: [{ role: 'user' as const, content: 'oi' }] };
 
 describe('createClientAnthropic', () => {
@@ -111,12 +111,12 @@ describe('createClientAnthropic', () => {
   it('converts the response\'s tool_use and stops on tool_use', async () => {
     const { logger } = loggerSpy();
     const response = message({
-      content: [{ type: 'tool_use', id: 'tu_1', name: 'query_map', input: { a: 1 } }],
+      content: [{ type: 'tool_use', id: 'tu_1', name: 'query_numbers', input: { a: 1 } }],
       stop_reason: 'tool_use',
     });
     const r = await createClientAnthropic({ apiKey: KEY, fetch: fetchFake(response), logger }).converse(request);
     expect(r.stopped).toBe('tool_use');
-    expect(r.blocks).toEqual([{ type: 'tool_use', id: 'tu_1', name: 'query_map', input: { a: 1 } }]);
+    expect(r.blocks).toEqual([{ type: 'tool_use', id: 'tu_1', name: 'query_numbers', input: { a: 1 } }]);
   });
 
   it('stop_reason refusal → ErroIa recusa', async () => {

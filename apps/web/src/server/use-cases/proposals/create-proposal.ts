@@ -244,7 +244,7 @@ function describeSuspicion(type: string, l: Snapshot['transactions'][number]): s
 
 /**
  * Shared by the manual form and the AI. Interprets everything with the core, computes the effects, detects duplicates
- * and stores the proposal as `pending` (does not affect the Map). If data is missing, returns `needs_data` with questions.
+ * and stores the proposal as `pending` (does not affect the projection). If data is missing, returns `needs_data` with questions.
  */
 export async function createProposal(
   dep: ProposalDependencies,

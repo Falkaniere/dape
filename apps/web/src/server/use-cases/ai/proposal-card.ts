@@ -1,7 +1,10 @@
 import { cents, formatBrl, formatBrDate, civilDate, ppm, formatRate } from '@dape/core';
+import type { CivilDate, ExpensePreview } from '@dape/core';
 import type { ConversationProposal } from '../../ports/conversations-repository';
 import { proposalDataSchema, UNREAD_FIELDS } from '../../validation/transaction-input';
 import type { ProposalData, TransactionDraft } from '../../validation/transaction-input';
+import { buildProposalPreview } from './proposal-preview';
+import type { PreviewContext } from './proposal-preview';
 
 export interface ProposalCardData {
   id: string;
@@ -12,8 +15,14 @@ export interface ProposalCardData {
   /** "R$ 84,90" (installments: the total amount). `null` when the proposal has no amount yet. */
   amount: string | null;
   installments: number;
-  date: string | null;
-  paymentMethod: string | null;
+  date: CivilDate | null;
+  isToday: boolean;
+  paymentMethod: { name: string; type: 'account' | 'card' } | null;
+  category: string | null;
+  /** Bought for someone else. */
+  counterpart: string | null;
+  /** Only while it can still be confirmed. */
+  preview: ExpensePreview | null;
   /** `null` for the types the manual form does not have. */
   correction: TransactionDraft | null;
 }
@@ -37,11 +46,12 @@ function buildCorrection(d: ProposalData, missingFields: readonly string[]): Tra
 }
 
 /** The card is drawn from the proposal stored in the database, never from the AI text. Unreadable data → `null`. */
-export function buildProposalCard(p: ConversationProposal, paymentMethodNames: ReadonlyMap<string, string>): ProposalCardData | null {
+export function buildProposalCard(p: ConversationProposal, paymentMethodNames: ReadonlyMap<string, string>, context: PreviewContext): ProposalCardData | null {
   const data = proposalDataSchema.safeParse(p.data);
   if (!data.success || data.data.kind !== 'transaction') return null;
   const d = data.data;
   const total = d.totalAmount ?? d.amount;
+  const name = d.paymentMethodId === null ? undefined : paymentMethodNames.get(d.paymentMethodId);
   return {
     id: p.id,
     messageId: p.messageId,
@@ -50,8 +60,12 @@ export function buildProposalCard(p: ConversationProposal, paymentMethodNames: R
     description: d.description,
     amount: total === null ? null : formatBrl(cents(total)),
     installments: d.installments,
-    date: d.date === null ? null : formatBrDate(civilDate(d.date)),
-    paymentMethod: d.paymentMethodId === null ? null : (paymentMethodNames.get(d.paymentMethodId) ?? null),
+    date: d.date === null ? null : civilDate(d.date),
+    isToday: d.date === context.today,
+    paymentMethod: name === undefined || d.paymentMethodType === null ? null : { name, type: d.paymentMethodType },
+    category: d.type === 'expense' ? d.category : null,
+    counterpart: d.nicknameCounterpart,
+    preview: p.status === 'pending' ? buildProposalPreview(d, context) : null,
     correction: buildCorrection(d, p.missingFields),
   };
 }

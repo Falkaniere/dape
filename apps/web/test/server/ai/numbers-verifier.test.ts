@@ -29,6 +29,29 @@ describe('verifyNumbers', () => {
     expect(verifyNumbers('Hoje é 05/01/2027.', sources(), TODAY)).toEqual({ ok: true });
   });
 
+  it('a month by name needs a source: said by the user, by a tool, today or a date in digits', () => {
+    expect(verifyNumbers('Volta ao azul em julho.', sources(), TODAY)).toEqual({ ok: false, monthWithoutSource: 'julho' });
+    expect(verifyNumbers('Volta ao azul em julho.', sources({ toolResults: ['não volta até julho'] }), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Em março fica assim.', sources({ userMessages: ['e em 15/03/2027?'] }), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Em janeiro ainda cabe.', sources(), TODAY)).toEqual({ ok: true });
+  });
+
+  it('honest spellings of what the tools said are accepted', () => {
+    const tool = ['O dinheiro acaba em fevereiro. Fatura: fecha em 25 de janeiro e vence em 5 de fevereiro.'];
+    for (const text of ['Acaba em fevereiro de 2027.', 'Fecha em 25/01 e vence em 05/02.', 'Vence em 5 de fevereiro de 2027.', 'Em 02/2027 acaba.']) {
+      expect([text, verifyNumbers(text, sources({ toolResults: tool }), TODAY)]).toEqual([text, { ok: true }]);
+    }
+    expect(verifyNumbers('Vence em 6 de fevereiro.', sources({ toolResults: tool }), TODAY).ok).toBe(false);
+    expect(verifyNumbers('Acaba em fevereiro de 2031.', sources({ toolResults: tool }), TODAY).ok).toBe(false);
+  });
+
+  it('the months the user abbreviates or calls next and last have a source', () => {
+    for (const said of ['e em jul?', 'e no mês 7?', 'e em 07/2027?']) expect(verifyNumbers('Em julho fica assim.', sources({ userMessages: [said] }), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Em fevereiro e em dezembro.', sources(), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Volta em jul.', sources(), TODAY)).toEqual({ ok: false, monthWithoutSource: 'julho' });
+    expect(verifyNumbers('É um marco importante.', sources(), TODAY)).toEqual({ ok: true });
+  });
+
   it('text without numbers → ok', () => {
     expect(verifyNumbers('Combinado, vou anotar.', sources(), TODAY)).toEqual({ ok: true });
   });

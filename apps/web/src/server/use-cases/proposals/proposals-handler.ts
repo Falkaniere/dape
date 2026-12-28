@@ -1,3 +1,4 @@
+import { resolveCategory } from '@/categories';
 import type { RequestCredentials } from '../get-request-user';
 import { getRequestUser } from '../get-request-user';
 import type { DbTransactionExecutor } from '../../ports/db-transaction-executor';
@@ -6,8 +7,6 @@ import type { SessionVerifier } from '../../ports/session-verifier';
 import type { ResponseHttp } from '../registry/handle-registry';
 import { confirmProposal } from './confirm-proposal';
 import type { ConfirmationDependencies } from './confirm-proposal';
-import { CATEGORIES } from '../../validation/transaction-input';
-import type { Category } from '../../validation/transaction-input';
 import { TIED_MESSAGE, tiedTo } from './tied-transactions';
 import { undoTransaction } from './undo-transaction';
 
@@ -20,7 +19,6 @@ export interface ProposalsHandlerDependencies extends ConfirmationDependencies {
 const WITHOUT_SESSION: ResponseHttp = { status: 401, body: { error: { field: 'session', message: 'Entre de novo para continuar.' } } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const isCategory = (value: unknown): value is Category => (CATEGORIES as readonly unknown[]).includes(value);
 
 /** POST /api/propostas/:id/confirmar */
 export async function handleConfirmation(
@@ -32,8 +30,10 @@ export async function handleConfirmation(
   if (!UUID.test(req.proposalId)) return { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
   const key = req.body?.idempotency_key;
   if (key !== undefined && !UUID.test(key)) return { status: 422, body: { error: { field: 'idempotency_key', message: 'Falta a chave de idempotência (um UUID).' } } };
-  const category = req.body?.category;
-  if (category !== undefined && !isCategory(category)) return { status: 422, body: { error: { field: 'category', message: 'Escolha uma categoria da lista.' } } };
+  // One of the fixed ones or, as in the manual form, one the user created.
+  const chosen = req.body?.category;
+  const category = typeof chosen === 'string' ? (resolveCategory(chosen) ?? undefined) : undefined;
+  if (chosen !== undefined && category === undefined) return { status: 422, body: { error: { field: 'category', message: 'Escolha uma categoria da lista.' } } };
 
   return dep.executor.withUserDbTransaction(
     claims,

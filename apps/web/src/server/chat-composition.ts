@@ -2,7 +2,7 @@ import { ConversationsRepositorySql } from './adapters/db/conversations-reposito
 import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
 import { createClientAnthropic } from './adapters/ai/anthropic-client';
 import type { ChatHandlerDependencies } from './use-cases/ai/handle-chat';
-import { mapDependencies, handlerDependencies, proposalsHandlerDependencies } from './composition';
+import { categoryCeilingDependencies, handlerDependencies, proposalsHandlerDependencies } from './composition';
 import { createLogger } from './infra/logger-allowlist';
 import { createMessagesLimit } from './infra/rate-limit';
 import { AiError } from './ports/ai-client';
@@ -26,7 +26,6 @@ let singleChatDependencies: ChatHandlerDependencies | undefined;
 export function chatDependencies(): ChatHandlerDependencies {
   if (singleChatDependencies) return singleChatDependencies;
   const base = handlerDependencies();
-  const map = mapDependencies();
   const proposals = proposalsHandlerDependencies();
   singleChatDependencies = {
     verifier: base.verifier,
@@ -37,7 +36,7 @@ export function chatDependencies(): ChatHandlerDependencies {
       conversations: new ConversationsRepositorySql(),
       usage: { usage: new AiUsageRepositorySql(), clock: base.clock },
       tools: {
-        map: { snapshot: map.snapshot, preferences: map.preferences, clock: base.clock },
+        numbers: { snapshot: proposals.snapshot, ceilings: categoryCeilingDependencies().ceilings, clock: base.clock },
         proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },
       },
       ids: base.ids,

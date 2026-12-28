@@ -31,6 +31,12 @@ describe('AppHeader', () => {
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(link.className).toMatch(/min-h-11.*min-w-11|min-w-11.*min-h-11/);
   });
+  it('on mobile the chat has its own header, so this one hides', () => {
+    path.current = '/chat';
+    const { container } = render(<AppHeader />);
+    expect(container.querySelector('header')?.className).toMatch(/hidden lg:flex/);
+    path.current = '/settings';
+  });
   it('the top navigation only shows on wide screens', () => {
     render(<AppHeader />);
     expect(screen.getByRole('navigation', { name: 'Principal' }).className).toMatch(/hidden .*lg:flex/);

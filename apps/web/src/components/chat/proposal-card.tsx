@@ -1,30 +1,27 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { requestJson } from '../../client/request-json';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { CreatedTransaction, PaymentMethodOption } from '../accounts/transaction-form';
-import type { TransactionDraft } from '@/server/validation/transaction-input';
+import { categoryLabel } from '@/categories';
+import type { CategoryOption } from '@/categories';
+import type { ProposalCardData } from '@/server/use-cases/ai/proposal-card';
+import { dayAndMonth } from '../day-wording';
+import { shortBrl } from '../money';
+import { WarningIcon } from '../now/icons';
 import { Button } from '../button';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 import { CategoryPicker } from './category-picker';
+import { fitsInWords, overCeilingInWords } from './proposal-wording';
 
-export interface ProposalCardInfo {
-  id: string;
-  status: 'pending' | 'confirmed' | 'discarded' | 'expired';
-  transactionId: string | null;
-  description: string;
-  amount: string | null;
-  installments: number;
-  date: string | null;
-  paymentMethod: string | null;
-  /** Starting values of the correction form; `null` for the types the form does not have (transfer, debt payment…). */
-  correction: TransactionDraft | null;
-}
+export type ProposalCardInfo = Omit<ProposalCardData, 'messageId'>;
 
 interface Props {
   card: ProposalCardInfo;
   paymentMethods?: PaymentMethodOption[];
+  categoryOptions?: readonly CategoryOption[];
   onChange?: () => void;
   send?: typeof fetch;
 }
@@ -35,12 +32,16 @@ function initialState(s: ProposalCardInfo['status']): State {
   return s === 'expired' ? 'unavailable' : s;
 }
 
-/** Proposal card: "Está certo" confirms, "Corrigir" opens the form filled in, right here, "Desfazer" appears after confirming. */
-export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a) => fetch(...a) }: Props) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <><dt className="text-muted">{label}</dt><dd className="m-0 min-w-0 break-words">{children}</dd></>;
+}
+
+/** Proposal card (docs/redesign/screens/06-chat-transaction.png): "Está certo" confirms, "Corrigir" opens the form filled in, right here, "Desfazer" appears after confirming. */
+export function ProposalCard({ card, paymentMethods = [], categoryOptions, onChange, send = (...a) => fetch(...a) }: Props) {
   const key = useRef(crypto.randomUUID());
   const [state, setState] = useState<State>(initialState(card.status));
   const [transactionId, setTransactionId] = useState(card.transactionId);
-  const originalCategory = card.correction?.category ?? null;
+  const originalCategory = card.category;
   const [category, setCategory] = useState(originalCategory);
   const [correctedSummary, setCorrectedSummary] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,35 +103,44 @@ export function ProposalCard({ card, paymentMethods = [], onChange, send = (...a
     } else setError(r.body.error?.message ?? 'Não deu para desfazer agora.');
   }
 
-  const largeAmount = card.amount === null ? null : `${card.amount}${card.installments > 1 ? ` em ${card.installments}x` : ''}`;
-  const hasCategory = card.correction?.type === 'expense';
-  const amountText = largeAmount !== null && <p className="m-0 font-heading text-2xl font-bold whitespace-nowrap">{largeAmount}</p>;
-  const detalhes = [card.date, card.paymentMethod].filter((x) => x !== null);
+  const { preview, installments, counterpart } = card;
+  const isExpense = card.correction?.type === 'expense';
+  const waiting = state === 'pending' || state === 'correcting';
+  const fits = preview?.fits ? fitsInWords(preview.fits) : null;
+  const over = preview === null ? null : overCeilingInWords(category, preview);
+  const said = category === null ? '' : categoryLabel(category);
 
   return (
     <article
       aria-label={`Proposta: ${card.description}`}
-      className="flex w-[300px] max-w-full flex-col gap-2 rounded-[4px_18px_18px_18px] bg-white px-4 py-3.5 text-base leading-[1.4] text-plum"
+      className={`flex w-full flex-col gap-2 rounded-[20px] bg-white px-3.5 py-4 text-base leading-[1.4] text-plum ${waiting ? 'border-2 border-plum' : 'border border-line'}`}
     >
+      {waiting && <p className="m-0 flex items-center gap-1.5 text-[15px] text-muted"><span aria-hidden="true" className="size-3 rounded-full border-2 border-muted" /> Ainda não anotado</p>}
       {correctedSummary !== null ? <p className="m-0">{correctedSummary}</p> : (
         <>
-          {hasCategory && (
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <CategoryPicker value={category} disabled={busy} {...(state === 'pending' ? { onChange: setCategory } : {})} />
-              {amountText}
+          {card.amount !== null && <p className="m-0 font-heading text-[36px] leading-[1.1] font-extrabold break-words">{card.amount.replace(/,00$/, '')}</p>}
+          <dl className="m-0 grid grid-cols-[auto_1fr] items-baseline gap-x-3.5 gap-y-1.5 text-[15px]">
+            {card.description !== '' && card.description.toLowerCase() !== said.toLowerCase() && <Row label="O que foi">{card.description}</Row>}
+            {isExpense && <Row label="Categoria"><CategoryPicker value={category} disabled={busy} {...(categoryOptions && { options: categoryOptions })} {...(state === 'pending' ? { onChange: setCategory } : {})} /></Row>}
+            {counterpart !== null && <Row label="De quem é">{counterpart}. Não entra nos seus gastos.</Row>}
+            {card.paymentMethod !== null && <Row label={card.paymentMethod.type === 'card' ? 'Cartão' : 'Conta'}>{card.paymentMethod.name}</Row>}
+            {card.date !== null && !card.isToday && <Row label="Quando">{dayAndMonth(card.date)}{waiting ? '' : ` de ${card.date.slice(0, 4)}`}</Row>}
+            {installments > 1 && <Row label="Parcelas">{preview === null ? `${installments}x` : `${installments}x de ${shortBrl(preview.installment)}`}</Row>}
+            {preview !== null && preview.dueAt !== null && <Row label="Fatura">{installments > 1 ? 'Começa' : 'Entra'} na que vence em {dayAndMonth(preview.dueAt)}</Row>}
+          </dl>
+          {card.amount === null && <p className="m-0 text-muted">Falta o valor.</p>}
+          {waiting && (fits !== null || over !== null) && (
+            <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+              {fits !== null && <p className={`m-0 flex items-start gap-1.5 font-bold ${fits.above ? 'text-alert' : ''}`}>{fits.above && <WarningIcon />}<span>{fits.text}</span></p>}
+              {over !== null && <p className="m-0 flex items-start gap-1.5 text-alert"><WarningIcon /><span>{over}</span></p>}
             </div>
           )}
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="m-0">{card.description}</p>
-            {!hasCategory && amountText}
-          </div>
-          <p className="m-0 border-t border-line-light pt-2 text-muted">{card.amount === null ? 'Falta o valor.' : detalhes.join(' · ')}</p>
         </>
       )}
       {state === 'pending' && (
         <div className="flex gap-2">
-          <Button type="button" className="h-[46px] flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
-          <button type="button" className={`${BUTTON_CONTORNO} h-[46px] flex-1`} disabled={busy} onClick={() => toggleCorrection(true)} ref={takeFocus}>Corrigir</button>
+          <Button type="button" className="h-12 flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
+          <button type="button" className={`${BUTTON_CONTORNO} h-12 flex-1`} disabled={busy} onClick={() => toggleCorrection(true)} ref={takeFocus}>Corrigir</button>
         </div>
       )}
       {state === 'correcting' && (

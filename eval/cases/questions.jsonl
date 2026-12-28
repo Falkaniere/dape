@@ -8,18 +8,18 @@
 {"id": "q008", "input": "compro um notebook de 4.800 em 12x?", "expected": {"tool": "simulate_purchase", "cents": 480000, "installments": 12}}
 {"id": "q009", "input": "e uma cadeira de 900 em 3x?", "expected": {"tool": "simulate_purchase", "cents": 90000, "installments": 3}}
 {"id": "q010", "input": "posso gastar 250 num jantar?", "expected": {"tool": "simulate_purchase", "cents": 25000, "installments": 1}}
-{"id": "q011", "input": "quando eu saio do buraco?", "expected": {"tool": "query_map", "question": "output_month"}}
-{"id": "q012", "input": "como está meu mapa?", "expected": {"tool": "query_map", "question": "summary"}}
-{"id": "q013", "input": "quanto posso gastar por dia para sair até dezembro?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
-{"id": "q014", "input": "quanto posso gastar por dia para sair em junho de 2027?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
-{"id": "q015", "input": "como fica meu caixa em março?", "expected": {"tool": "query_map", "question": "month_cash"}}
-{"id": "q016", "input": "quanto vai para dívidas esse mês?", "expected": {"tool": "query_map", "question": "debts"}}
-{"id": "q017", "input": "qual gasto por dia estou usando?", "expected": {"tool": "query_map", "question": "daily_spending"}}
-{"id": "q018", "input": "me dá um resumo", "expected": {"tool": "query_map", "question": "summary"}}
-{"id": "q019", "input": "em que mês eu saio?", "expected": {"tool": "query_map", "question": "output_month"}}
-{"id": "q020", "input": "e o caixa de fevereiro?", "expected": {"tool": "query_map", "question": "month_cash"}}
-{"id": "q021", "input": "quanto devo gastar por dia pra sair até dezembro de 2027?", "expected": {"tool": "query_map", "question": "spending_for_date"}}
-{"id": "q022", "input": "quais são minhas dívidas?", "expected": {"tool": "query_map", "question": "debts"}}
+{"id": "q011", "input": "quando eu saio do vermelho?", "expected": {"tool": "query_numbers", "question": "outlook"}}
+{"id": "q012", "input": "quanto ainda posso gastar?", "expected": {"tool": "query_numbers", "question": "left_to_spend"}}
+{"id": "q013", "input": "quanto dá para gastar por dia até a fatura fechar?", "expected": {"tool": "query_numbers", "question": "left_to_spend"}}
+{"id": "q014", "input": "qual é o pior mês que vem pela frente?", "expected": {"tool": "query_numbers", "question": "outlook"}}
+{"id": "q015", "input": "como fica meu saldo em março?", "expected": {"tool": "query_numbers", "question": "month"}}
+{"id": "q016", "input": "quais contas vencem esse mês?", "expected": {"tool": "query_numbers", "question": "bills"}}
+{"id": "q017", "input": "quanto já gastei com mercado?", "expected": {"tool": "query_numbers", "question": "spending"}}
+{"id": "q018", "input": "me dá um resumo de como estou", "expected": {"tool": "query_numbers", "question": "left_to_spend"}}
+{"id": "q019", "input": "em que mês meu saldo volta a ficar positivo?", "expected": {"tool": "query_numbers", "question": "outlook"}}
+{"id": "q020", "input": "e o saldo de fevereiro?", "expected": {"tool": "query_numbers", "question": "month"}}
+{"id": "q021", "input": "em que categoria eu gastei mais?", "expected": {"tool": "query_numbers", "question": "spending"}}
+{"id": "q022", "input": "quais são minhas dívidas?", "expected": {"tool": "query_numbers", "question": "bills"}}
 {"id": "q023", "input": "quais são minhas contas?", "expected": {"tool": "list_accounts", "type": "accounts"}}
 {"id": "q024", "input": "quais cartões eu tenho?", "expected": {"tool": "list_accounts", "type": "cards"}}
 {"id": "q025", "input": "me mostra tudo que está cadastrado", "expected": {"tool": "list_accounts", "type": "all"}}

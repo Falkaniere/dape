@@ -7,7 +7,8 @@ import type { UsageDependencies } from '../use-cases/ai/usage-control';
 import { toolsDefinitions } from './tools/definitions';
 import { dispatchTool } from './tools/dispatch';
 import type { ToolsDependencies } from './tools/dispatch';
-import type { SimulationComparison } from './tools/definitions';
+import type { PurchaseSimulation } from '@/components/chat/purchase-wording';
+import { purchaseText } from '@/components/chat/purchase-wording';
 import { PROMPT_SYSTEM } from './system-prompt';
 import { TEMPLATES, templateForNumberWithoutSource } from './templates';
 import type { KeyTemplate } from './templates';
@@ -28,7 +29,7 @@ export interface ChatDependencies {
 }
 
 export type ChatResponse =
-  | { type: 'response'; userMessageId: string; messageId: string; text: string; proposalIds: string[]; simulation: SimulationComparison | null }
+  | { type: 'response'; userMessageId: string; messageId: string; text: string; proposalIds: string[]; simulations: PurchaseSimulation[]; /** What the answer says besides the comparisons. */ note: string | null }
   /** Falha de IA (timeout, 5xx, recusa, limite, sem aceite): o app mostra o formulário manual com o texto original. */
   | { type: 'failure'; reason: KeyTemplate; text: string; form: { description: string } };
 
@@ -51,7 +52,7 @@ function proposalOf(content: string): string | null {
 }
 
 /**
- * One chat turn. The AI never sees balances or the record owner; it only proposes (confirmation is another route).
+ * One chat turn. The AI reads only what the tools return, never the record owner; it only proposes (confirmation is another route).
  * No transaction stays open during the AI calls: each step opens its own.
  */
 export async function converse(dep: ChatDependencies, claims: UserClaims, userText: string): Promise<ChatResponse> {
@@ -65,7 +66,7 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
     const history = await dep.conversations.last(tx, conversationId, MAX_CONTEXT_MESSAGES);
     const messageId = dep.ids();
     await dep.conversations.add(tx, { id: messageId, conversationId, role: 'user', text: userText });
-    const { snapshot } = await dep.tools.map.snapshot.load(tx);
+    const { snapshot } = await dep.tools.numbers.snapshot.load(tx);
     return {
       conversationId, messageId, history,
       today: dep.usage.clock.today(),
@@ -84,7 +85,9 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
   const tools = toolsDefinitions();
   const toolResults: string[] = [];
   const proposalIds: string[] = [];
-  let simulation: SimulationComparison | null = null;
+  const simulations: PurchaseSimulation[] = [];
+  /** Something besides comparing purchases was done: the AI still has to talk about it. */
+  let otherWork = false;
   let cost = 0;
   let last: AiResponse | null = null;
   const sum = { input: 0, output: 0, cacheWrite: 0, cacheReading: 0 };
@@ -94,6 +97,24 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
       route: 'chat', model: last?.model ?? 'none', tokensInput: sum.input, tokensOutput: sum.output,
       tokensCacheWrite: sum.cacheWrite, tokensCacheRead: sum.cacheReading,
     });
+
+  // A comparison is written by the code; the AI only adds what else was asked in the same message.
+  const answer = async (note: string | null): Promise<ChatResponse> => {
+    const text = [...simulations.map(purchaseText), ...(note === null ? [] : [note])].join('\n\n');
+    const messageId = dep.ids();
+    await run(async (tx) => {
+      await dep.conversations.add(tx, { id: messageId, conversationId: start.conversationId, role: 'assistant', text });
+      await settle(tx);
+    });
+    return { type: 'response', userMessageId: start.messageId, messageId, text, proposalIds, simulations, note };
+  };
+
+  /** What is already done is not thrown away: the form would make the user record the same thing twice. */
+  const failed = async (reason: KeyTemplate): Promise<ChatResponse> => {
+    if (simulations.length > 0 || proposalIds.length > 0) return answer(proposalIds.length > 0 ? TEMPLATES.check_card : null);
+    await run(settle);
+    return failureOf(reason, userText);
+  };
 
   try {
     for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
@@ -106,34 +127,31 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
       if (r.stopped !== 'tool_use' || usages.length === 0) {
         const raw = r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
         const verified = verifyNumbers(raw, { toolResults: toolResults, userMessages: [...start.history.filter((m) => m.role === 'user').map((m) => m.text), userText], accountNames }, start.today);
-        const text = raw === '' ? TEMPLATES.ai_unavailable : verified.ok ? raw : templateForNumberWithoutSource();
-        const messageId = dep.ids();
-        await run(async (tx) => {
-          await dep.conversations.add(tx, { id: messageId, conversationId: start.conversationId, role: 'assistant', text });
-          await settle(tx);
-        });
-        return { type: 'response', userMessageId: start.messageId, messageId, text, proposalIds, simulation };
+        if (raw === '') return await answer(simulations.length > 0 ? null : TEMPLATES.ai_unavailable);
+        return await answer(verified.ok ? raw : templateForNumberWithoutSource());
       }
       if (iteration === MAX_TOOL_ITERATIONS) break;
 
       messages.push({ role: 'assistant', content: r.blocks.map((b): AiInputBlock => (b.type === 'text' ? b : { type: 'tool_use', id: b.id, name: b.name, input: b.input })) });
       const returns: AiInputBlock[] = [];
+      const compared = simulations.length;
       for (const usage of usages) {
         const result = await run((tx) => dispatchTool(dep.tools, tx, usage.name, usage.input, { messageId: start.messageId }));
+        toolResults.push(result.content);
         if (!result.error) {
-          toolResults.push(result.content);
-          simulation = result.simulation ?? simulation;
+          if (result.simulation) simulations.push(result.simulation);
+          else if (usage.name !== 'list_accounts' && usage.name !== 'simulate_purchase') otherWork = true;
           const proposalId = proposalOf(result.content);
           if (proposalId !== null) proposalIds.push(proposalId);
         }
         returns.push({ type: 'tool_result', id: usage.id, content: result.content, error: result.error });
       }
+      // Only comparisons were asked for: there is nothing for the AI to add.
+      if (!otherWork && simulations.length - compared === usages.length) return await answer(null);
       messages.push({ role: 'user', content: returns });
     }
-    await run(settle);
-    return failureOf('ai_unavailable', userText);
+    return await failed('ai_unavailable');
   } catch (error) {
-    await run(settle);
-    return failureOf(errorReason(error), userText);
+    return await failed(errorReason(error));
   }
 }

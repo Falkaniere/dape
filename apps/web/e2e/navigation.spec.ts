@@ -20,7 +20,7 @@ test('without a session, an app page redirects to /sign-in', async ({ page }) =>
 });
 
 test('without a session, the API answers 401', async ({ request }) => {
-  const r = await request.get('/api/map');
+  const r = await request.get('/api/transactions');
   expect(r.status()).toBe(401);
 });
 

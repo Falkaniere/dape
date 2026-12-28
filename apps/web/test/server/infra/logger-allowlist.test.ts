@@ -9,8 +9,8 @@ function logger() {
 describe('allowlist logger', () => {
   it('emits only the allowed fields', () => {
     const { lines, log } = logger();
-    log.info({ route: '/api/map', status: 200, duration_ms: 12, tokens: 30, user_hash: 'abc' });
-    expect(JSON.parse(lines[0] as string)).toMatchObject({ level: 'info', route: '/api/map', status: 200, duration_ms: 12, tokens: 30, user_hash: 'abc' });
+    log.info({ route: '/api/transactions', status: 200, duration_ms: 12, tokens: 30, user_hash: 'abc' });
+    expect(JSON.parse(lines[0] as string)).toMatchObject({ level: 'info', route: '/api/transactions', status: 200, duration_ms: 12, tokens: 30, user_hash: 'abc' });
   });
 
   it('drops a financial field and records only the field name', () => {

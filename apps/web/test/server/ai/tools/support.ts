@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cents } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 import { goldenSchema } from '../../../../../../packages/core/test/golden/format';
+import type { CategoryCeiling } from '@/server/ports/category-ceilings-repository';
 import type { Tx } from '@/server/ports/db-transaction-executor';
 
 export const TX = {} as Tx;
@@ -16,20 +16,15 @@ const golden01 = goldenSchema.parse(
 
 export { golden01, golden02 };
 
-/** Read-only repositories; any write attempt fails the test. */
-export function readOnlyDependencies(snapshot: Snapshot, today = golden01.today) {
-  const calls = { writes: 0, readings: 0 };
+/** Read-only repositories: there is nothing here to write with. */
+export function readOnlyDependencies(snapshot: Snapshot, today = golden01.today, ceilings: readonly CategoryCeiling[] = []) {
+  const calls = { readings: 0 };
   const dep = {
     snapshot: {
       dataVersion: async () => 1,
       load: async () => (calls.readings++, { snapshot, dataVersion: 1 }),
     },
-    preferences: {
-      load: async () => ({ surplusStrategy: 'avalanche' as const, dailySpending: cents(5000), targetDate: null }),
-      save: async () => {
-        calls.writes++;
-      },
-    },
+    ceilings: { load: async () => [...ceilings] },
     clock: { today: () => today, now: () => new Date() },
   };
   return { dep, calls };

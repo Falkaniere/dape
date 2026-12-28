@@ -19,6 +19,11 @@ describe('CategoryPicker', () => {
     render(<CategoryPicker value={null} onChange={() => undefined} />);
     expect(screen.getByRole('combobox', { name: 'Categoria' })).toHaveDisplayValue('Sem categoria');
   });
+  it('offers the categories the user created, and keeps the current one even when it is not in the list', () => {
+    render(<CategoryPicker value="Pet" options={[{ id: 'mercado', label: 'Mercado' }, { id: 'Viagem', label: 'Viagem' }]} onChange={() => undefined} />);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Mercado', 'Viagem', 'Pet']);
+    expect(screen.getByRole('combobox', { name: 'Categoria' })).toHaveDisplayValue('Pet');
+  });
   it('without onChange it is only a label', () => {
     render(<CategoryPicker value="moradia" />);
     expect(screen.queryByRole('combobox')).toBeNull();

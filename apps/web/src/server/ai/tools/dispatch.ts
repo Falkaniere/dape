@@ -1,7 +1,7 @@
 import type { BatchContext, ProposalDependencies } from '../../use-cases/proposals/create-proposal';
-import type { MapDependencies } from '../../use-cases/get-map';
 import type { Tx } from '../../ports/db-transaction-executor';
-import { queryMap } from './query-map';
+import { queryNumbers } from './query-numbers';
+import type { NumbersDependencies } from './query-numbers';
 import { TOOL_NAMES } from './definitions';
 import type { ToolName, ToolResult } from './definitions';
 import { listAccounts } from './list-accounts';
@@ -10,7 +10,7 @@ import { simulatePurchase } from './simulate-purchase';
 
 export interface ToolsDependencies {
   proposals: ProposalDependencies;
-  map: MapDependencies;
+  numbers: NumbersDependencies;
 }
 
 function isToolName(name: string): name is ToolName {
@@ -29,11 +29,11 @@ export async function dispatchTool(
   switch (name) {
     case 'propose_transaction':
       return proposeTransaction(dep.proposals, tx, input, context);
-    case 'query_map':
-      return queryMap(dep.map, tx, input);
+    case 'query_numbers':
+      return queryNumbers(dep.numbers, tx, input);
     case 'simulate_purchase':
-      return simulatePurchase({ snapshot: dep.map.snapshot, preferences: dep.map.preferences, clock: dep.map.clock }, tx, input);
+      return simulatePurchase({ snapshot: dep.numbers.snapshot, clock: dep.numbers.clock }, tx, input);
     case 'list_accounts':
-      return listAccounts({ snapshot: dep.map.snapshot }, tx, input);
+      return listAccounts({ snapshot: dep.numbers.snapshot }, tx, input);
   }
 }

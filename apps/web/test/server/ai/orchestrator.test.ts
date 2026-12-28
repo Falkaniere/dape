@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cents, civilDate } from '@dape/core';
+import { civilDate } from '@dape/core';
 import { converse, TURN_MAX_COST_MICROUSD } from '@/server/ai/orchestrator';
 import type { ChatDependencies } from '@/server/ai/orchestrator';
 import { AiError } from '@/server/ports/ai-client';
@@ -64,11 +64,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
       },
     },
     tools: {
-      map: {
-        snapshot,
-        preferences: { load: async () => ({ surplusStrategy: 'avalanche' as const, dailySpending: cents(5000), targetDate: null }), save: async () => undefined },
-        clock,
-      },
+      numbers: { snapshot, ceilings: { load: async () => [] }, clock },
       proposals: { repo: { insert: async (_tx, p) => void proposals.push(p) }, snapshot, clock, ids: () => `prop-${++n}` },
     },
     ids: () => `id-${++n}`,
@@ -89,12 +85,44 @@ describe('converse', () => {
     expect(m.usage.settlements).toEqual([{ reserved: TURN_MAX_COST_MICROUSD, real: 10 }]);
   });
 
-  it('a simulated purchase comes back as data for the screen, tied to the answer', async () => {
+  it('a simulated purchase is answered by the code, in one AI call, with the data for the screen', async () => {
     const m = build([call('simulate_purchase', { amount_text: '1.200', installments_text: '6x', interest_text: null, payment_method_id: 'cart', date_text: null }), text('Dá para comprar, com calma.')]);
     const r = await converse(m.dep, CLAIMS, 'e se eu comprar uma TV de 1.200 em 6x?');
     if (r.type !== 'response') throw new Error('failure');
-    expect(r.simulation).not.toBeNull();
+    expect(r.simulations).toHaveLength(1);
+    expect(r.text).toContain('6x de R$ 200, agora');
+    expect(r.text).not.toContain('com calma');
+    expect(m.requests).toHaveLength(1);
     expect(m.saved.find((x) => x.role === 'assistant')?.id).toBe(r.messageId);
+  });
+
+  const tv = (over: Record<string, unknown> = {}) => ({ type: 'tool_use' as const, id: 'tv', name: 'simulate_purchase', input: { amount_text: '1.200', installments_text: '6x', interest_text: null, payment_method_id: 'cart', date_text: null, ...over } });
+  const together = (...blocks: AiResponse['blocks']): AiResponse => ({ ...text(''), blocks, stopped: 'tool_use' });
+  const grocery = { type: 'tool_use' as const, id: 'g', name: 'propose_transaction', input: groceryPropose() };
+
+  it('what else was asked with the comparison is answered too', async () => {
+    const m = build([together(tv(), grocery), text('Confira o mercado no cartão.')]);
+    const r = await converse(m.dep, CLAIMS, 'mercado 84,90, e dá para comprar uma TV de 1.200 em 6x?');
+    if (r.type !== 'response') throw new Error('failure');
+    expect(r).toMatchObject({ note: 'Confira o mercado no cartão.', proposalIds: [expect.any(String)] });
+    expect(r.text).toMatch(/6x de R\$ 200, agora[\s\S]+Confira o mercado no cartão\.$/);
+  });
+
+  it('data missing in a second comparison is still asked', async () => {
+    const r = await converse(build([together(tv(), { ...tv({ amount_text: 'uns mil' }), id: 'tv2' }), text('Qual é o valor exato da outra?')]).dep, CLAIMS, 'TV de 1.200 em 6x ou uma de uns mil?');
+    expect(r).toMatchObject({ type: 'response', note: 'Qual é o valor exato da outra?' });
+  });
+
+  it('when the AI fails after the work is done, it is kept instead of the form, and the cost is settled once', async () => {
+    const m = build([together(tv(), grocery), new AiError('timeout')]);
+    expect(await converse(m.dep, CLAIMS, 'x')).toMatchObject({ type: 'response', proposalIds: [expect.any(String)], simulations: [expect.anything()] });
+    expect(m.usage.settlements).toHaveLength(1);
+  });
+
+  it('a month by name without a source is replaced, like a number', async () => {
+    const r = await converse(build([text('Seu saldo volta ao azul em julho.')]).dep, CLAIMS, 'quando volta?');
+    if (r.type !== 'response') throw new Error('failure');
+    expect(r.text).not.toContain('julho');
   });
 
   it('AI text with a derived number → the template replaces the text', async () => {
