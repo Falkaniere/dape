@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { cents } from '@dape/core';
+import { cents, civilDate } from '@dape/core';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 import { Consent } from '@/app/(app)/chat/consent';
@@ -13,6 +13,7 @@ import { BatchReview } from '@/components/documents/batch-review';
 import { DocumentSubmission } from '@/components/documents/document-upload';
 import { FileSelector } from '@/components/documents/file-selector';
 import { MapPanel } from '@/components/map/map-panel';
+import { MonthSettlementCard } from '@/components/settlement/month-settlement-card';
 import { ReportBalance } from '@/components/reserve/report-balance';
 import { DeleteProfile } from '@/components/settings/delete-profile';
 import { loadGolden } from './map/golden';
@@ -55,6 +56,18 @@ describe('without a connection, every writer says so and can be tried again', ()
     await user.click(screen.getByRole('button', { name: 'Informar saldo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
     expect(screen.getByRole('button', { name: 'Informar saldo' })).toBeEnabled();
+  });
+
+  it('month settlement keeps what was checked', async () => {
+    const user = userEvent.setup();
+    const day = civilDate('2027-01-05');
+    const settlement = { balanceDate: day, accountId: 'c1', needsAnswer: true, items: [{ id: 'b', type: 'bill' as const, description: 'Luz', amount: cents(100), date: day, settledOn: day }] };
+    render(<MonthSettlementCard settlement={settlement} send={offline} onChange={vi.fn()} />);
+    await user.click(screen.getByRole('checkbox', { name: /Luz/ }));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
+    expect(screen.getByRole('checkbox', { name: /Luz/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
   });
 
   it('map preferences', async () => {

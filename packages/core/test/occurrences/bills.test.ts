@@ -30,6 +30,11 @@ describe('billOccurrence', () => {
     expect(billOccurrence(rent, c('2026-12'), [], holidays)).toBeNull();
     expect(billOccurrence(rent, c('2027-01'), [], holidays)).not.toBeNull();
   });
+  it('a bill registered after its due day still occurs in that month', () => {
+    const late: Bill = { ...rent, start: civilDate('2027-01-20') };
+    expect(billOccurrence(late, c('2027-01'), [], holidays)?.due).toBe('2027-01-05');
+    expect(billOccurrence(late, c('2026-12'), [], holidays)).toBeNull();
+  });
   it('an occurrence with a recorded payment comes back paid', () => {
     const r = billOccurrence(ipva, c('2027-03'), [{ billId: 'ipva', referenceMonth: c('2027-03') }], holidays);
     expect(r?.paid).toBe(true);

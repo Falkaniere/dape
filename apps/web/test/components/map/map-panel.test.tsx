@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { cents } from '@dape/core';
 import { loadGolden } from './golden';
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 import { MapPanel } from '@/components/map/map-panel';
 
 const g1 = loadGolden('01-loan-bank-slip.json');
@@ -28,6 +29,15 @@ describe('MapPanel', () => {
     render(<MapPanel snapshot={g1.snapshot} today={g1.today} initialDailySpending={cents(5000)} initialStrategy="avalanche"
       nextBill={{ billId: 'l', description: 'Luz', amount: cents(31000), due: '2027-01-02' as never, day: 2, weekDay: 'sáb', daysLeft: 1 }} />);
     expect(screen.getByRole('link', { name: /Próxima conta: Luz, amanhã/ })).toHaveAttribute('href', '/accounts');
+  });
+
+  it('asks what the reported balance already had, beside the table', () => {
+    const settlement = {
+      balanceDate: g1.today, accountId: 'cc', needsAnswer: true,
+      items: [{ id: 'l', type: 'bill' as const, description: 'Luz', amount: cents(31000), date: g1.today, settledOn: g1.today }],
+    };
+    render(<MapPanel snapshot={g1.snapshot} today={g1.today} initialDailySpending={cents(5000)} initialStrategy="avalanche" settlement={settlement} />);
+    expect(screen.getByRole('checkbox', { name: /Luz, dia 1/ })).toBeInTheDocument();
   });
 
   it('the month-by-month table has its own title', () => {

@@ -1,9 +1,9 @@
-import { formatBrl, monthInWords } from '@dape/core';
+import { cents, formatBrl, monthInWords } from '@dape/core';
 import type { Step } from '@dape/core';
 
 const CELULA = 'border-t border-line px-2 py-2.5 text-right whitespace-nowrap';
 
-/** Month-by-month table (docs/screens/desktop.dc.html): right-aligned numbers; on a narrow screen it scrolls inside the box. */
+/** Month-by-month table (docs/screens/desktop.dc.html), with the whole month even when part of it is already in the balance: right-aligned numbers; on a narrow screen it scrolls inside the box. */
 export function MonthsTable({ steps }: { steps: readonly Step[] }) {
   return (
     <div className="overflow-x-auto">
@@ -19,8 +19,8 @@ export function MonthsTable({ steps }: { steps: readonly Step[] }) {
           {steps.slice(0, 24).map((d) => (
             <tr key={d.referenceMonth}>
               <th scope="row" className="border-t border-line py-2.5 pr-2 font-normal whitespace-nowrap">{monthInWords(d.referenceMonth)}</th>
-              <td className={CELULA}>{formatBrl(d.inflows)}</td>
-              <td className={CELULA}>{formatBrl((d.bills + d.paidStatements + d.otherOutflows) as never)}</td>
+              <td className={CELULA}>{formatBrl(cents(d.inflows + d.settledInflows))}</td>
+              <td className={CELULA}>{formatBrl(cents(d.bills + d.paidStatements + d.otherOutflows + d.settledOutflows))}</td>
               <td className={CELULA}>{formatBrl(d.monthEndCash)}</td>
               <td className={`${CELULA} font-bold`}>{formatBrl(d.monthEndPosition)}</td>
             </tr>

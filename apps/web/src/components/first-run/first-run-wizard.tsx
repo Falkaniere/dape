@@ -64,7 +64,7 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
         {step === 'incomes' && <IncomeStep accounts={data.accounts} onChange={update} send={send} />}
         {step === 'debts' && <DebtsStep accounts={data.accounts} today={today} onChange={update} send={send} />}
         {step === 'bills' && <RegistryForm type="bills" onChange={update} send={send} />}
-        {step === 'savings' && <SavingsStep accounts={data.accounts} onChange={update} send={send} />}
+        {step === 'savings' && <SavingsStep accounts={data.accounts} settlement={data.settlement} onChange={update} send={send} />}
         {next !== undefined && !withoutAccount && (
           <button type="button" className={`${BUTTON_CONTORNO} h-12 font-bold`} onClick={() => setStep(next)}>{recorded.length > 0 ? 'Continuar' : texts.skip}</button>
         )}

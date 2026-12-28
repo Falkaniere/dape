@@ -31,7 +31,8 @@ function occursInMonth(c: Bill, comp: ReferenceMonth): boolean {
 
 /**
  * Occurrence of a bill in a reference month. Occurrences are not stored: the core generates them.
- * The nominal date (due day, capped at the end of the month) must fall within [start, end];
+ * It occurs from the reference month of `start` on (a bill registered on the 27th that is due on the 10th belongs to
+ * that month too), and the nominal date (due day, capped at the end of the month) must not be after `end`;
  * the effective due date moves forward to the next business day. `paid` comes from the recorded payments.
  */
 export function billOccurrence(
@@ -42,7 +43,7 @@ export function billOccurrence(
 ): { due: CivilDate; amount: Cents; paid: boolean } | null {
   if (!occursInMonth(c, comp)) return null;
   const nominal = lastValidDay(comp, c.dueDay);
-  if (nominal < c.start || (c.end !== null && nominal > c.end)) return null;
+  if (comp < referenceMonthOf(c.start) || (c.end !== null && nominal > c.end)) return null;
   const paid = payments.some((p) => p.billId === c.id && p.referenceMonth === comp);
   return { due: adjustForBusinessDay(nominal, holidays), amount: c.amount, paid };
 }

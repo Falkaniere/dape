@@ -34,7 +34,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 
 ## Screens, routes and modules
 
-Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/{decide,reopen,payment-method,paid}`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
+Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/{decide,reopen,payment-method,paid}`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/map/settlement`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
 
 ## Database
 
@@ -74,6 +74,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `knownReserve` (total da reserva conhecido): what the reserve accounts hold, or null while one of them has no reported balance.
 - `next bill` (próxima conta): the oldest overdue unpaid bill or, without any, the nearest one.
 - `acknowledgedDuplicates` / `acknowledged_duplicates` (duplicatas avisadas): checked lines whose duplicate warning was on the screen.
+- `month settlement` (acerto do mês): the question about which bills and incomes of the current month the reported balance already had (`/api/map/settlement`, `use-cases/settlement`); `settledInflows` / `settledOutflows` are what the balance already contains of the month.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { cents } from '@dape/core';
+import { cents, civilDate } from '@dape/core';
 import type { FirstRun } from '@/server/use-cases/first-run/get-first-run';
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
@@ -10,7 +10,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { FirstRunWizard } from '@/components/first-run/first-run-wizard';
 import { fakeSend } from './support';
 
-const empty: FirstRun = { accounts: [], incomes: [], debts: [], bills: [], initialStep: 'incomes' };
+const empty: FirstRun = { accounts: [], incomes: [], debts: [], bills: [], settlement: null, initialStep: 'incomes' };
 const account = { id: 'cc', name: 'Conta principal', balance: null };
 const show = (data: Partial<FirstRun>) => render(<FirstRunWizard data={{ ...empty, ...data }} today="2027-01-05" send={fakeSend().send} />);
 
@@ -33,6 +33,12 @@ describe('FirstRunWizard', () => {
     await user.click(screen.getByRole('button', { name: 'Não tenho contas fixas' }));
     expect(screen.getByText('Falta o saldo de Conta principal para desenhar o mapa.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver meu mapa' })).not.toBeInTheDocument();
+  });
+  it('after the balance, asks what it already had', () => {
+    const day = civilDate('2027-01-05');
+    const settlement = { balanceDate: day, accountId: 'cc', needsAnswer: true, items: [{ id: 'b', type: 'bill' as const, description: 'Aluguel', amount: cents(100), date: day, settledOn: day }] };
+    show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings', settlement });
+    expect(screen.getByRole('checkbox', { name: /Aluguel/ })).toBeInTheDocument();
   });
   it('with every balance reported, leads to the Map', () => {
     show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings' });
