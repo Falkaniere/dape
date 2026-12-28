@@ -1,6 +1,5 @@
-import { accountToday, debtBalance, formatBrl } from '@dape/core';
+import { accountToday, debtBalance, formatBrl, installmentPlans } from '@dape/core';
 import type { Bill, Cents, CivilDate, Income, Snapshot } from '@dape/core';
-import { getAccountsPayable } from '../get-accounts-payable';
 import { getMonthSettlement } from '../settlement/get-month-settlement';
 import type { MonthSettlement } from '../settlement/get-month-settlement';
 import type { FirstRunStep } from './steps';
@@ -56,10 +55,9 @@ function growingDebts(s: Snapshot, today: CivilDate): RecordedItem[] {
     });
 }
 
-function installmentPlans(s: Snapshot, today: CivilDate): RecordedItem[] {
-  const onAccount = new Set(s.transactions.filter((l) => l.accountId !== null).map((l) => l.id));
-  const plans = getAccountsPayable(s, today).installments.items.filter((i) => onAccount.has(i.transactionId)).map((i): RecordedItem => ({
-    id: i.transactionId, label: i.description, detail: `${i.remaining} de ${formatBrl(i.installmentAmount)}`, removal: 'transaction',
+function bookletInstallments(s: Snapshot, today: CivilDate): RecordedItem[] {
+  const plans = installmentPlans(s, today).plans.filter((i) => i.cardId === null).map((i): RecordedItem => ({
+    id: i.transactionId, label: i.description, detail: `${i.remaining} de ${formatBrl(i.amount)}`, removal: 'transaction',
   }));
   const lastInstallments = s.transactions
     .filter((l) => l.type === 'expense' && l.accountId !== null && l.nInstallments === 1 && l.date > today)
@@ -78,7 +76,7 @@ export function getFirstRun(s: Snapshot, today: CivilDate): FirstRun {
   const data = {
     accounts: s.accounts.map((c): FirstRunAccount => ({ id: c.id, name: c.name, balance: accountToday(s, c.id, today) })),
     incomes: s.incomes.map(describeIncome),
-    debts: [...installmentPlans(s, today), ...growingDebts(s, today)],
+    debts: [...bookletInstallments(s, today), ...growingDebts(s, today)],
     bills: s.bills.map(describeBill),
     settlement: getMonthSettlement(s, today),
   };

@@ -1,13 +1,7 @@
 import type { BalanceTurns, Cents, OutflowParts, OutlookMarks, ReferenceMonth } from '@dape/core';
 import type { CeilingScenario, CompleteOutlook, OutlookEstimate } from '@/server/use-cases/get-outlook';
 import { shortBrl } from '../money';
-import { fullMonth } from '../months';
-
-/** "fevereiro" or, in another year than the first month shown, "fevereiro de 2028" */
-export function monthFrom(first: ReferenceMonth, month: ReferenceMonth): string {
-  const name = fullMonth(month).toLowerCase();
-  return month.slice(0, 4) === first.slice(0, 4) ? name : `${name} de ${month.slice(0, 4)}`;
-}
+import { monthFrom } from '../months';
 
 /** ", volta em março e fica negativo de novo em dezembro": what happens after the balance goes below zero. */
 function comeback(first: ReferenceMonth, months: number, { recovers, runsOutAgain }: BalanceTurns): string {

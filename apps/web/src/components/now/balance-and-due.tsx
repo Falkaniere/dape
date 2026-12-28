@@ -8,18 +8,16 @@ const TILE = 'flex min-h-11 flex-1 flex-col text-plum no-underline';
 const TILE_LABEL = 'text-[14px] text-muted';
 const TITLES = { bill: ['Próxima conta', 'Conta vencida'], statement: ['Próxima fatura', 'Fatura vencida'] } as const;
 
-/** Bills lead to Contas. A statement is not there: once overdue, a new balance is what makes the app ask if it was paid. */
+/** Leads to Contas, where it is marked as paid. */
 function NextDue({ item }: { item: DueItem }) {
   const overdue = item.daysLeft < 0;
-  const content = (
-    <>
+  return (
+    <Link href="/accounts" className={TILE}>
       <span className={TILE_LABEL}>{TITLES[item.kind][overdue ? 1 : 0]}, {weekdayAndDay(item.due, 'short')}</span>{' '}
       <strong className="text-base break-words">{item.description} <span className="whitespace-nowrap">{shortBrl(item.amount)}</span></strong>
-    </>
+      {overdue && <>{' '}<span className="text-[14px] underline underline-offset-[3px]">Já pagou? Anote em Contas</span></>}
+    </Link>
   );
-  if (item.kind === 'bill') return <Link href="/accounts" className={TILE}>{content}</Link>;
-  if (!overdue) return <div className={TILE}>{content}</div>;
-  return <Link href="/reserve" className={TILE}>{content}{' '}<span className="text-[14px] underline underline-offset-[3px]">Já pagou? Atualize seu saldo</span></Link>;
 }
 
 /** The money there is today and the next thing to pay. */

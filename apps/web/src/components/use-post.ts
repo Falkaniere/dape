@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { requestJson } from '../../client/request-json';
+import { requestJson } from '../client/request-json';
 
 const GENERIC_ERROR = 'Não deu para salvar agora. Tente de novo.';
 

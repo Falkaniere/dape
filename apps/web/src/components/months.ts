@@ -13,3 +13,9 @@ export function fullMonth(c: ReferenceMonth): string {
   const name = monthInWords(c).split(' de ')[0] as string;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/** "fevereiro" or, in another year than the first month shown, "fevereiro de 2028" */
+export function monthFrom(first: ReferenceMonth, month: ReferenceMonth): string {
+  const name = fullMonth(month).toLowerCase();
+  return month.slice(0, 4) === first.slice(0, 4) ? name : `${name} de ${month.slice(0, 4)}`;
+}

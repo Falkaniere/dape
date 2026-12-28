@@ -1,5 +1,5 @@
 import {
-  referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, generateInstallments,
+  referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, formatRate, generateInstallments,
   parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
@@ -53,13 +53,6 @@ const QUESTIONS = {
   debtLink: 'Qual dívida você pagou?',
   reversal: 'Qual compra você quer estornar?',
 } as const;
-
-/** 25000 → "2,5% ao mês", the same text `parseInterestText` reads. */
-export function formatRate(rate: Ppm): string {
-  const integer = Math.floor(rate / 10_000);
-  const fraction = String(rate % 10_000).padStart(4, '0').replace(/0+$/, '');
-  return `${fraction === '' ? integer : `${integer},${fraction}`}% ao mês`;
-}
 
 function when(date: CivilDate, today: CivilDate): string {
   if (date === today) return 'hoje';

@@ -7,7 +7,7 @@ import type { SpendingItem } from '@/server/use-cases/spending/get-spending';
 import { CategoryField } from '../category-field';
 import { FormError } from '../first-run/form-field';
 import { BUTTON_CONTORNO } from '../styles';
-import { usePost } from './use-post';
+import { usePost } from '../use-post';
 import { itemDetail } from './wording';
 
 interface Props {

@@ -6,9 +6,9 @@ const USER = 'e2e00000-0000-4000-8000-000000000033';
 test('registers a card, posts a TV in 10 installments, sees the installments on the right statements, undoes it, and a double click does not duplicate', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
   await page.goto('/accounts');
-  await expect(page.getByRole('heading', { name: 'Contas', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cadastrar e lançar' })).toBeVisible();
 
-  await page.getByText('Cadastrar conta ou cartão').click();
+  await page.getByText('Nova conta do banco ou cartão').click();
   const newAccount = page.getByRole('form', { name: 'Nova conta', exact: true });
   await newAccount.getByLabel('Nome da conta').fill('Conta Itaú');
   await newAccount.getByRole('button', { name: 'Salvar conta', exact: true }).click();
@@ -22,6 +22,7 @@ test('registers a card, posts a TV in 10 installments, sees the installments on 
   await newCard.getByRole('button', { name: 'Salvar cartão' }).click();
   await expect(newCard.getByRole('status')).toHaveText('Salvo.');
 
+  await page.getByText('Novo gasto ou entrada').click();
   const post = page.getByRole('region', { name: 'Lançar um gasto ou uma entrada' });
   await expect(post.getByLabel('Conta ou cartão').locator('option')).toHaveCount(3);
   await post.getByLabel('Valor').fill('1.800');
@@ -40,12 +41,13 @@ test('registers a card, posts a TV in 10 installments, sees the installments on 
      where p.user_id = ${USER} order by p.number`;
   expect(statements.map((r) => r['c'])).toEqual(['2027-02-01', '2027-03-01', '2027-04-01', '2027-05-01', '2027-06-01', '2027-07-01', '2027-08-01', '2027-09-01', '2027-10-01', '2027-11-01']);
   expect(statements.every((r) => r['v'] === 18000)).toBe(true);
-  await expect(page.getByRole('region', { name: 'Parcelas' })).toContainText('TV · acaba em novembro de 2027');
+  const installments = page.getByRole('region', { name: 'Em dezembro caem R$ 180 por mês' });
+  await expect(installments).toContainText('Parcela 1 de 10. Acaba em novembro.');
 
   // Undo: the installments disappear from the screen
   await post.getByRole('button', { name: 'Desfazer' }).click();
   await expect(post.getByText(/Desfeito\./)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Parcelas' })).toHaveCount(0);
+  await expect(installments).toHaveCount(0);
   const [{ n }] = (await sql`select count(*)::int as n from app.transactions where user_id = ${USER} and undone_at is null`) as unknown as [{ n: number }];
   expect(n).toBe(0);
 

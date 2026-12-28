@@ -1,6 +1,7 @@
 import type { OutlookMarks, OutlookStep } from '@dape/core';
 import { shortBrl } from '../money';
-import { markOf, monthFrom } from './wording';
+import { monthFrom } from '../months';
+import { markOf } from './wording';
 
 interface Props {
   steps: readonly OutlookStep[];

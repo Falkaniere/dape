@@ -8,7 +8,7 @@ import type { SpendingCategory } from '@/server/use-cases/spending/get-spending'
 import { Button } from '../button';
 import { FormError, FormField } from '../first-run/form-field';
 import { BUTTON_TEXT, TITLE_SECAO } from '../styles';
-import { usePost } from './use-post';
+import { usePost } from '../use-post';
 
 interface Props {
   /** null: a new category. */

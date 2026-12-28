@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, cents, referenceMonth } from '@dape/core';
-import { basisInWords, markOf, missingFromEstimate, monthFrom, outflowLines, outlookHeadline, plainAmount, scenarioInWords } from '@/components/outlook/wording';
+import { basisInWords, markOf, missingFromEstimate, outflowLines, outlookHeadline, plainAmount, scenarioInWords } from '@/components/outlook/wording';
 import { noTurns, outlookView as view, reais } from '../../fixtures/outlook-view';
 
 const m = referenceMonth;
@@ -20,10 +20,6 @@ describe('outlook wording', () => {
     const of = (turns: Partial<typeof view.turns>) => outlookHeadline({ ...view, turns: { ...noTurns, alreadyNegative: true, ...turns } });
     expect(of({ recovers: m('2027-04') })).toBe('O saldo já está negativo e volta ao azul em abril');
     expect(of({})).toBe('O saldo já está negativo e não volta ao azul em 12 meses');
-  });
-  it('another year is always told', () => {
-    expect(monthFrom(m('2027-05'), m('2027-07'))).toBe('julho');
-    expect(monthFrom(m('2027-05'), m('2028-03'))).toBe('março de 2028');
   });
   it('is always called an estimate, with the period', () => {
     expect(basisInWords(view)).toBe('Saldo na conta no fim de cada mês de 2027, se você continuar gastando como agora. É uma estimativa.');

@@ -3,7 +3,7 @@ import {
   statementOutlook, toEpochDays,
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
-import { getAccountsPayable, nextBill } from './get-accounts-payable';
+import { nextBill } from './bills/get-bills';
 
 /** The nearest thing to pay: a bill or a card statement that is already closed. */
 export interface DueItem {
@@ -60,12 +60,12 @@ const dayOf = (date: CivilDate): number => Number(date.slice(8, 10));
 const cardNameIn = (s: Snapshot) => (id: string): string => s.cards.find((c) => c.id === id)?.name ?? '';
 
 function nextDue(s: Snapshot, today: CivilDate, leaving: readonly UnpaidStatement[]): DueItem | null {
-  const bill = nextBill(getAccountsPayable(s, today));
+  const bill = nextBill(s, today);
   const nameOf = cardNameIn(s);
   const statements = leaving
     .filter((f) => f.closesAt < today && referenceMonthOf(f.dueAt) >= referenceMonthOf(today))
     .map((f): DueItem => ({ kind: 'statement', description: `Fatura ${nameOf(f.cardId)}`, amount: f.owed, due: f.dueAt, daysLeft: toEpochDays(f.dueAt) - toEpochDays(today) }));
-  const bills: DueItem[] = bill === null ? [] : [{ kind: 'bill', description: bill.description, amount: bill.amount, due: bill.due, daysLeft: bill.daysLeft }];
+  const bills: DueItem[] = bill === null ? [] : [{ kind: 'bill', description: bill.name, amount: bill.amount, due: bill.dueAt, daysLeft: toEpochDays(bill.dueAt) - toEpochDays(today) }];
   return [...bills, ...statements].sort((a, b) => a.daysLeft - b.daysLeft)[0] ?? null;
 }
 

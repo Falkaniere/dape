@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { usePost } from '@/components/spending/use-post';
-import { reply } from '../../fixtures/spending-view';
+import { usePost } from '@/components/use-post';
+import { reply } from '../fixtures/spending-view';
 
 describe('usePost', () => {
   it('tells when it was saved', async () => {

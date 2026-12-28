@@ -87,11 +87,11 @@ function buildInstallments(
   };
 }
 
-function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Snapshot, duplicateOfId: string | null): NewTransaction {
+function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Snapshot, duplicateOfId: string | null, billMonth: ReferenceMonth): NewTransaction {
   const date = d.date as CivilDate;
   const original = find(s.transactions, d.reversedId);
   const isCard = d.paymentMethodType === 'card';
-  const comp: ReferenceMonth | null = d.linkType === 'bill' || d.linkType === 'income' ? referenceMonthOf(date) : null;
+  const comp: ReferenceMonth | null = d.linkType === 'bill' ? billMonth : d.linkType === 'income' ? referenceMonthOf(date) : null;
   return {
     id, type: d.type, amount: d.amount as Cents, totalAmount: (d.totalAmount ?? d.amount) as Cents, date, description: d.description,
     category: d.category,
@@ -118,7 +118,8 @@ export async function confirmProposal(
   dep: ConfirmationDependencies,
   tx: Tx,
   proposalId: string,
-  options: { confirmAnyway: boolean; category?: Category | undefined },
+  /** `billMonth`: the month a bill payment is for, when it is not the one it was paid in. */
+  options: { confirmAnyway: boolean; category?: Category | undefined; billMonth?: ReferenceMonth },
 ): Promise<ConfirmationResult> {
   const proposal = await dep.proposals.lock(tx, proposalId);
   if (!proposal) return { type: 'not_found' };
@@ -151,7 +152,7 @@ export async function confirmProposal(
   }
 
   const transactionId = dep.ids();
-  const transaction = buildTransaction(d, transactionId, proposalId, snapshot, duplicateOfId);
+  const transaction = buildTransaction(d, transactionId, proposalId, snapshot, duplicateOfId, options.billMonth ?? referenceMonthOf(d.date as CivilDate));
   const { installments, newStatements } = buildInstallments(d, transactionId, snapshot, dep.ids);
   await dep.transactions.insert(tx, transaction, installments, newStatements);
   await dep.proposals.markConfirmed(tx, proposalId, transactionId);

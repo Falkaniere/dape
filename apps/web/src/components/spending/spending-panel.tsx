@@ -16,7 +16,7 @@ import { PaybackForm } from './payback-form';
 import { PersonSection } from './person-section';
 import { TransactionList } from './transaction-list';
 import { TransactionRow } from './transaction-row';
-import { usePost } from './use-post';
+import { usePost } from '../use-post';
 import { headline, periodInWords, totalInWords } from './wording';
 
 type Open =
