@@ -5,7 +5,7 @@ import type { DiscrepanciesRepository } from '../../ports/discrepancies-reposito
 import type { Clock } from '../../ports/clock';
 import { confirmProposal } from '../proposals/confirm-proposal';
 import type { ConfirmationDependencies } from '../proposals/confirm-proposal';
-import { findSuspicions } from '../proposals/find-suspicions';
+import { pairSuspicion } from '../proposals/find-suspicions';
 import type { ProposalData } from '../../validation/transaction-input';
 import { checkBatch, describeBatch } from './batch-items';
 import type { ItemBatch } from './batch-items';
@@ -45,9 +45,10 @@ async function flagNewDuplicates(dep: DecisionDependencies, tx: Tx, unwarned: re
   const flagged = new Set<string>();
   if (complete.length === 0) return flagged;
   const { snapshot } = await dep.confirmation.snapshot.load(tx);
+  const taken = new Set<string>();
   for (const p of complete) {
-    const duplicateOf = findSuspicions(p.data as ProposalData, snapshot)[0]?.transactionId;
-    if (duplicateOf === undefined) continue;
+    const duplicateOf = pairSuspicion(p.data as ProposalData, snapshot, taken);
+    if (duplicateOf === null) continue;
     if (!p.hasDuplicateSuspicion) await dep.batches.updateProposal(tx, p.id, p.data, p.missingFields, duplicateOf);
     flagged.add(p.id);
   }
@@ -96,7 +97,8 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
         const warned = (p: BatchProposal) => acknowledged?.has(p.id) ?? p.hasDuplicateSuspicion;
         const flagged = await flagNewDuplicates(dep, tx, pending.filter((p) => chosen.has(p.id) && !warned(p)));
         if (flagged.size > 0) {
-          return { type: 'new_duplicates', items: describeBatch(pending.map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }))) };
+          const again = (await dep.batches.batchProposals(tx, batchId)) ?? [];
+          return { type: 'new_duplicates', items: describeBatch(again.filter((p) => p.status === 'pending').map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }))) };
         }
       }
 

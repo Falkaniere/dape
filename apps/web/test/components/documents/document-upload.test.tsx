@@ -76,6 +76,21 @@ describe('DocumentSubmission review', () => {
     expect(screen.getByRole('button', { name: 'Ler o documento' })).toBeEnabled();
   });
 
+  it('a card spreadsheet asks which month it is due and reads again with it', async () => {
+    const read = vi.fn<typeof fetch>(router(json(200, { type: 'failure', reason: 'choose_month', text: 'Preciso saber em que mês a fatura vence.', months: ['2027-02', '2027-01'] })));
+    const user = userEvent.setup();
+    render(<DocumentSubmission paymentMethods={paymentMethods} send={read} />);
+    await choose(user);
+    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
+    const month = await screen.findByLabelText('Em que mês essa fatura vence?');
+    expect(screen.getByRole('button', { name: 'Ler o documento' })).toBeDisabled();
+    await user.selectOptions(month, 'Janeiro de 2027');
+    await user.click(screen.getByRole('button', { name: 'Ler o documento' }));
+    expect(JSON.parse(read.mock.calls.at(-1)![1]!.body as string)).toMatchObject({ statement_month: '2027-01' });
+    await user.selectOptions(screen.getByLabelText('De qual conta ou cartão é o documento?'), '');
+    expect(screen.queryByLabelText('Em que mês essa fatura vence?')).toBeNull();
+  });
+
   it('tells the chat it is busy while sending and reading, and frees it after a failure', async () => {
     const report = vi.fn();
     const answers: ((r: Response) => void)[] = [];

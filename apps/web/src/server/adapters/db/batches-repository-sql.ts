@@ -20,11 +20,11 @@ export class BatchesRepositorySql implements BatchesRepository, BatchReopenRepos
     const sql = sqlOf(tx);
     const [batch] = await sql`select id from app.batches where id = ${batchId}`;
     if (!batch) return null;
-    const lines = await sql<{ id: string; status: BatchProposal['status']; fields: string[]; suspicion: boolean; description: string | null; date: CivilDate | null; data: unknown }[]>`
-      select p.id, p.status::text as status, p.missing_fields as fields, p.suspected_duplicate_of is not null as suspicion, p.data, t.description, t.date::text as date
+    const lines = await sql<{ id: string; status: BatchProposal['status']; fields: string[]; suspicion: boolean; similarId: string | null; description: string | null; date: CivilDate | null; data: unknown }[]>`
+      select p.id, p.status::text as status, p.missing_fields as fields, p.suspected_duplicate_of is not null as suspicion, p.data, t.id as "similarId", t.description, t.date::text as date
       from app.proposals p left join app.transactions t on t.id = p.suspected_duplicate_of
       where p.batch_id = ${batchId} order by p.created_at, p.id`;
-    return lines.map((l) => ({ id: l.id, status: l.status, missingFields: l.fields, hasDuplicateSuspicion: l.suspicion, similar: l.date === null ? null : { description: l.description ?? '', date: l.date }, data: l.data }));
+    return lines.map((l) => ({ id: l.id, status: l.status, missingFields: l.fields, hasDuplicateSuspicion: l.suspicion, similar: l.date === null || l.similarId === null ? null : { id: l.similarId, description: l.description ?? '', date: l.date }, data: l.data }));
   }
 
   async pendingId(tx: Tx): Promise<string | null> {

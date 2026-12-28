@@ -81,7 +81,7 @@ export function MoneyPanel({ money, today, send = (...a) => fetch(...a) }: { mon
         </h2>
         {monthEnd !== null && <p className="m-0 text-base leading-[1.45]">{monthEndInWords(monthEnd)}</p>}
         {monthEnd !== null && monthEnd.estimate > 0 && (
-          <p className="m-0 text-[14px] leading-[1.4] text-muted">Estimativa: já desconta {shortBrl(monthEnd.estimate)} de gastos fora do cartão até o fim do mês.</p>
+          <p className="m-0 text-[14px] leading-[1.4] text-muted">Estimativa: já desconta {shortBrl(monthEnd.estimate)} que você ainda deve gastar, pelo ritmo dos últimos meses.</p>
         )}
         {accounts.length > 0 && <ul aria-label="Contas" className="m-0 mt-3 list-none border-t border-line p-0">{accounts.map((a) => <AccountRow key={a.id} account={a} today={today} />)}</ul>}
         <div className="flex gap-2.5">

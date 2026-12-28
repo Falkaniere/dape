@@ -16,13 +16,11 @@ function Row({ label, amount, strong = false }: { label: string; amount: Cents; 
 interface Props {
   batch: Pick<BatchView, 'source' | 'statementMonth' | 'documentTotal' | 'carried'>;
   check: DocumentCheck;
-  /** Sum of the unchecked lines that the app does not have. */
-  leftOut: Cents;
 }
 
 /** What is checked against what the document says. A difference is said with an icon and words, never by the color alone. */
-export function ReviewTotals({ batch, check: { checkedSum, recordedSum, difference }, leftOut }: Props) {
-  const wording = difference === null || difference === 0 ? null : differenceInWords(difference, leftOut);
+export function ReviewTotals({ batch, check: { checkedSum, recordedSum, leftOutSum, difference } }: Props) {
+  const wording = difference === null || difference === 0 ? null : differenceInWords(difference, leftOutSum);
   return (
     <div className="flex flex-col gap-3">
       <dl aria-live="polite" className="m-0">

@@ -50,7 +50,55 @@ describe('extractionFromRows: account', () => {
   });
 });
 
+describe('extractionFromRows: which way the money went', () => {
+  const directions = (rows: string[][], method: 'account' | 'card' = 'account') => read(rows, method).lines.map((l) => [l.description, l.amount_text, l.direction]);
+
+  it.each(['D/C', 'Tipo', 'Natureza'])('a column that says it (%s)', (column) => {
+    expect(directions([['Data', 'Histórico', 'Valor', column], ['01/12/2026', 'Padaria', '18,50', 'D'], ['02/12/2026', 'Salário', '4.400,00', 'Crédito']]))
+      .toEqual([['Padaria', '18,50', 'debit'], ['Salário', '4400,00', 'credit']]);
+  });
+
+  it('a letter after the amount', () => {
+    expect(directions([['Data', 'Histórico', 'Valor'], ['01/12/2026', 'Padaria', '18,50 D'], ['02/12/2026', 'Pix', '1.200,00C']])).toEqual([['Padaria', '18,50', 'debit'], ['Pix', '1200,00', 'credit']]);
+  });
+
+  it('on a card, "tipo: crédito" is how it was paid', () => {
+    expect(directions([['Data', 'Descrição', 'Tipo', 'Valor'], ['01/12/2026', 'Padaria', 'Crédito', '18,50']], 'card')).toEqual([['Padaria', '18,50', 'debit']]);
+  });
+
+  it('an account without any sign is refused: everything would become income', () => {
+    expect(extractionFromRows([['Data', 'Descrição', 'Valor'], ['01/12/2026', 'Padaria', '18,50']], 'account')).toEqual({ ok: false, error: 'direction' });
+  });
+
+  it('refunds do not vote on how the bank writes a purchase', () => {
+    const e = read([['Data', 'Descrição', 'Valor'], ['01/12/2026', 'Loja', '100'], ['02/12/2026', 'Estorno A', '-10'], ['03/12/2026', 'Reembolso B', '-20'], ['04/12/2026', 'Inclusão de pagamento', '-50']]);
+    expect(e.lines.map((l) => l.kind)).toEqual(['charge', 'refund', 'refund', 'payment']);
+  });
+
+  it('warns that a paid card statement may count twice', () => {
+    expect(read([['Data', 'Descrição', 'Valor'], ['01/12/2026', 'Pagamento de fatura', '-100']], 'account').warnings[0]).toContain('contar duas vezes');
+  });
+});
+
+describe('extractionFromRows: totals and balances', () => {
+  it('a dated balance is not income, even with spaced letters', () => {
+    const e = read([['Data', 'Histórico', 'Valor'], ['29/11/2026', 'Luz', '-150,00'], ['30/11/2026', 'S A L D O', '5981.50'], ['30/11/2026', 'Saldo anterior', '10,00']], 'account');
+    expect(e.lines.map((l) => l.description)).toEqual(['Luz']);
+  });
+
+  it('the total of the statement is what the lines are checked against, not a purchase', () => {
+    const e = read([['Data', 'Descrição', 'Valor'], ['01/11/2026', 'Loja', '100,00'], ['02/11/2026', 'Total Pass', '18,50'], ['10/11/2026', 'Subtotal', '100,00'], ['10/11/2026', 'Total da fatura', '118,50']]);
+    expect(e.lines.map((l) => l.description)).toEqual(['Loja', 'Total Pass']);
+    expect(e.total_text).toBe('118,50');
+    expect(e.warnings).toEqual([]);
+  });
+});
+
 describe('extractionFromRows: what can go wrong', () => {
+  it('dates without separators, under a name with an underscore', () => {
+    expect(read([['Conta', 'Data_Mov', 'Historico', 'Valor', 'Deb_Cred'], ['1', '20261103', 'Luz', '150.00', 'D']], 'account').lines).toMatchObject([{ date_text: '03/11/2026', direction: 'debit' }]);
+  });
+
   it('Excel dates and amounts with noise in the last digits', () => {
     expect(lines(read([['Data', 'Descrição', 'Valor'], ['46378', 'Padaria', '18.500000000000004'], ['46378.75', 'Café', '1.1E1']]))).toEqual([
       ['22/12/2026', 'Padaria', '18,50', 'debit', 'charge'], ['22/12/2026', 'Café', '11,00', 'debit', 'charge'],
@@ -58,7 +106,7 @@ describe('extractionFromRows: what can go wrong', () => {
   });
 
   it('never drops a line without saying so; an unreadable amount goes on to the review as written', () => {
-    const e = read([['Data', 'Descrição', 'Valor'], ['22/12/2026', 'Padaria', '18,50'], ['', 'Total', '18,50'], ['', '', ''], ['22/12/2026', 'Uber', 'a combinar']]);
+    const e = read([['Data', 'Descrição', 'Valor'], ['22/12/2026', 'Padaria', '18,50'], ['', 'Outra coisa', '18,50'], ['', '', ''], ['22/12/2026', 'Uber', 'a combinar']]);
     expect(e.lines.map((l) => l.amount_text)).toEqual(['18,50', 'a combinar']);
     expect(e.warnings).toEqual(['1 linha da planilha ficou de fora: não tem data, descrição ou valor que eu consiga ler.']);
   });

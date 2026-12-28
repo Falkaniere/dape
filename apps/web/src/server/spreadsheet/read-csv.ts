@@ -11,10 +11,17 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
-/** The separator that splits the most rows. On a tie, `;` wins: with it, the comma is the decimal one. */
+/** The separator that splits the most rows into the same number of columns. On a tie, `;` wins: with it, the comma is the decimal one. */
 function separatorOf(text: string): string {
   const rows = text.split(/\r?\n/, 50);
-  const count = (separator: string): number => rows.filter((l) => l.includes(separator)).length;
+  const count = (separator: string): number => {
+    const bySize = new Map<number, number>();
+    for (const row of rows) {
+      const size = row.split(separator).length;
+      if (size > 1) bySize.set(size, (bySize.get(size) ?? 0) + 1);
+    }
+    return Math.max(0, ...bySize.values());
+  };
   return [...SEPARATORS].sort((a, b) => count(b) - count(a))[0] as string;
 }
 
@@ -45,6 +52,8 @@ export function readCsv(bytes: Uint8Array): Rows {
     else if (c === '\n') endRow();
     else if (c !== '\r') cell += c;
   }
+  // Everything after a quote that never closes would be lost inside one cell.
+  if (quoted) throw new Error('Unbalanced quote');
   if (cell !== '' || row.length > 0) endRow();
   return rows;
 }

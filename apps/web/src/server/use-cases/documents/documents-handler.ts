@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CivilDate } from '@dape/core';
+import type { CivilDate, ReferenceMonth } from '@dape/core';
 import { getRequestUser, extractTokenRequest } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
 import type { ResponseHttp } from '../registry/handle-registry';
@@ -28,7 +28,7 @@ const NOT_FOUND: ResponseHttp = { status: 404, body: { error: { field: 'id', mes
 const NEW_DUPLICATES = 'Algumas linhas parecem com lançamentos anotados enquanto você revisava. Deixei essas desmarcadas: confira antes de anotar.';
 /** Far above any statement: an unchecked line is discarded, so nobody should have to uncheck lines to fit. */
 const MAX_CHOSEN_LINES = 5000;
-const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable() });
+const bodyProcess = z.strictObject({ payment_method_id: z.string().nullable(), statement_month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullish() });
 const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(UUID) });
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
 const chosenLines = z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES);
@@ -49,7 +49,7 @@ export async function handleProcessing(
   if (!UUID.test(req.documentId)) return NOT_FOUND;
   const body = bodyProcess.safeParse(req.body ?? { payment_method_id: null });
   if (!body.success) return { status: 422, body: { error: { field: 'payment_method_id', message: 'Escolha a conta ou o cartão do documento.' } } };
-  const r = await processDocument(dep.processing, claims, token, { documentId: req.documentId, paymentMethodId: body.data.payment_method_id });
+  const r = await processDocument(dep.processing, claims, token, { documentId: req.documentId, paymentMethodId: body.data.payment_method_id, statementMonth: (body.data.statement_month ?? null) as ReferenceMonth | null });
   return r.type === 'not_found' ? NOT_FOUND : { status: 200, body: r };
 }
 

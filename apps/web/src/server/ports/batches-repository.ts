@@ -19,7 +19,7 @@ export interface BatchProposal {
   missingFields: string[];
   hasDuplicateSuspicion: boolean;
   /** The recorded transaction it may repeat. */
-  similar?: { description: string; date: CivilDate } | null;
+  similar?: { id: string; description: string; date: CivilDate } | null;
   data: unknown;
 }
 

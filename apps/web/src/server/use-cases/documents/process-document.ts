@@ -1,3 +1,5 @@
+import { addMonths, referenceMonthOf } from '@dape/core';
+import type { CivilDate, ReferenceMonth } from '@dape/core';
 import { AiError } from '../../ports/ai-client';
 import type { AiClient } from '../../ports/ai-client';
 import type { UserStorage } from '../../ports/storage';
@@ -39,6 +41,8 @@ export interface ProcessingDependencies {
 export type ProcessingResult =
   | ({ type: 'batch'; card: CardSuggestion | null } & BatchView)
   | { type: 'failure'; reason: KeyTemplate | SpreadsheetError | 'choose_method'; text: string }
+  /** A card spreadsheet does not say which statement it is. `months`: the ones it can be. */
+  | { type: 'failure'; reason: 'choose_month'; text: string; months: ReferenceMonth[] }
   | { type: 'not_found' };
 
 const failure = (reason: KeyTemplate): ProcessingResult => ({ type: 'failure', reason, text: TEMPLATES[reason] });
@@ -47,10 +51,20 @@ const refuseSpreadsheet = (reason: keyof typeof SPREADSHEET_FAILURES): Processin
 const SPREADSHEET_FAILURES: Readonly<Record<SpreadsheetError | 'choose_method', string>> = {
   choose_method: 'Para ler uma planilha, preciso saber de qual conta ou cartão ela é. Envie pela Conversa, escolhendo a conta ou o cartão antes.',
   columns: 'Não achei as colunas de data, descrição e valor nessa planilha. Confira se a primeira linha tem esses nomes, ou envie o PDF.',
+  direction: 'Nessa planilha não dá para saber o que entrou e o que saiu: todos os valores estão sem sinal. Envie o PDF do extrato.',
   empty: 'Não achei nenhum lançamento nessa planilha.',
   too_many: `Essa planilha tem mais de ${MAX_SPREADSHEET_LINES} lançamentos. Divida por mês e envie uma de cada vez.`,
   unreadable: 'Não consegui abrir essa planilha. Salve de novo como .xlsx ou CSV, ou envie o PDF.',
 };
+
+const CHOOSE_MONTH = 'Para ler a planilha de um cartão, preciso saber em que mês a fatura vence.';
+/** From next month's statement back to a year ago. */
+const MONTHS_TO_CHOOSE = 13;
+
+function chooseMonth(today: CivilDate): ProcessingResult {
+  const next = addMonths(referenceMonthOf(today), 1);
+  return { type: 'failure', reason: 'choose_month', text: CHOOSE_MONTH, months: Array.from({ length: MONTHS_TO_CHOOSE }, (_, i) => addMonths(next, -i)) };
+}
 
 /**
  * A spreadsheet is read by code: no AI, no cost.
@@ -61,7 +75,7 @@ export async function processDocument(
   dep: ProcessingDependencies,
   claims: UserClaims,
   token: string,
-  input: { documentId: string; paymentMethodId: string | null },
+  input: { documentId: string; paymentMethodId: string | null; statementMonth?: ReferenceMonth | null },
 ): Promise<ProcessingResult> {
   const run = <T>(fn: (tx: Tx) => Promise<T>): Promise<T> => dep.executor.withUserDbTransaction(claims, fn, { write: true });
 
@@ -80,8 +94,10 @@ export async function processDocument(
   if (start.type === 'refusal') return failure(start.reason);
   if (start.type === 'spreadsheet') {
     if (start.method === null) return refuseSpreadsheet('choose_method');
+    const statementMonth = start.method.type === 'card' ? (input.statementMonth ?? null) : null;
+    if (start.method.type === 'card' && statementMonth === null) return chooseMonth(dep.proposals.clock.today());
     const read = readSpreadsheet(await dep.storage.download(token, start.document.path), start.method.type);
-    return read.ok ? run((tx) => storeBatch(dep, tx, read.value, start.document, input.paymentMethodId)) : refuseSpreadsheet(read.error);
+    return read.ok ? run((tx) => storeBatch(dep, tx, read.value, start.document, input.paymentMethodId, statementMonth)) : refuseSpreadsheet(read.error);
   }
 
   const usage: AccumulatedUsage = { costMicroUsd: 0, input: 0, output: 0, cacheWrite: 0, cacheReading: 0, model: 'none' };
@@ -113,6 +129,7 @@ export async function processDocument(
 /** Every line becomes a pending proposal. None of them changes the snapshot, so it is read once for the whole document. */
 async function storeBatch(
   dep: ProcessingDependencies, tx: Tx, extraction: Extraction, document: StoredDocument, paymentMethodId: string | null,
+  chosenMonth: ReferenceMonth | null = null,
 ): Promise<ProcessingResult> {
   const batchId = dep.ids();
   const today = dep.proposals.clock.today();
@@ -121,9 +138,10 @@ async function storeBatch(
   await dep.batches.create(tx, { id: batchId, documentId: document.id, source, warnings, ...documentTotals(extraction) });
   const loaded = await dep.proposals.snapshot.load(tx);
   const proposals: ProposalDependencies = { ...dep.proposals, snapshot: { load: async () => loaded } };
-  const statementMonth = statementMonthOf(extraction, today);
+  const statementMonth = chosenMonth ?? statementMonthOf(extraction, today);
+  const taken = new Set<string>();
   for (const l of linesToInputs(extraction, paymentMethodId)) {
-    await createProposal(proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth });
+    await createProposal(proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth, taken });
   }
   await dep.documents.markProcessed(tx, document.id);
   const view = await readBatchView(dep.batches, tx, batchId);

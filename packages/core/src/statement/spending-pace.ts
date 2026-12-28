@@ -26,7 +26,7 @@ export interface SpendingPace {
 const CYCLES = 3;
 /** How far back to look for complete cycles: older habits say little about today. */
 const LOOKBACK = 6;
-const READ_FROM_DOCUMENT: ReadonlySet<string> = new Set(['pdf', 'ofx', 'csv', 'open_finance']);
+const READ_FROM_DOCUMENT: ReadonlySet<string> = new Set(['pdf', 'spreadsheet', 'ofx', 'csv', 'open_finance']);
 
 interface CycleSpending {
   amount: Cents;

@@ -106,14 +106,26 @@ export function leftOutWarnings(extraction: Extraction): string[] {
   ].filter((w): w is string => w !== null);
 }
 
+/** Normally owed (positive); when more than the previous statement was paid, it is a credit. */
+function previousBalance(extraction: Extraction): Cents {
+  const lines = extraction.lines.filter((l) => l.kind === 'previous_balance');
+  const isCredit = (l: ExtractedLine): boolean => l.direction === 'credit' || /[-−]/.test(l.amount_text);
+  return cents(sumOf(lines.filter((l) => !isCredit(l)), 'previous_balance') - sumOf(lines.filter(isCredit), 'previous_balance'));
+}
+
 /** The part of a card statement total that comes from the previous one. A payment only counts when the balance it paid is printed too. */
 function carriedBalance(extraction: Extraction): Cents {
   if (extraction.document_type !== 'card_statement' || !extraction.lines.some((l) => l.kind === 'previous_balance')) return cents(0);
-  return cents(sumOf(extraction.lines, 'previous_balance') - sumOf(extraction.lines, 'payment'));
+  return cents(previousBalance(extraction) - sumOf(extraction.lines, 'payment'));
 }
 
-/** What the document says about its own total. The total of a bank statement is a balance, not the sum of its lines, so it has none. */
+/**
+ * What the document says about its own total, when it is the sum of its charges. The total of a bank statement is a balance;
+ * the one of a receipt or payslip with money coming in is not a sum of spending.
+ */
 export function documentTotals(extraction: Extraction): { documentTotal: Cents | null; carried: Cents } {
-  const total = extraction.total_text === null || extraction.document_type === 'account_bank_statement' ? null : parseBrlAmount(extraction.total_text);
+  const isSumOfCharges = extraction.document_type === 'card_statement'
+    || (extraction.document_type !== 'account_bank_statement' && extraction.lines.every((l) => l.direction !== 'credit'));
+  const total = extraction.total_text === null || !isSumOfCharges ? null : parseBrlAmount(extraction.total_text);
   return { documentTotal: total?.ok ? total.value : null, carried: carriedBalance(extraction) };
 }

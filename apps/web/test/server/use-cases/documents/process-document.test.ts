@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cents, civilDate } from '@dape/core';
+import { cents, civilDate, referenceMonth } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 import { processDocument } from '@/server/use-cases/documents/process-document';
 import type { ProcessingDependencies } from '@/server/use-cases/documents/process-document';
@@ -137,7 +137,7 @@ describe('processDocument', () => {
 
     it('is read by code: no AI, no consent and no cost', async () => {
       const m = build([], { file, consent: false });
-      const r = await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart' });
+      const r = await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart', statementMonth: referenceMonth('2027-03') });
       expect(r).toMatchObject({
         type: 'batch', source: 'spreadsheet', documentTotal: null,
         items: [{ amount: 950, checkedByDefault: true }, { amount: 950, duplicate: { type: 'same_document' }, checkedByDefault: false }],
@@ -153,9 +153,29 @@ describe('processDocument', () => {
       expect(m.batches).toEqual([]);
     });
 
+    it('a card spreadsheet does not say which statement it is, so it asks', async () => {
+      const m = build([], { file });
+      const r = await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart' });
+      expect(r).toMatchObject({ type: 'failure', reason: 'choose_month' });
+      if (!('months' in r)) throw new Error('months');
+      expect([r.months[0], r.months.at(-1), r.months.length]).toEqual(['2027-04', '2026-04', 13]);
+      expect(m.batches).toEqual([]);
+    });
+
+    it('its installments stay on the chosen statement', async () => {
+      const m = build([], { file: { ...file, content: 'Data;Descrição;Valor\n10/02/2027;Loja - Parcela 3/10;100,00' } });
+      expect(await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart', statementMonth: referenceMonth('2027-03') })).toMatchObject({ statementMonth: '2027-03' });
+      expect(m.proposals[0]?.data).toMatchObject({ statementMonth: '2027-03', documentInstallment: { number: 3, total: 10 } });
+    });
+
+    it('an account spreadsheet does not need a month', async () => {
+      const m = build([], { file: { ...file, content: 'Data;Descrição;Valor\n10/02/2027;Luz;-100,00' } });
+      expect(await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: golden02.snapshot.accounts[0]!.id })).toMatchObject({ type: 'batch', statementMonth: null });
+    });
+
     it('says why it could not be read', async () => {
       const m = build([], { file: { ...file, content: 'Nome;Idade\nAna;3' } });
-      expect(await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart' })).toMatchObject({ type: 'failure', reason: 'columns', text: expect.stringContaining('data, descrição e valor') });
+      expect(await processDocument(m.dep, CLAIMS, 'jwt', { documentId: 'doc-1', paymentMethodId: 'cart', statementMonth: referenceMonth('2027-03') })).toMatchObject({ type: 'failure', reason: 'columns', text: expect.stringContaining('data, descrição e valor') });
     });
   });
 });

@@ -2,12 +2,13 @@ import { cents, checkDocument, repeatedLines } from '@dape/core';
 import type { Cents, CivilDate, DocumentCheck } from '@dape/core';
 import type { BatchDetails, BatchProposal } from '../../ports/batches-repository';
 import type { ProposalData } from '../../validation/transaction-input';
+import { suspicionKey } from '../proposals/find-suspicions';
 import { duplicateAmount } from '../proposals/statement-plan';
 
 export type PossibleDuplicate =
   | { type: 'same_document' }
   /** The app already has something like it. */
-  | { type: 'recorded'; similar: { description: string; date: CivilDate } | null };
+  | { type: 'recorded'; recordedAs: string; similar: { description: string; date: CivilDate } | null };
 
 /** A line of the document as the review screen shows it. */
 export interface ItemBatch {
@@ -37,6 +38,12 @@ export function signedAmount(d: ProposalData): Cents | null {
   return d.type === 'income' || d.type === 'reversal' ? cents(-amount) : amount;
 }
 
+/** What in the app the line may repeat; null when nothing does. */
+function recordedAs(line: BatchProposal): string | null {
+  if (!line.hasDuplicateSuspicion) return null;
+  return suspicionKey(line.similar?.id ?? line.id, line.data as ProposalData);
+}
+
 function repeatedIds(lines: readonly BatchProposal[]): ReadonlySet<string> {
   const repeated = repeatedLines(lines.map((l) => {
     const d = l.data as ProposalData;
@@ -51,7 +58,9 @@ export function describeBatch(lines: readonly BatchProposal[]): ItemBatch[] {
   return lines.map((line): ItemBatch => {
     const d = line.data as ProposalData;
     const complete = line.missingFields.length === 0;
-    const duplicate: PossibleDuplicate | null = line.hasDuplicateSuspicion ? { type: 'recorded', similar: line.similar ?? null } : repeated.has(line.id) ? { type: 'same_document' } : null;
+    const recorded = recordedAs(line);
+    const similar = line.similar ? { description: line.similar.description, date: line.similar.date } : null;
+    const duplicate: PossibleDuplicate | null = recorded !== null ? { type: 'recorded', recordedAs: recorded, similar } : repeated.has(line.id) ? { type: 'same_document' } : null;
     return {
       proposalId: line.id,
       status: complete ? 'pending' : 'needs_data',
@@ -72,7 +81,8 @@ export function checkBatch(details: Pick<BatchDetails, 'documentTotal' | 'carrie
     total: details.documentTotal, carried: details.carried,
     lines: lines.map((l) => ({
       amount: signedAmount(l.data as ProposalData),
-      status: l.status === 'confirmed' || recorded.has(l.id) ? 'checked' : l.hasDuplicateSuspicion ? 'recorded' : 'left_out',
+      checked: l.status === 'confirmed' || recorded.has(l.id),
+      recordedAs: recordedAs(l),
     })),
   });
 }

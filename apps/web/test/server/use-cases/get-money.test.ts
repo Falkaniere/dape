@@ -29,11 +29,17 @@ describe('getMoney', () => {
     expect(getMoney(s, TODAY).monthEnd).toMatchObject({ balance: reais(1245), after: [] });
   });
 
-  it('says how much of the month end is an estimate of spending outside the card', () => {
+  it('says how much of the month end is an estimate of spending', () => {
     const pix = ['2026-10-10', '2026-11-10', '2026-12-10'].map((date) => tx(date, { accountId: 'cc', date: d(date), amount: reais(300) }));
     const { monthEnd } = getMoney({ ...nowSnapshot, transactions: [...nowSnapshot.transactions, ...pix] }, TODAY);
     expect(monthEnd!.estimate).toBeGreaterThan(0);
     expect(monthEnd!.after).toBeNull();
+  });
+
+  it('the estimate has the card too, when its statement closes and is due in the same month', () => {
+    const statements = nowSnapshot.statements.map((x) => ({ ...x, closesAt: d(`${x.referenceMonth}-20`), dueAt: d(`${x.referenceMonth}-28`) }));
+    const { monthEnd } = getMoney({ ...nowSnapshot, statements, cards: [{ ...nowSnapshot.cards[0]!, closingDay: 20, dueDay: 28 }] }, TODAY);
+    expect(monthEnd!.estimate).toBeGreaterThan(0);
   });
 
   it('without a balance there is no total and no month end', () => {

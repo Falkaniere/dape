@@ -34,7 +34,7 @@ describe('MoneyPanel', () => {
   it('marks the estimate, and says which account is outside the daily balance', () => {
     const { accounts, monthEnd } = moneyView();
     const { container } = show({ monthEnd: { ...monthEnd!, after: null, estimate: cents(18000) }, accounts: [...accounts, { ...accounts[0]!, id: 'x', name: 'Poupança', inCash: false }] });
-    expect(container).toHaveTextContent('Estimativa: já desconta R$ 180 de gastos fora do cartão até o fim do mês.');
+    expect(container).toHaveTextContent('Estimativa: já desconta R$ 180 que você ainda deve gastar, pelo ritmo dos últimos meses.');
     expect(container).toHaveTextContent('Poupança Atualizado hoje por você. Fora do saldo do dia a dia');
   });
 

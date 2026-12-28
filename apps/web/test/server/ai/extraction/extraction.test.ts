@@ -77,6 +77,15 @@ describe('documentTotals', () => {
     expect(documentTotals(extraction({ lines })).carried).toBe(30000);
   });
 
+  it('money received is not a charge: a receipt has no total to check against', () => {
+    expect(documentTotals(extraction({ document_type: 'receipt', total_text: '500,00', lines: [line({ direction: 'credit' })] })).documentTotal).toBeNull();
+    expect(documentTotals(extraction({ document_type: 'receipt', total_text: '500,00', lines: [line()] })).documentTotal).toBe(50000);
+  });
+
+  it.each([{ amount_text: '-50,00' }, { amount_text: '50,00', direction: 'credit' as const }])('a credit left by the previous statement is carried as negative (%o)', (over) => {
+    expect(documentTotals(extraction({ lines: [line({ kind: 'previous_balance', ...over }), line()] })).carried).toBe(-5000);
+  });
+
   it('a payment whose previous balance is not printed is not part of this total', () => {
     expect(documentTotals(extraction({ lines: [line({ amount_text: '600,00', direction: 'credit', kind: 'payment' }), line()] })).carried).toBe(0);
   });

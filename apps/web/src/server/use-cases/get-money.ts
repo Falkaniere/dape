@@ -9,7 +9,7 @@ export interface MonthEnd {
   balance: Cents;
   /** What is left to pay, when that alone takes today's balance to `balance`. */
   after: string[] | null;
-  /** Spending outside the card already taken from `balance`. */
+  /** Spending that has not happened yet, on the card or not, already taken from `balance`. */
   estimate: Cents;
 }
 
@@ -28,7 +28,7 @@ function monthEndOf(s: Snapshot, today: CivilDate, balance: Cents | null): Month
   if (step === undefined || balance === null) return null;
   const { unpaid } = monthPayables(s, today, referenceMonthOf(today));
   const explained = cents(balance - add(...unpaid.map((p) => p.amount))) === step.endBalance;
-  return { referenceMonth: step.referenceMonth, balance: step.endBalance, after: explained ? unpaid.map((p) => (p.kind === 'statement' ? `Fatura ${p.name}` : p.name)) : null, estimate: step.parts.accountEstimate };
+  return { referenceMonth: step.referenceMonth, balance: step.endBalance, after: explained ? unpaid.map((p) => (p.kind === 'statement' ? `Fatura ${p.name}` : p.name)) : null, estimate: add(step.parts.accountEstimate, step.parts.cardEstimate) };
 }
 
 /** Seu dinheiro: what there is, how the month ends and the reserve, which never enters the sums. Every number comes from the core. */

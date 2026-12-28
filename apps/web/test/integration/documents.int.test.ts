@@ -86,7 +86,7 @@ describe('document → batch → decision (integration, fake AI)', () => {
     if (r.type !== 'batch') return;
     expect(r.items).toHaveLength(4);
     expect(r.items.map((i) => i.checkedByDefault)).toEqual([false, true, true, false]);
-    expect(r.items[0]?.duplicate).toEqual({ type: 'recorded', similar: { description: 'Mercado manual', date: '2099-02-20' } });
+    expect(r.items[0]?.duplicate).toEqual({ type: 'recorded', recordedAs: expect.stringMatching(/|$/) as string, similar: { description: 'Mercado manual', date: '2099-02-20' } });
     expect(r.items[3]?.status).toBe('needs_data');
     expect(r).toMatchObject({ documentTotal: 34140, carried: 0, warnings: ['Uma linha está borrada.'] });
     expect(await version()).toBe(before);

@@ -117,10 +117,8 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     list.current?.scrollIntoView?.({ block: 'start' });
   }
 
-  const statusOf = (i: ItemReview) => (checked.has(i.proposalId) ? 'checked' : i.duplicate?.type === 'recorded' ? 'recorded' : 'left_out');
-  const lines = items.map((i) => ({ amount: i.amount, status: statusOf(i) } as const));
+  const lines = items.map((i) => ({ amount: i.amount, checked: checked.has(i.proposalId), recordedAs: i.duplicate?.type === 'recorded' ? i.duplicate.recordedAs : null }));
   const check = checkDocument({ total: batch.documentTotal, carried: batch.carried, lines });
-  const leftOut = cents(lines.reduce((t, l) => (l.status === 'left_out' ? t + (l.amount ?? 0) : t), 0));
   const pending = check.difference !== null && check.difference !== 0;
   const visible = showAll ? items : visibleItems(items);
   const hidden = items.length - visible.length;
@@ -139,7 +137,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
         </button>
       )}
       <div className="flex flex-col gap-3 pt-6">
-        <ReviewTotals batch={batch} check={check} leftOut={leftOut} />
+        <ReviewTotals batch={batch} check={check} />
         {pending ? (
           <>
             <div className="flex gap-2.5">

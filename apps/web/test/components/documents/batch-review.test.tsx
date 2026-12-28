@@ -12,7 +12,7 @@ const batch = (over: Partial<BatchForReview> = {}): BatchForReview => reviewBatc
   warnings: ['Documento lido em 2 faixas de páginas.'],
   items: [
     reviewItem({ description: 'POSTO', amount: cents(20000) }),
-    reviewItem({ proposalId: 'p2', description: 'MERCADO', amount: cents(8490), duplicate: { type: 'recorded', similar: { description: 'Mercado manual', date: civilDate('2026-12-18') } }, checkedByDefault: false }),
+    reviewItem({ proposalId: 'p2', description: 'MERCADO', amount: cents(8490), duplicate: { type: 'recorded', recordedAs: 't1|', similar: { description: 'Mercado manual', date: civilDate('2026-12-18') } }, checkedByDefault: false }),
     reviewItem({ proposalId: 'p3', status: 'needs_data', description: 'UBER', amount: null, missing: [{ field: 'amount', question: 'Qual é o valor?' }], checkedByDefault: false }),
   ],
   ...over,
@@ -102,7 +102,7 @@ describe('BatchReview', () => {
 
   it('a line recorded elsewhere during the review comes back unchecked and flagged; the other choices stay', async () => {
     const [p1, p2, p3] = batch().items;
-    const flagged = { ...p1!, checkedByDefault: false, duplicate: { type: 'recorded' as const, similar: null } };
+    const flagged = { ...p1!, checkedByDefault: false, duplicate: { type: 'recorded' as const, recordedAs: 't1|', similar: null } };
     const send = vi.fn<typeof fetch>(async () => json(409, { error: { field: 'duplicates', message: 'Já existem lançamentos parecidos.' }, items: [flagged, p2, p3] }));
     const onDecide = vi.fn();
     const user = userEvent.setup();

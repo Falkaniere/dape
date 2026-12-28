@@ -3,7 +3,7 @@ import type { BatchesRepository } from '../../ports/batches-repository';
 import type { DbTransactionExecutor, UserClaims } from '../../ports/db-transaction-executor';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import type { ProposalData } from '../../validation/transaction-input';
-import { findSuspicions } from '../proposals/find-suspicions';
+import { pairSuspicion } from '../proposals/find-suspicions';
 import { installmentsLeft } from '../proposals/statement-plan';
 import { readBatchView } from './batch-view';
 import type { BatchView } from './batch-view';
@@ -53,12 +53,13 @@ export async function assignPaymentMethod(dep: BatchReadDependencies, claims: Us
       const method = methodOf(snapshot, methodId);
       if (lines === null || method === null) return { type: 'not_found' };
 
+      const taken = new Set<string>();
       for (const line of lines.filter((l) => l.status === 'pending')) {
         const data = line.data as ProposalData;
         if (!accepts(method, data)) continue;
         const next = onMethod(data, method);
         const missingFields = line.missingFields.filter((f) => f !== 'paymentMethod');
-        const duplicateOf = findSuspicions(next, snapshot)[0]?.transactionId ?? null;
+        const duplicateOf = pairSuspicion(next, snapshot, taken);
         await dep.batches.updateProposal(tx, line.id, next, missingFields, duplicateOf);
       }
       const view = await readBatchView(dep.batches, tx, batchId);

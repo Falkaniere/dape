@@ -27,8 +27,8 @@ describe('describeBatch', () => {
   });
 
   it('a line already in the app says which one it looks like', () => {
-    const similar = { description: 'Pão', date: civilDate('2026-12-21') };
-    expect(describeBatch([line('p1', { hasDuplicateSuspicion: true, similar })])[0]).toMatchObject({ duplicate: { type: 'recorded', similar }, checkedByDefault: false });
+    const similar = { id: 't1', description: 'Pão', date: civilDate('2026-12-21') };
+    expect(describeBatch([line('p1', { hasDuplicateSuspicion: true, similar })])[0]).toMatchObject({ duplicate: { type: 'recorded', recordedAs: 't1|', similar: { description: 'Pão', date: '2026-12-21' } }, checkedByDefault: false });
   });
 
   it('an incomplete line asks in Portuguese and starts unchecked', () => {
@@ -49,6 +49,13 @@ describe('checkBatch', () => {
   const lines = [line('p1'), line('p2', { hasDuplicateSuspicion: true }), line('p3', {}, { amount: 4700, totalAmount: 4700 })];
   it('a line left out because the app already has it is explained; another one is a difference', () => {
     expect(checkBatch({ documentTotal: 8400 as never, carried: 0 as never }, lines, new Set(['p1'])).difference).toBe(4700);
+  });
+  it('one transaction of the app explains one line, and each installment of a plan its own', () => {
+    const similar = { id: 't1', description: 'Uber', date: civilDate('2026-12-21') };
+    const twice = [line('p1', { hasDuplicateSuspicion: true, similar }), line('p2', { hasDuplicateSuspicion: true, similar })];
+    const check = (l: BatchProposal[]) => checkBatch({ documentTotal: 3700 as never, carried: 0 as never }, l, new Set()).difference;
+    expect(check(twice)).toBe(1850);
+    expect(check(twice.map((l, i) => ({ ...l, data: { ...data, documentInstallment: { number: i + 1, total: 1 } } })))).toBe(0);
   });
   it('counts what was already confirmed one by one', () => {
     expect(checkBatch({ documentTotal: 8400 as never, carried: 0 as never }, [{ ...lines[0]!, status: 'confirmed' }, lines[1]!, lines[2]!], new Set(['p3'])).difference).toBe(0);

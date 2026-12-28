@@ -19,8 +19,8 @@ describe('itemDetail and duplicateInWords', () => {
   });
   it('says why it may be a duplicate', () => {
     expect(duplicateInWords({ type: 'same_document' })).toBe('Possível duplicata: mesmo valor, mesmo dia');
-    expect(duplicateInWords({ type: 'recorded', similar: { description: 'Feira', date: civilDate('2026-12-20') } })).toBe('Possível duplicata: parece com “Feira”, de 20 dez, que já está no app');
-    expect(duplicateInWords({ type: 'recorded', similar: null })).toBe('Possível duplicata: já há um lançamento parecido no app');
+    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: { description: 'Feira', date: civilDate('2026-12-20') } })).toBe('Possível duplicata: parece com “Feira”, de 20 dez, que já está no app');
+    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: null })).toBe('Possível duplicata: já há um lançamento parecido no app');
   });
 });
 
