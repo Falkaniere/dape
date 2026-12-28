@@ -24,7 +24,12 @@ export const TABS_APP: readonly AppTab[] = [
   { href: '/accounts', label: 'Contas', icon: icon('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6') },
 ];
 
-/** A tab matches its own route and its sub-routes. */
+/** Screens opened from a tab, outside its own route. */
+const OPENED_FROM: Readonly<Record<string, readonly string[]>> = { '/now': ['/money'], [CHAT_HREF]: ['/documents'] };
+
+const isUnder = (path: string, href: string): boolean => path === href || path.startsWith(`${href}/`);
+
+/** A tab matches its own route, its sub-routes and the screens opened from it. */
 export function activeTab(currentPath: string, href: string): boolean {
-  return currentPath === href || currentPath.startsWith(`${href}/`);
+  return [href, ...(OPENED_FROM[href] ?? [])].some((own) => isUnder(currentPath, own));
 }

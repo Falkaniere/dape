@@ -19,7 +19,7 @@ describe('MissingData', () => {
   });
   it.each([
     ['income', 'Falta a sua renda para saber quanto cabe', 'Informar minha renda', '/first-run'],
-    ['balance', 'Falta o seu saldo para saber quanto cabe', 'Informar meu saldo', '/reserve'],
+    ['balance', 'Falta o seu saldo para saber quanto cabe', 'Informar meu saldo', '/money'],
   ] as const)('without the %s, leads to where it is informed', (what, title, action, href) => {
     render(<MissingData highlight={{ ...missing, missing: [what], monthEnd: null, known: { income: null, bills: reais(0), balance: null } }} onAddCard={() => undefined} />);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(title);

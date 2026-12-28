@@ -12,7 +12,7 @@ const now = getNow(nowSnapshot, TODAY);
 describe('BalanceAndDue', () => {
   it('leads to the money and to the bills', () => {
     render(<BalanceAndDue balance={now.balance} nextDue={now.nextDue} />);
-    expect(screen.getByRole('link', { name: 'Saldo hoje R$ 1.245' })).toHaveAttribute('href', '/reserve');
+    expect(screen.getByRole('link', { name: 'Saldo hoje R$ 1.245' })).toHaveAttribute('href', '/money');
     expect(screen.getByRole('link', { name: 'Próxima conta, sex 15 Luz R$ 245' })).toHaveAttribute('href', '/accounts');
   });
   it('an overdue bill says so, and a negative balance is not only a color', () => {

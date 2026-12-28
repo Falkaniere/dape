@@ -32,7 +32,7 @@ const GUIDES: Record<MissingKind, Guide> = {
   balance: {
     title: 'Falta o seu saldo para saber quanto cabe',
     why: 'O teto da fatura parte do dinheiro que você tem hoje.',
-    action: { label: 'Informar meu saldo', href: '/reserve' },
+    action: { label: 'Informar meu saldo', href: '/money' },
   },
 };
 

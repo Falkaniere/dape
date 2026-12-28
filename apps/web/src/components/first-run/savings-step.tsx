@@ -3,7 +3,7 @@ import { formatBrl } from '@dape/core';
 import type { FirstRunAccount } from '@/server/use-cases/first-run/get-first-run';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
 import { RegistryForm } from '../accounts/registry-form';
-import { ReportBalance } from '../reserve/report-balance';
+import { ReportBalance } from '../money-screen/report-balance';
 import { MonthSettlementCard } from '../settlement/month-settlement-card';
 import { CARD } from '../styles';
 

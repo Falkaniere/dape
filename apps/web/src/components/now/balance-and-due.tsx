@@ -25,7 +25,7 @@ export function BalanceAndDue({ balance, nextDue }: { balance: Cents | null; nex
   return (
     <div className="flex gap-4">
       {balance !== null && (
-        <Link href="/reserve" className={TILE}>
+        <Link href="/money" className={TILE}>
           <span className={TILE_LABEL}>Saldo hoje</span>{' '}
           <strong className={`text-base ${balance < 0 ? 'text-alert' : ''}`}>{shortBrl(balance)}</strong>
         </Link>

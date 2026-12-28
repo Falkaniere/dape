@@ -14,7 +14,7 @@ import { BatchReview } from '@/components/documents/batch-review';
 import { DocumentSubmission } from '@/components/documents/document-upload';
 import { FileSelector } from '@/components/documents/file-selector';
 import { MonthSettlementCard } from '@/components/settlement/month-settlement-card';
-import { ReportBalance } from '@/components/reserve/report-balance';
+import { ReportBalance } from '@/components/money-screen/report-balance';
 import { DeleteProfile } from '@/components/settings/delete-profile';
 
 const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as never;

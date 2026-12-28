@@ -11,4 +11,9 @@ describe('app tabs', () => {
     expect(activeTab('/contasx', '/accounts')).toBe(false);
     expect(activeTab('/outlook', '/accounts')).toBe(false);
   });
+  it('a screen opened from a tab keeps it active', () => {
+    expect(activeTab('/money', '/now')).toBe(true);
+    expect(activeTab('/documents/l1', '/chat')).toBe(true);
+    expect(activeTab('/money', '/accounts')).toBe(false);
+  });
 });
