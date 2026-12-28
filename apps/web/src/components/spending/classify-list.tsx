@@ -7,7 +7,7 @@ import { dayAndMonth } from '../day-wording';
 import { FormError } from '../first-run/form-field';
 import { shortBrl } from '../money';
 import { TITLE_SECAO } from '../styles';
-import { usePost } from './use-post';
+import { usePost } from '../use-post';
 
 /** What has no category yet. The user says what each one was; the app does not guess. */
 export function ClassifyList({ items, options, onSaved, send }: { items: Spending['toClassify']; options: readonly CategoryOption[]; onSaved: () => void; send: typeof fetch }) {

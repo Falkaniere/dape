@@ -20,7 +20,7 @@ export async function recordManualTransaction(
   dep: ConfirmationDependencies,
   tx: Tx,
   input: ManualTransactionInput,
-  options: { confirmAnyway: boolean; statementMonth?: ReferenceMonth | null },
+  options: { confirmAnyway: boolean; statementMonth?: ReferenceMonth | null; billMonth?: ReferenceMonth },
 ): Promise<ManualResult> {
   const proposal = await createProposal({ repo: dep.proposals, snapshot: dep.snapshot, clock: dep.clock, ids: dep.ids }, tx, input, 'manual', { statementMonth: options.statementMonth ?? null });
   if (proposal.status === 'needs_data') return { type: 'missing', missing: proposal.missing, summary: proposal.summary };

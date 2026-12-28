@@ -1,8 +1,7 @@
-import { cents, formatBrl, formatBrDate, civilDate, ppm } from '@dape/core';
+import { cents, formatBrl, formatBrDate, civilDate, ppm, formatRate } from '@dape/core';
 import type { ConversationProposal } from '../../ports/conversations-repository';
 import { proposalDataSchema, UNREAD_FIELDS } from '../../validation/transaction-input';
 import type { ProposalData, TransactionDraft } from '../../validation/transaction-input';
-import { formatRate } from '../proposals/create-proposal';
 
 export interface ProposalCardData {
   id: string;
