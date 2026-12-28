@@ -120,12 +120,12 @@ describe('DocumentSubmission review', () => {
     await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith(true));
     answers[0]?.(json(201, { document_id: 'd1' }));
     await screen.findByRole('button', { name: 'Ler o documento' });
-    expect(report).toHaveBeenLastCalledWith(false);
+    await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith(false));
     await user.click(screen.getByRole('button', { name: 'Ler o documento' }));
     expect(report).toHaveBeenLastCalledWith(true);
     answers[1]?.(json(200, { type: 'failure', reason: 'timeout', text: 'A resposta demorou demais.' }));
     await screen.findByText('A resposta demorou demais.');
-    expect(report).toHaveBeenLastCalledWith(false);
+    await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith(false));
   });
 
   it('takes no other file while one is being read, so a late answer cannot replace it', async () => {
