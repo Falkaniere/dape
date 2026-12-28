@@ -1,5 +1,5 @@
-import { balanceOutlook, outlookMarks, statementOutlook } from '@dape/core';
-import type { OutlookMarks } from '@dape/core';
+import { balanceOutlook, balanceTurns, outlookMarks, statementOutlook } from '@dape/core';
+import type { BalanceTurns, OutlookMarks } from '@dape/core';
 import { getOutlook } from '@/server/use-cases/get-outlook';
 import type { CompleteOutlook } from '@/server/use-cases/get-outlook';
 import { TODAY, briefEstimates, briefSnapshot, reais } from '../../../../packages/core/test/reference/brief-snapshot';
@@ -13,10 +13,12 @@ function briefOutlook(): CompleteOutlook {
   const steps = balanceOutlook(briefSnapshot, TODAY, briefEstimates);
   if (view.type !== 'complete' || outlook.type !== 'complete' || steps.type !== 'complete') throw new Error('incomplete');
   return {
-    ...view, steps: steps.steps, marks: outlookMarks(steps.steps), estimate: { cycles: 3, cardsWithoutPace: [], outsideCard: false },
-    atCeiling: { balances: outlook.atCeiling, marks: outlookMarks(outlook.atCeiling), aboveCeiling: false, oneStatement: true },
+    ...view, steps: steps.steps, marks: outlookMarks(steps.steps), turns: balanceTurns(steps.steps, false),
+    estimate: { hasPace: true, cardsWithoutPace: [], cardsOutsideBalance: [] },
+    atCeiling: { balances: outlook.atCeiling, turns: balanceTurns(outlook.atCeiling, false), aboveCeiling: false, oneStatement: true, cardName: null },
   };
 }
 
 export const outlookView: CompleteOutlook = briefOutlook();
+export const noTurns: BalanceTurns = { alreadyNegative: false, runsOut: null, recovers: null, runsOutAgain: null };
 export const noMarks: OutlookMarks = { runsOut: null, lowest: null, recovers: null };

@@ -26,9 +26,17 @@ describe('outlookLayout', () => {
     expect(layoutOf([10, 20, 30]).marks).toEqual([]);
     expect(layoutOf([0, 0]).tops).toEqual([31, 31]);
   });
+  it('names the floor over the hole, when it fits', () => {
+    expect(layoutOf(BRIEF, CEILING).floorTextX).toBeGreaterThan(45);
+    expect(layoutOf([10, -5, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]).floorTextX).toBeNull();
+  });
   it('the marks stay inside the drawing, above the terrain and never one over the other', () => {
     fc.assert(fc.property(fc.array(fc.integer({ min: -100_000, max: 100_000 }), { minLength: 12, maxLength: 12 }), fc.boolean(), (balances, scenario) => {
-      const { marks, tops, step } = layoutOf(balances, scenario ? balances.map((b) => b + 30_000) : null);
+      const { marks, tops, step, floor, floorTextX } = layoutOf(balances, scenario ? balances.map((b) => b + 30_000) : null);
+      if (floorTextX !== null) {
+        expect(floorTextX + 62).toBeLessThanOrEqual(WIDTH);
+        for (const m of marks) expect(m.textX >= floorTextX + 62 || m.textX + MARK_WIDTHS[m.text] <= floorTextX || Math.abs(m.textY - (floor - 6)) >= 16).toBe(true);
+      }
       for (const [i, m] of marks.entries()) {
         const end = m.textX + MARK_WIDTHS[m.text];
         expect(m.textX).toBeGreaterThanOrEqual(0);

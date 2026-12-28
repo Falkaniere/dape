@@ -29,6 +29,7 @@ export * from './projection/daily-spending-for-date';
 export * from './projection/simulate-purchase';
 export * from './projection/balance-outlook';
 export * from './projection/outlook-marks';
+export * from './projection/balance-turns';
 export * from './statement/statement-lines';
 export * from './statement/statement-departures';
 export * from './statement/unpaid-statements';

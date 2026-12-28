@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { referenceMonth } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 import { getOutlook } from '@/server/use-cases/get-outlook';
 import type { CompleteOutlook } from '@/server/use-cases/get-outlook';
@@ -25,7 +26,7 @@ describe('getOutlook', () => {
     const { atCeiling, marks } = complete(nowSnapshot);
     expect(marks.runsOut?.referenceMonth).toBe('2027-02');
     expect(atCeiling?.balances.slice(0, 2).map((x) => x.endBalance)).toEqual([reais(815), 0]);
-    expect(atCeiling).toMatchObject({ aboveCeiling: false, oneStatement: true });
+    expect(atCeiling).toMatchObject({ aboveCeiling: false, oneStatement: true, cardName: null });
   });
   it('already above the ceiling, the scenario is to stop where it is', () => {
     const { atCeiling } = complete(aboveCeilingSnapshot);
@@ -36,9 +37,9 @@ describe('getOutlook', () => {
     expect(complete({ ...nowSnapshot, incomes: nowSnapshot.incomes.map((i) => ({ ...i, amount: reais(50000) })) }).atCeiling).toBeNull();
   });
   it('says what the estimate is based on', () => {
-    expect(complete(nowSnapshot).estimate).toEqual({ cycles: 3, cardsWithoutPace: [], outsideCard: false });
+    expect(complete(nowSnapshot).estimate).toEqual({ hasPace: true, cardsWithoutPace: [], cardsOutsideBalance: [] });
     const without = { ...nowSnapshot, statements: [], transactions: nowSnapshot.transactions.filter((t) => !t.id.startsWith('cycle') && !t.id.startsWith('paid-cycle')), installments: nowSnapshot.installments.filter((i) => !i.transactionId.startsWith('cycle')) };
-    expect(complete(without).estimate).toEqual({ cycles: 0, cardsWithoutPace: ['Cartão principal'], outsideCard: false });
+    expect(complete(without).estimate).toEqual({ hasPace: false, cardsWithoutPace: ['Cartão principal'], cardsOutsideBalance: [] });
   });
   it('the reserve is told apart and never enters the balance', () => {
     expect(complete(nowSnapshot).reserve).toBe(reais(3000));
@@ -51,5 +52,20 @@ describe('getOutlook', () => {
     expect(complete({ ...noCard, incomes: firstSalaryLater }).steps[0]?.inflows).toBe(reais(8488));
     expect(getOutlook({ ...nowSnapshot, incomes: [] }, TODAY)).toEqual({ type: 'incomplete', missing: ['income'], questions: [] });
     expect(getOutlook({ ...nowSnapshot, reportedBalances: [] }, TODAY)).toMatchObject({ type: 'incomplete', missing: ['balance'] });
+  });
+  it('an income that brings nothing in the 12 months is no income', () => {
+    const [salary] = nowSnapshot.incomes as [(typeof nowSnapshot.incomes)[number]];
+    const past = { ...salary, type: 'one_off' as const, day: 5, referenceMonth: referenceMonth('2026-03') };
+    const open = { ...salary, type: 'variable' as const, amount: null, floor: null };
+    for (const income of [past, open]) expect(getOutlook({ ...nowSnapshot, incomes: [income] }, TODAY)).toMatchObject({ type: 'incomplete', missing: ['income'] });
+  });
+  it('a card paid by the reserve does not stop the projection: it only stays out of it', () => {
+    const view = complete({ ...nowSnapshot, cards: nowSnapshot.cards.map((c) => ({ ...c, paymentAccountId: 'reserve' })) });
+    expect(view).toMatchObject({ atCeiling: null, estimate: { hasPace: false, cardsWithoutPace: [], cardsOutsideBalance: ['Cartão principal'] } });
+  });
+  it('tells who is already below zero', () => {
+    const owing = { ...nowSnapshot, reportedBalances: nowSnapshot.reportedBalances.map((b) => (b.accountId === 'cc' ? { ...b, amount: reais(-2000) } : b)) };
+    expect(complete(owing).turns).toMatchObject({ alreadyNegative: true, runsOut: null });
+    expect(complete(nowSnapshot).turns).toMatchObject({ alreadyNegative: false, runsOut: '2027-02' });
   });
 });

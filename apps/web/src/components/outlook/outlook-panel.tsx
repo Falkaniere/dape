@@ -33,10 +33,10 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
   const [chosen, setChosen] = useState<ReferenceMonth | null>(null);
   const detail = useRef<HTMLElement>(null);
   // The lowest month is the one that matters; without a hole, the current one.
-  const index = Math.max(0, steps.findIndex((s) => s.referenceMonth === (chosen ?? marks.lowest?.referenceMonth)));
+  const at = (month: ReferenceMonth | undefined) => steps.findIndex((s) => s.referenceMonth === month);
+  const index = [at(chosen ?? undefined), at(marks.lowest?.referenceMonth), 0].find((i) => i >= 0) ?? 0;
   const select = (i: number) => setChosen(steps[i]?.referenceMonth ?? null);
   const step = steps[index];
-  const without = missingFromEstimate(estimate);
   const headline = outlookHeadline(outlook);
 
   return (
@@ -44,12 +44,12 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
       <div className="px-5 pt-3 pb-3">
         <h1 className="m-0 pb-1.5 font-heading text-[28px] leading-[1.15] font-bold">{headline}</h1>
         <p className="m-0 text-base leading-[1.35] text-muted">{basisInWords(outlook)}</p>
-        {without !== null && <p className="m-0 mt-3 rounded-xl bg-white px-4 py-3 text-[15px] leading-[1.4]">{without}</p>}
+        {missingFromEstimate(estimate).map((text) => <p key={text} className="m-0 mt-3 rounded-xl bg-white px-4 py-3 text-[15px] leading-[1.4]">{text}</p>)}
       </div>
       <MonthStepper steps={steps} marks={marks} index={index} onChange={select} />
       <OutlookChart outlook={outlook} label={`Saldo no fim de cada mês, em degraus. ${headline}. Os valores estão na tabela abaixo.`} onSelect={setChosen} />
       <ul className="m-0 flex list-none flex-col gap-2 px-5 pt-3 pb-2 text-[15px] leading-[1.35]">
-        <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-3 w-[22px] flex-none bg-plum" />{missingFromEstimate({ ...estimate, cardsWithoutPace: [] }) === null ? 'No ritmo atual' : 'Com o que já está anotado'}</li>
+        <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-3 w-[22px] flex-none bg-plum" />{estimate.hasPace ? 'No ritmo atual' : 'Com o que já está anotado'}</li>
         {atCeiling !== null && <li className="flex items-center gap-2.5"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-plum" />{scenarioInWords(atCeiling)}</li>}
       </ul>
       <div className="flex flex-col gap-4 px-5 pb-8">
@@ -57,11 +57,11 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
           steps={steps} marks={marks} index={index}
           onSelect={(i) => {
             select(i);
-            detail.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            detail.current?.scrollIntoView({ block: 'nearest' });
           }}
         />
         {step && <MonthOutflows step={step} ref={detail} />}
-        {reserve !== null && <p className="m-0 text-[15px] text-muted">A reserva de {shortBrl(reserve)} fica fora desta conta.</p>}
+        {reserve !== null && <p className="m-0 text-[15px] text-muted">A reserva de {shortBrl(reserve)} não entra nesta projeção.</p>}
       </div>
     </>
   );

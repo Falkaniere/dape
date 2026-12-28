@@ -3,7 +3,7 @@ import { db, signInAsNewUser } from './support';
 
 const USER = 'e2e00000-0000-4000-8000-000000000040';
 
-test('a new user goes through the guided steps and gets the Map', async ({ page, context }) => {
+test('a new user goes through the guided steps and gets the answer of Agora', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
   await page.goto('/outlook');
   await expect(page).toHaveURL(/\/first-run$/);

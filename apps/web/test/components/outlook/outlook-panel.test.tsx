@@ -21,7 +21,7 @@ describe('OutlookPanel', () => {
     expect(screen.getByText('Abril, fundo do poço')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
     expect(screen.getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
-    expect(screen.getByText('A reserva de R$ 3.000 fica fora desta conta.')).toBeInTheDocument();
+    expect(screen.getByText('A reserva de R$ 3.000 não entra nesta projeção.')).toBeInTheDocument();
   });
   it('the arrows and the table move the same month', async () => {
     show(view);
@@ -32,13 +32,20 @@ describe('OutlookPanel', () => {
     expect(screen.getByText('Dezembro', { selector: 'span' })).toBeInTheDocument();
     expect(scrolled).toHaveBeenCalled();
   });
+  it('a chosen month that is no longer in the list gives way to the lowest', async () => {
+    const { rerender } = show(view);
+    await userEvent.click(screen.getByRole('button', { name: /^Janeiro/ }));
+    const next = { ...view, steps: view.steps.slice(1) };
+    rerender(<OutlookPanel outlook={next} settlement={null} send={vi.fn() as never} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem');
+  });
   it('without a hole it opens on the current month', () => {
     show({ ...view, marks: noMarks, atCeiling: null, reserve: null });
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro: saem');
     expect(screen.queryByText(/Se parar no teto|reserva/)).toBeNull();
   });
   it('without history it does not call it the current pace, and says what is missing', () => {
-    show({ ...view, estimate: { cycles: 0, cardsWithoutPace: ['Visa'], outsideCard: false } });
+    show({ ...view, estimate: { hasPace: false, cardsWithoutPace: ['Visa'], cardsOutsideBalance: [] } });
     expect(screen.getByText(/Faltam aqui os gastos do dia a dia/)).toBeInTheDocument();
     expect(screen.queryByText('No ritmo atual')).toBeNull();
   });

@@ -33,6 +33,8 @@ export interface OutlookLayout {
   tops: number[];
   ceilingTops: number[] | null;
   marks: PlacedMark[];
+  /** Left edge of the name of the floor: inside the hole and away from the marks; null when it does not fit. */
+  floorTextX: number | null;
 }
 
 interface Wanted {
@@ -73,6 +75,23 @@ function place(wanted: readonly Wanted[], centers: readonly number[], tops: read
   return placed.map(({ text, x, lineEnd, textX, textY }) => ({ text, x, lineEnd, textX, textY }));
 }
 
+const FLOOR_WIDTH = 62;
+
+/** The first place over the hole where the name of the floor covers neither a mark nor its line. */
+function placeFloorText(floor: number, step: number, tops: readonly number[], marks: readonly PlacedMark[]): number | null {
+  const fits = (x: number): boolean => {
+    const end = x + FLOOR_WIDTH;
+    const overHole = tops.every((top, i) => START + step * i >= end || START + step * (i + 1) <= x || top > floor);
+    const free = marks.every((m) => {
+      const overText = m.textX < end && x < m.textX + MARK_WIDTHS[m.text] && Math.abs(m.textY - (floor - 6)) < LINE_HEIGHT;
+      const overLine = m.x > x - 2 && m.x < end && m.textY < floor && m.lineEnd > floor - LINE_HEIGHT;
+      return !overText && !overLine;
+    });
+    return end <= WIDTH - EDGE && overHole && free;
+  };
+  return Array.from({ length: tops.length * 3 }, (_, i) => START + 2 + (step * i) / 3).find(fits) ?? null;
+}
+
 /** From balances to coordinates: the steps, the floor at zero and the marks, never over the terrain nor one over the other. */
 export function outlookLayout(steps: readonly Balance[], ceiling: readonly Balance[] | null, marks: OutlookMarks): OutlookLayout {
   const all = [0, ...steps.map((s) => s.endBalance), ...(ceiling ?? []).map((s) => s.endBalance)];
@@ -87,7 +106,8 @@ export function outlookLayout(steps: readonly Balance[], ceiling: readonly Balan
     const ceilingTops = ceiling === null ? null : ceiling.map((s) => y(s.endBalance));
     const topAt = (from: number, to: number): number =>
       Math.min(...tops.flatMap((t, i) => (START + step * i < to && START + step * (i + 1) > from ? [i === 0 ? t - DOT : t, ceilingTops?.[i] ?? t] : [])));
-    return { step, floor: y(0), tops, ceilingTops, marks: place(wanted, centers, tops, topAt) };
+    const placed = place(wanted, centers, tops, topAt);
+    return { step, floor: y(0), tops, ceilingTops, marks: placed, floorTextX: placeFloorText(y(0), step, tops, placed) };
   };
   const first = draw(TOP);
   return first.marks.some((m) => m.textY < LINE_HEIGHT) ? draw(TOP_WITH_MARKS) : first;
