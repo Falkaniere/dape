@@ -1,6 +1,8 @@
 import { cashMovements, accountBalance, civilDate, debtBalance, formatBrl, nationalBankHolidays } from '@dape/core';
 import type { Bill, Cents, CivilDate, Income, Snapshot } from '@dape/core';
 import { getAccountsPayable } from '../get-accounts-payable';
+import { getMonthSettlement } from '../settlement/get-month-settlement';
+import type { MonthSettlement } from '../settlement/get-month-settlement';
 import type { FirstRunStep } from './steps';
 
 export type RemovalTarget = 'income' | 'bill' | 'debt' | 'transaction';
@@ -23,6 +25,7 @@ export interface FirstRun {
   incomes: RecordedItem[];
   debts: RecordedItem[];
   bills: RecordedItem[];
+  settlement: MonthSettlement | null;
   initialStep: FirstRunStep;
 }
 
@@ -81,6 +84,7 @@ export function getFirstRun(s: Snapshot, today: CivilDate): FirstRun {
     incomes: s.incomes.map(describeIncome),
     debts: [...installmentPlans(s, today), ...growingDebts(s, today)],
     bills: s.bills.map(describeBill),
+    settlement: getMonthSettlement(s, today),
   };
   return { ...data, initialStep: firstEmptyStep(data) };
 }

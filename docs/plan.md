@@ -440,6 +440,7 @@ Cada degrau traz: `referenceMonth`, `monthEndCash`, `monthEndPosition`, `inflows
 - **Posição** = contas com `in_position` − (faturas abertas + parcelas futuras + dívidas).
 - **Caixa** = contas com `in_cash` no último dia do mês. A fatura sai no mês do `due_at` ajustado.
 - **Gasto diário** = dias × valor; no mês corrente, de hoje até o fim do mês. Na v1 ele **sai do caixa no mesmo mês** (como débito ou Pix).
+- **Mês corrente**: uma conta fixa sai do caixa até ser anotada como paga, mesmo vencida antes do saldo informado, porque só a pessoa sabe se o saldo já a tinha. `settledInflows` e `settledOutflows` guardam o que o saldo informado já contém do mês: aparecem na tabela e não entram no caixa nem na sobra.
 - **Sobra** com caixa ≥ 0 vai para as dívidas pela estratégia escolhida. Isso não muda a posição; muda os juros dos meses seguintes.
 - **Mês de saída** = o primeiro mês com posição ≥ 0.
 

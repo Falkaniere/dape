@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { requestJson } from '../../client/request-json';
@@ -35,7 +35,7 @@ export function ReportBalance({ accountId, accountName, send = (...a) => fetch(.
     } else setError(r.body.error?.message ?? 'Não deu para salvar agora.');
   }
 
-  const id = `saldo-${accountId}`;
+  const id = useId(); // the same account may have two of these forms on one screen
   return (
     <form onSubmit={(e) => void save(e)} aria-label={`Informar saldo de ${accountName}`} className="flex flex-col gap-2 pb-2">
       <label htmlFor={id} className="text-[15px] font-bold">Saldo de hoje de {accountName}</label>

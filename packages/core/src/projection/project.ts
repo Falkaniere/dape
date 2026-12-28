@@ -20,8 +20,12 @@ import type { HolidaysByYear, Snapshot } from './snapshot';
  *              + accumulated projected flow (incomes, receivables, bills, daily spending, debt payments).
  * - Position(m) = Σ balances of the `inPosition` accounts + accumulated projected flow
  *                − statements and account installments still to leave after m − debt balances.
- * - The projected flow only counts dates after the oldest anchor of the cash accounts (before that, the reported
- *   balance already contains it). Unconfirmed income never enters.
+ * - Projected incomes and receivables only count on dates after the oldest anchor of the cash accounts (before that, the
+ *   reported balance already contains them). Unconfirmed income never enters.
+ * - A bill leaves the cash until it is recorded as paid, even when it was due before the anchor: only the user knows
+ *   whether the reported balance already had it.
+ * - `Step.settledInflows` and `Step.settledOutflows` are what the reported balance already contains of the month. They
+ *   are only shown (whole month in the table): they never enter `inflows`, the surplus or the cash.
  * - Missing data (account without a balance, etc.) returns `incomplete` with the pending items, never a guess.
  * - Contract extension: `Step.otherOutflows` (paid-in-full expenses, account installments, outgoing transfers)
  *   closes the P3 conservation.
@@ -46,6 +50,9 @@ export interface Step {
   debtInterest: Cents;
   totalDailySpending: Cents;
   otherOutflows: Cents;
+  /** Part of the month already inside the reported balance; debt payments stay out, as they do from the other months' bills. */
+  settledInflows: Cents;
+  settledOutflows: Cents;
   surplus: Cents;
   alerts: Alert[];
 }
@@ -113,13 +120,13 @@ function collectPendingItems(s: Snapshot, today: CivilDate): PendingItem[] {
   return pendingItems.sort((a, b) => (a.type + a.id < b.type + b.id ? -1 : 1));
 }
 
-function billPayments(s: Snapshot): BillPayment[] {
+export function billPayments(s: Snapshot): BillPayment[] {
   return s.transactions.flatMap((l) =>
     l.billId !== null && l.referenceMonth !== null ? [{ billId: l.billId, referenceMonth: l.referenceMonth }] : [],
   );
 }
 
-function incomeReceipts(s: Snapshot): Receipt[] {
+export function incomeReceipts(s: Snapshot): Receipt[] {
   return s.transactions.flatMap((l) =>
     l.type === 'income' && l.incomeId !== null && l.referenceMonth !== null
       ? [{ incomeId: l.incomeId, referenceMonth: l.referenceMonth, amount: l.totalAmount, date: l.date }]
@@ -171,6 +178,7 @@ interface MonthFlow {
   receivables: number;
   bills: number;
   spending: number;
+  settledInflows: number;
 }
 
 export function project(
@@ -206,20 +214,25 @@ export function project(
     return r.ok ? r.value : 0;
   };
 
-  // Movements classified by month (from today's month); only those after the account's anchor count.
+  // Movements classified by month (from today's month); those up to the account's anchor are only shown, as settled.
   const inCash = new Set(cashAccounts.map((c) => c.id));
   const monthIndex = new Map(referenceMonths.map((c, k) => [c, k] as const));
-  const byMonth = referenceMonths.map(() => ({ inflows: 0, statements: 0, debts: 0, other: 0 }));
+  const byMonth = referenceMonths.map(emptyMonth);
+  const settledByMonth = referenceMonths.map(emptyMonth);
   const obligationsByMonth = referenceMonths.map(() => 0); // statements and account installments leaving in each month
   let obligationsBeyondHorizon = 0;
   for (const m of movements) {
     const anchor = accountAnchor.get(m.accountId);
-    if (anchor === undefined || anchor === null || m.date <= anchor) continue;
+    if (anchor === undefined || anchor === null) continue;
     const k = monthIndex.get(referenceMonthOf(m.date));
+    if (m.date <= anchor) {
+      if (k !== undefined && inCash.has(m.accountId)) classify(m, settledByMonth[k] as MonthMovements);
+      continue;
+    }
     const isObligation = m.category === 'statement' || m.category === 'account_installment';
     if (isObligation && k !== undefined) obligationsByMonth[k] = (obligationsByMonth[k] as number) + m.amount;
     if (isObligation && k === undefined && m.date > (endOf[horizon - 1] as CivilDate)) obligationsBeyondHorizon += m.amount;
-    if (k !== undefined && inCash.has(m.accountId)) classify(m, byMonth[k] as (typeof byMonth)[number]);
+    if (k !== undefined && inCash.has(m.accountId)) classify(m, byMonth[k] as MonthMovements);
   }
   // obligationsAfter[k] = Σ (negative) of statement/installment movements dated after the end of month k.
   const obligationsAfter = referenceMonths.map(() => 0);
@@ -235,21 +248,28 @@ export function project(
     const comp = referenceMonths[k] as ReferenceMonth;
     const holidays = holidaysOfYearAndNext(holidaysByYear, comp);
     let projectedIncomes = 0;
+    let settledInflows = 0;
     let divergentIncome = false;
     for (const r of s.incomes) {
       const dm = monthIncome(r, comp, receipts);
       if (dm === null) continue;
       if (dm.divergence !== null) divergentIncome = true;
-      if (dm.source !== 'received' && dm.date > baseDate) projectedIncomes += dm.amount;
+      if (dm.source === 'received') continue; // already in the movements
+      if (dm.date > baseDate) projectedIncomes += dm.amount;
+      else settledInflows += dm.amount;
     }
-    const receivables = monthReceivables(s.receivables, comp).reduce((t, i) => (i.date > baseDate ? t + i.amount : t), 0);
+    let receivables = 0;
+    for (const i of monthReceivables(s.receivables, comp)) {
+      if (i.date > baseDate) receivables += i.amount;
+      else settledInflows += i.amount;
+    }
     let bills = 0;
     for (const c of s.bills) {
       const o = billOccurrence(c, comp, payments, holidays);
-      if (o !== null && !o.paid && o.due > baseDate) bills += o.amount;
+      if (o !== null && !o.paid) bills += o.amount;
     }
     const days = k === 0 ? remainingDaysInMonth(today) : daysInMonth(comp);
-    return { projectedIncomes, divergentIncome, receivables, bills, spending: p.dailySpending * days };
+    return { projectedIncomes, divergentIncome, receivables, bills, spending: p.dailySpending * days, settledInflows };
   };
 
   const debts = debtStates(s, today);
@@ -280,7 +300,8 @@ export function project(
   for (let k = 0; k < horizon; k++) {
     const comp = referenceMonths[k] as ReferenceMonth;
     const f = monthFlow(k);
-    const month = byMonth[k] as (typeof byMonth)[number];
+    const month = byMonth[k] as MonthMovements;
+    const settled = settledByMonth[k] as MonthMovements;
     const d = advanceDebtsToPlanned(comp);
 
     const inflows = month.inflows + f.projectedIncomes + f.receivables;
@@ -326,6 +347,8 @@ export function project(
       debtInterest: cents(d.interest),
       totalDailySpending: cents(f.spending),
       otherOutflows: cents(month.other),
+      settledInflows: cents(settled.inflows + f.settledInflows),
+      settledOutflows: cents(settled.statements + settled.other),
       surplus: cents(surplus),
       alerts,
     });
@@ -337,7 +360,18 @@ export function project(
   return { type: 'complete', steps, exitMonth, noExitReason };
 }
 
-function classify(m: Movement, month: { inflows: number; statements: number; debts: number; other: number }): void {
+interface MonthMovements {
+  inflows: number;
+  statements: number;
+  debts: number;
+  other: number;
+}
+
+function emptyMonth(): MonthMovements {
+  return { inflows: 0, statements: 0, debts: 0, other: 0 };
+}
+
+function classify(m: Movement, month: MonthMovements): void {
   switch (m.category) {
     case 'statement':
       month.statements -= m.amount;

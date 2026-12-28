@@ -1,5 +1,5 @@
 import {
-  MONTH_NAMES, referenceMonthOf, weekDay, nationalBankHolidays, billOccurrence, addMonths, lastDay, toEpochDays,
+  MONTH_NAMES, referenceMonthOf, weekDay, nationalBankHolidays, billOccurrence, billPayments, addMonths, lastDay, toEpochDays,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Snapshot } from '@dape/core';
 
@@ -54,7 +54,7 @@ function period(title: string, items: ItemAPagar[]): PayablePeriod | null {
 function accountsByPeriod(s: Snapshot, today: CivilDate): PayablePeriod[] {
   const current = referenceMonthOf(today);
   const next = addMonths(current, 1);
-  const payments = s.transactions.flatMap((l) => (l.billId !== null && l.referenceMonth !== null ? [{ billId: l.billId, referenceMonth: l.referenceMonth }] : []));
+  const payments = billPayments(s);
   const holidays = new Set<CivilDate>([...nationalBankHolidays(Number(current.slice(0, 4))), ...nationalBankHolidays(Number(current.slice(0, 4)) + 1)]);
 
   const all: ItemAPagar[] = [];

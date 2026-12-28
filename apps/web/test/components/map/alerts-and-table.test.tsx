@@ -49,4 +49,10 @@ describe('TabelaMeses', () => {
     expect(screen.getByRole('row', { name: /janeiro de 2027/ })).toHaveTextContent('−R$ 1.090,00');
     expect(screen.getByRole('row', { name: /fevereiro de 2027/ })).toHaveTextContent('R$ 260,00');
   });
+  it('shows the whole month: what the balance already had plus what is still to come', () => {
+    const [first] = steps as [Step];
+    render(<MonthsTable steps={[{ ...first, inflows: cents(100), settledInflows: cents(850000), bills: cents(20000), paidStatements: cents(0), otherOutflows: cents(0), settledOutflows: cents(397000) }]} />);
+    const cells = screen.getAllByRole('cell').map((x) => x.textContent);
+    expect(cells.slice(0, 2)).toEqual(['R$ 8.501,00', 'R$ 4.170,00']);
+  });
 });

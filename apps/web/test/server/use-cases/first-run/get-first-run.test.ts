@@ -26,7 +26,7 @@ describe('needsFirstRun', () => {
 
 describe('getFirstRun', () => {
   it('starts at the income, with nothing recorded', () => {
-    expect(getFirstRun(empty(), today)).toEqual({ accounts: [], incomes: [], debts: [], bills: [], initialStep: 'incomes' });
+    expect(getFirstRun(empty(), today)).toEqual({ accounts: [], incomes: [], debts: [], bills: [], settlement: null, initialStep: 'incomes' });
   });
   it('resumes at the first step that is still empty', () => {
     const s = { ...withAccount(), incomes: [income] };

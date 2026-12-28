@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { cents, dailySpendingForDate, project, addMonths, referenceMonthOf } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Projection, Snapshot } from '@dape/core';
 import type { ItemAPagar } from '@/server/use-cases/get-accounts-payable';
+import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
+import { MonthSettlementCard } from '../settlement/month-settlement-card';
 import { MonthAlerts } from './month-alerts';
 import { NextBill } from './next-bill';
 import { OutputHeader } from './output-header';
@@ -24,14 +27,16 @@ interface Props {
   initialDailySpending: Cents;
   initialStrategy: SurplusStrategy;
   nextBill?: ItemAPagar | null;
+  settlement?: MonthSettlement | null;
   send?: typeof fetch;
 }
 
 /**
  * Map. The simulation (slider and modes) runs IN THE BROWSER with `@dape/core`, read-only: moving the
- * controls never writes. Only the "Guardar este ritmo" button writes (the preferences).
+ * controls never writes. Only "Guardar este ritmo" (the preferences) and the month settlement write.
  */
-export function MapPanel({ snapshot, today, initialDailySpending, initialStrategy, nextBill = null, send = (...a) => fetch(...a) }: Props) {
+export function MapPanel({ snapshot, today, initialDailySpending, initialStrategy, nextBill = null, settlement = null, send = (...a) => fetch(...a) }: Props) {
+  const router = useRouter();
   const [mode, setMode] = useState<MapMode>('spending');
   const [spending, setSpending] = useState<Cents>(initialDailySpending);
   const [target, setTarget] = useState<ReferenceMonth>(addMonths(referenceMonthOf(today), 6));
@@ -82,6 +87,7 @@ export function MapPanel({ snapshot, today, initialDailySpending, initialStrateg
         </div>
       </div>
       <aside className="flex flex-col gap-4 bg-mist px-6 py-7 lg:px-8">
+        <MonthSettlementCard settlement={settlement} send={send} onChange={() => router.refresh()} />
         {complete && (
           <>
             <h3 className="m-0 font-heading text-[22px] font-bold">Mês a mês</h3>

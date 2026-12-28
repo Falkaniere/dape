@@ -442,3 +442,14 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** a falta na simulação só aparece quando a compra a cria ou piora, com o valor que já faltava ("em vez de"); a faixa da Reserva diz "Na reserva" e não afirma R$ 0,00 quando falta informar o saldo; os atalhos reconhecem a primeira letra maiúscula.
 - **Aberto:** no gráfico do Mapa o ponto amarelo pode encostar no sinal de menos do valor; se a confirmação se perde e a categoria é trocada antes de repetir, o cartão mostra a nova até recarregar; com duas simulações na mesma resposta só a última vira cartão.
 - **Sem teste próprio:** as páginas e a rota de confirmação só compõem peças testadas; `conversations-repository-sql.ts` é coberto pela integração.
+
+## Contas do mês corrente no Mapa (branch `fix/current-month-bills`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal).
+- **Causa:** a projeção ignorava contas vencidas até o dia do saldo informado, e uma conta cadastrada depois do vencimento não existia naquele mês. O salário ainda por vir entrava inteiro.
+- **Comportamento:** a conta do mês sai do caixa até ser anotada como paga. O último passo do primeiro acesso e o Mapa perguntam o que o saldo informado já tinha (contas pagas, renda recebida), com "Desfazer". A tabela "Mês a mês" mostra o mês inteiro.
+- **DoD verificado:** lint, typecheck, testes unitários e de propriedades, integração, build e e2e (`month-settlement.spec.ts`).
+- **Arquivos e testes:** `project.ts`, `bills.ts` (`current-month.test.ts`, `bills.test.ts`); `get-month-settlement.ts`, `settle-month.ts`, `month-settlement-card.tsx`, `months-table.tsx`, `map-panel.tsx`, `savings-step.tsx`, `first-run-wizard.tsx`, `get-first-run.ts`, com os testes de cada um. A rota só compõe peças testadas e é coberta pelo e2e.
+- **Decisões:** sem migração: o que já estava no saldo vira um lançamento ligado à conta ou à renda, com data até o dia do saldo, então o saldo não muda. O início de uma conta vale pelo mês, como o da renda. Com saldos informados em dias diferentes, a pergunta dá lugar ao pedido dos saldos de hoje: a mesma resposta seria certa para uma conta e errada para outra.
+- **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
+- **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar; fatura de cartão vencida antes do saldo continua contada como paga.
