@@ -3,7 +3,6 @@ import { civilDate } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 import { assignPaymentMethod } from '@/server/use-cases/documents/assign-payment-method';
 import { pendingBatch } from '@/server/use-cases/documents/pending-batch';
-import { describeProposal } from '@/server/use-cases/documents/batch-items';
 import { cardSuggestionOf } from '@/server/ai/extraction/lines-for-proposals';
 import type { Extraction } from '@/server/ai/extraction/extraction-schema';
 import type { BatchProposal } from '@/server/ports/batches-repository';
@@ -20,12 +19,16 @@ const data: ProposalData = {
 const line: BatchProposal = { id: 'p1', status: 'pending', missingFields: ['paymentMethod'], hasDuplicateSuspicion: false, data };
 
 function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a', archived: false }], transactions: unknown[] = []) {
+  let stored = lines;
   const updates: { id: string; data: ProposalData; missing: string[]; duplicateOf: string | null }[] = [];
   const dep = {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
     batches: {
-      batchProposals: async () => lines, pendingId: async () => (lines === null ? null : 'b1'),
-      updateProposal: async (_t: never, id: string, d: ProposalData, missing: string[], duplicateOf: string | null) => void updates.push({ id, data: d, missing, duplicateOf }),
+      batchProposals: async () => stored, details: async () => (lines === null ? null : { source: 'pdf', documentTotal: null, carried: 0, warnings: [] }), pendingId: async () => (lines === null ? null : 'b1'),
+      updateProposal: async (_t: never, id: string, d: ProposalData, missing: string[], duplicateOf: string | null) => {
+        updates.push({ id, data: d, missing, duplicateOf });
+        stored = (stored ?? []).map((l) => (l.id === id ? { ...l, data: d, missingFields: missing, hasDuplicateSuspicion: duplicateOf !== null } : l));
+      },
     } as never,
     snapshot: { load: async () => ({ snapshot: { accounts: [{ id: ACCOUNT, name: 'Conta' }], cards, transactions, installments: [] } as unknown as Snapshot, dataVersion: 1 }) },
   };
@@ -38,7 +41,7 @@ describe('assignPaymentMethod', () => {
     const { dep, updates } = build([line]);
     const r = await assignPaymentMethod(dep, claims, 'b1', CARD);
     expect(updates[0]).toMatchObject({ id: 'p1', missing: [], data: { paymentMethodId: CARD, paymentMethodType: 'card', installments: 10, amount: 80000, totalAmount: 80000 } });
-    expect(r).toMatchObject({ type: 'batch', items: [{ proposalId: 'p1', status: 'pending', checkedByDefault: true, summary: 'R$ 100,00 · parcela 3 de 10 · Loja · 05/11/2026' }] });
+    expect(r).toMatchObject({ type: 'batch', items: [{ proposalId: 'p1', status: 'pending', checkedByDefault: true, amount: 10000, installment: { number: 3, total: 10 }, description: 'Loja', date: '2026-11-05' }] });
   });
 
   it('leaves other lines and decided proposals alone', async () => {
@@ -59,7 +62,7 @@ describe('assignPaymentMethod duplicates', () => {
     const { dep, updates } = build([plain], undefined, [{ id: 't9', cardId: CARD, accountId: null, totalAmount: 10000, date: '2026-12-20', description: 'Loja', source: 'manual', externalId: null }]);
     const r = await assignPaymentMethod(dep, claims, 'b1', CARD);
     expect(updates[0]?.duplicateOf).toBe('t9');
-    expect(r).toMatchObject({ items: [{ checkedByDefault: false, duplicateSuspicions: [expect.any(String)] }] });
+    expect(r).toMatchObject({ items: [{ checkedByDefault: false, duplicate: { type: 'recorded' } }] });
   });
 });
 
@@ -89,12 +92,6 @@ describe('pendingBatch', () => {
 
   it('is null when nothing is waiting', async () => {
     expect(await pendingBatch(build(null).dep, claims)).toBeNull();
-  });
-});
-
-describe('describeProposal', () => {
-  it('asks what is missing in Portuguese', () => {
-    expect(describeProposal({ ...line, missingFields: ['amount'], data: { ...data, amount: null, totalAmount: null } }).missing).toEqual([{ field: 'amount', question: 'Qual é o valor?' }]);
   });
 });
 

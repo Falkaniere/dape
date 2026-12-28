@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createConnection } from '@/server/adapters/db/connection';
 import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
+import { DiscrepanciesRepositoryDrizzle } from '@/server/adapters/db/discrepancies-repository-drizzle';
 import { BatchesRepositorySql } from '@/server/adapters/db/batches-repository-sql';
 import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
@@ -40,7 +41,7 @@ async function seed(sha: string): Promise<{ documentId: string; batchId: string 
   return { documentId, batchId };
 }
 const decide = (batchId: string, decision: Decision) => decideBatch(
-  { executor, batches, clock, confirmation: { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot, clock, ids: newId } },
+  { executor, batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), clock, confirmation: { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot, clock, ids: newId } },
   claimsOf(A), batchId, decision,
 );
 const reopen = (batchId: string, user = A) => reopenBatch({ executor, batches, snapshot }, claimsOf(user), batchId);
@@ -94,7 +95,7 @@ describe('reopening a batch (integration)', () => {
     expect(await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: [] })).toMatchObject({ type: 'new_duplicates' });
     expect(await recorded()).toBe(1);
 
-    const again = { mode: 'selected' as const, ids, acknowledgedDuplicates: first.items.filter((i) => i.duplicateSuspicions.length > 0).map((i) => i.proposalId) };
+    const again = { mode: 'selected' as const, ids, acknowledgedDuplicates: first.items.filter((i) => i.duplicate?.type === 'recorded').map((i) => i.proposalId) };
     expect(await decide(batchId, again)).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
     expect(await recorded()).toBe(2);
     expect(await decide(batchId, again)).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });

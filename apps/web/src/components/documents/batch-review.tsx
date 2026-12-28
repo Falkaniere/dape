@@ -1,36 +1,30 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { cents, checkDocument, formatBrl } from '@dape/core';
+import type { Cents } from '@dape/core';
+import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
+import type { BatchView } from '@/server/use-cases/documents/batch-view';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
+import { ReviewLine } from './review-line';
+import { ReviewTotals } from './review-totals';
+import { linesInWords, reviewTitle, visibleItems } from './review-wording';
 
-export interface ItemReview {
-  proposalId: string;
-  status: 'pending' | 'needs_data';
-  summary: string;
-  effects: string[];
-  missing: { field: string; question: string }[];
-  duplicateSuspicions: string[];
-  checkedByDefault: boolean;
-}
+export type ItemReview = ItemBatch;
+export type BatchForReview = BatchView;
 
-export type ReviewReconciliation =
-  | { type: 'without_total' }
-  | { type: 'reconciled'; total: string }
-  | { type: 'difference'; total: string; sum: string; difference: string; warning: string };
-
-export interface BatchForReview {
-  batchId: string;
-  /** Absent when the review is resumed: the totals of the reading are not stored. */
-  reconciliation?: ReviewReconciliation;
-  warnings: string[];
-  items: ItemReview[];
+export interface ReviewResult {
+  confirmed: number;
+  discarded: number;
+  /** Kept as pending: what the document has and nothing explains. */
+  discrepancy: Cents | null;
 }
 
 interface Props {
   batch: BatchForReview;
-  onDecide?: (r: { confirmed: number; discarded: number }) => void;
+  onDecide?: (r: ReviewResult) => void;
   send?: typeof fetch;
 }
 
@@ -38,14 +32,16 @@ const checkedByDefault = (items: ItemReview[]): ReadonlySet<string> => new Set(i
 const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 /**
- * Batch review: duplicates and incomplete lines start UNCHECKED; the difference from the document total comes from code.
- * One main action records what is checked. Discarding everything can be undone.
+ * Batch review (docs/redesign/screens/08-document-review.png): duplicates and incomplete lines start UNCHECKED. What does
+ * not match the document total is kept as pending, never adjusted. Discarding everything can be undone.
  */
 export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: Props) {
   const [items, setItems] = useState(batch.items);
   const [checked, setChecked] = useState(() => checkedByDefault(batch.items));
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ confirmed: number; discarded: number } | null>(null);
+  const [result, setResult] = useState<ReviewResult | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
   const [error, setError] = useState<string | null>(null);
 
   function toggle(id: string) {
@@ -58,8 +54,8 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
 
   /** Lines flagged only now are unchecked; every other choice stays as it was. */
   function reviewAgain(next: ItemReview[]) {
-    const known = new Set(items.filter((i) => i.duplicateSuspicions.length > 0).map((i) => i.proposalId));
-    const flaggedNow = new Set(next.filter((i) => i.duplicateSuspicions.length > 0 && !known.has(i.proposalId)).map((i) => i.proposalId));
+    const known = new Set(items.filter((i) => i.duplicate !== null).map((i) => i.proposalId));
+    const flaggedNow = new Set(next.filter((i) => i.duplicate !== null && !known.has(i.proposalId)).map((i) => i.proposalId));
     setItems(next);
     setChecked((current) => new Set([...current].filter((id) => !flaggedNow.has(id))));
   }
@@ -68,13 +64,13 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     if (busy) return;
     setBusy(true);
     setError(null);
-    const r = await requestJson<{ confirmed: number; discarded: number; items: ItemReview[] }>(send, `/api/batches/${batch.batchId}/decide`, post(body));
+    const r = await requestJson<ReviewResult & { items: ItemReview[] }>(send, `/api/batches/${batch.batchId}/decide`, post(body));
     setBusy(false);
     if (!r.ok) {
       if (r.body.items) reviewAgain(r.body.items);
       return setError(r.body.error?.message ?? 'Não deu para concluir agora.');
     }
-    const decided = { confirmed: r.body.confirmed ?? 0, discarded: r.body.discarded ?? 0 };
+    const decided = { confirmed: r.body.confirmed ?? 0, discarded: r.body.discarded ?? 0, discrepancy: r.body.discrepancy ?? null };
     setResult(decided);
     onDecide?.(decided);
   }
@@ -91,7 +87,15 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     setResult(null);
   }
 
-  if (result !== null && result.confirmed > 0) return <p role="status">{result.confirmed} lançamento(s) anotado(s) e {result.discarded} descartado(s).</p>;
+  if (result !== null && result.confirmed > 0) {
+    const { confirmed, discarded, discrepancy } = result;
+    return (
+      <p role="status" className="m-0 text-base leading-[1.5]">
+        {linesInWords(confirmed)} {confirmed === 1 ? 'anotado' : 'anotados'}{discarded > 0 && ` e ${discarded} ${discarded === 1 ? 'linha' : 'linhas'} fora`}.
+        {discrepancy !== null && <> Ficou uma pendência de {formatBrl(cents(Math.abs(discrepancy)))}, que aparece em Gastos até ser resolvida.</>}
+      </p>
+    );
+  }
   if (result !== null) {
     return (
       <div className="flex flex-col gap-3">
@@ -103,37 +107,60 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
   }
 
   function recordChecked() {
-    const acknowledged = items.filter((i) => checked.has(i.proposalId) && i.duplicateSuspicions.length > 0).map((i) => i.proposalId);
+    const acknowledged = items.filter((i) => checked.has(i.proposalId) && i.duplicate !== null).map((i) => i.proposalId);
     void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged });
   }
 
+  function checkNow() {
+    setShowAll(true);
+    list.current?.focus();
+    list.current?.scrollIntoView?.({ block: 'start' });
+  }
+
+  const statusOf = (i: ItemReview) => (checked.has(i.proposalId) ? 'checked' : i.duplicate?.type === 'recorded' ? 'recorded' : 'left_out');
+  const lines = items.map((i) => ({ amount: i.amount, status: statusOf(i) } as const));
+  const check = checkDocument({ total: batch.documentTotal, carried: batch.carried, lines });
+  const leftOut = cents(lines.reduce((t, l) => (l.status === 'left_out' ? t + (l.amount ?? 0) : t), 0));
+  const pending = check.difference !== null && check.difference !== 0;
+  const visible = showAll ? items : visibleItems(items);
+  const hidden = items.length - visible.length;
   const unchecked = items.length - checked.size;
   return (
-    <section aria-label="Revisão do documento" className="flex flex-col gap-3">
-      {batch.reconciliation?.type === 'reconciled' && <p role="status">A soma das linhas fecha com o total do documento ({batch.reconciliation.total}).</p>}
-      {batch.reconciliation?.type === 'difference' && <p role="alert">{batch.reconciliation.warning}</p>}
-      {batch.reconciliation?.type === 'without_total' && <p>O documento não trouxe um total para conferir.</p>}
-      {batch.warnings.map((a) => <p key={a} className="text-sm text-muted">{a}</p>)}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {items.map((item) => (
-          <li key={item.proposalId} className="flex flex-col gap-1 rounded-2xl bg-white p-3">
-            <label className="flex min-h-11 items-start gap-2">
-              <input type="checkbox" className="mt-0.5 size-5 flex-none accent-plum" checked={checked.has(item.proposalId)} disabled={item.status === 'needs_data'} onChange={() => toggle(item.proposalId)} />
-              <span className="font-bold">{item.summary || 'Linha sem resumo'}</span>
-            </label>
-            {item.duplicateSuspicions.map((s) => <p key={s} className="text-sm">⚠ {s}</p>)}
-            {item.missing.map((f) => <p key={f.field} className="text-sm">Falta: {f.question}</p>)}
-          </li>
-        ))}
+    <section aria-labelledby="title-review" className="flex flex-col">
+      <h2 id="title-review" className="m-0 pb-2.5 font-heading text-[28px] leading-[1.1] font-bold text-balance">{reviewTitle({ ...batch, items })}</h2>
+      <p className="m-0 pb-4 text-base leading-[1.4] text-muted">Desmarque o que estiver repetido ou não for seu.</p>
+      {batch.warnings.map((w) => <p key={w} className="m-0 mb-3 rounded-xl bg-sky-2 px-3.5 py-2.5 text-[15px] leading-[1.4]">{w}</p>)}
+      <ul ref={list} tabIndex={-1} aria-label="Linhas do documento" className="m-0 list-none scroll-mt-16 p-0">
+        {visible.map((item) => <ReviewLine key={item.proposalId} item={item} checked={checked.has(item.proposalId)} onToggle={() => toggle(item.proposalId)} />)}
       </ul>
-      {unchecked > 0 && (
-        <p className="m-0 text-sm text-muted">{unchecked === 1 ? '1 linha desmarcada não será anotada.' : `${unchecked} linhas desmarcadas não serão anotadas.`}</p>
+      {hidden > 0 && (
+        <button type="button" className={`${BUTTON_CONTORNO} mt-2 min-h-12 bg-white`} onClick={() => setShowAll(true)}>
+          {hidden === 1 ? 'Mostrar a outra linha' : `Mostrar as outras ${hidden} linhas`}
+        </button>
       )}
-      <Button className="h-12" disabled={busy || checked.size === 0} onClick={recordChecked}>
-        {checked.size === 1 ? 'Anotar 1 lançamento' : `Anotar ${checked.size} lançamentos`}
-      </Button>
-      <button type="button" disabled={busy} onClick={() => void decide({ mode: 'discard' })} className={`${BUTTON_TEXT} mt-3`}>Descartar todos</button>
-      {error !== null && <p role="alert">{error}</p>}
+      <div className="flex flex-col gap-3 pt-6">
+        <ReviewTotals batch={batch} check={check} leftOut={leftOut} />
+        {pending ? (
+          <>
+            <div className="flex gap-2.5">
+              <button type="button" className={`${BUTTON_CONTORNO} min-h-12 flex-1 bg-white disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>Deixar pendente</button>
+              <Button className="min-h-12 flex-1 px-2" disabled={busy} onClick={checkNow}>Conferir agora</Button>
+            </div>
+            <p className="m-0 text-[15px] leading-[1.4] text-muted">
+              {checked.size === 0 ? 'Marque ao menos uma linha para anotar.' : `“Deixar pendente” anota ${linesInWords(checked.size)}. A pendência aparece em Gastos até ser resolvida.`}
+            </p>
+          </>
+        ) : (
+          <>
+            {unchecked > 0 && (
+              <p className="m-0 text-[15px] text-muted">{unchecked === 1 ? '1 linha desmarcada não será anotada.' : `${unchecked} linhas desmarcadas não serão anotadas.`}</p>
+            )}
+            <Button className="min-h-12" disabled={busy || checked.size === 0} onClick={recordChecked}>Anotar {linesInWords(checked.size)}</Button>
+          </>
+        )}
+        <button type="button" disabled={busy} onClick={() => void decide({ mode: 'discard' })} className={BUTTON_TEXT}>Descartar todos</button>
+        {error !== null && <p role="alert" className="m-0 rounded-xl bg-white px-4 py-3">{error}</p>}
+      </div>
     </section>
   );
 }

@@ -1,0 +1,32 @@
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { isXlsx, readXlsx } from '@/server/spreadsheet/read-xlsx';
+
+const sheet = (rows: string) => `<?xml version="1.0"?><worksheet><sheetData>${rows}</sheetData></worksheet>`;
+const file = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
+
+describe('readXlsx', () => {
+  const bytes = file({
+    '[Content_Types].xml': '<Types/>',
+    'xl/sharedStrings.xml': '<sst><si><t>Data</t></si><si><r><t>Pão </t></r><r><t>&amp; Cia</t></r></si></sst>',
+    'xl/worksheets/sheet1.xml': sheet('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="inlineStr"><is><t>Valor</t></is></c></row><row r="3"><c r="A3" s="2"><v>46378</v></c><c r="B3" t="s"><v>1</v></c><c r="C3"><v>18.5</v></c><c r="D3"/></row>'),
+  });
+
+  it('puts every cell in its column, with shared and inline texts', () => {
+    expect(readXlsx(bytes)).toEqual([['Data', '', 'Valor'], ['46378', 'Pão & Cia', '18.5', '']]);
+  });
+
+  it('some programs leave out the address of the cell', () => {
+    expect(readXlsx(file({ 'xl/worksheets/sheet1.xml': sheet('<row><c><v>1</v></c><c t="str"><v>x</v></c></row>') }))).toEqual([['1', 'x']]);
+  });
+
+  it('is recognized by what is inside the zip', () => {
+    expect(isXlsx(bytes)).toBe(true);
+    expect(isXlsx(file({ 'word/document.xml': '<w/>' }))).toBe(false);
+    expect(isXlsx(new Uint8Array([0x50, 0x4b, 3, 4, 9, 9]))).toBe(false);
+  });
+
+  it('refuses a sheet that grows too much when opened', () => {
+    expect(() => readXlsx(file({ 'xl/worksheets/sheet1.xml': 'a'.repeat(21 * 1024 * 1024) }))).toThrow();
+  });
+});

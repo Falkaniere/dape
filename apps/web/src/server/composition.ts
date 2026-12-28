@@ -9,6 +9,9 @@ import { TransactionsRepositoryDrizzle } from './adapters/db/transactions-reposi
 import { ProposalsRepositoryDrizzle } from './adapters/db/proposals-repository-drizzle';
 import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
 import type { ConsentDependencies } from './use-cases/ai/handle-consent';
+import type { ChangeDiscrepancyDependencies } from './use-cases/spending/change-discrepancy';
+import type { DiscrepanciesRepository } from './ports/discrepancies-repository';
+import { DiscrepanciesRepositoryDrizzle } from './adapters/db/discrepancies-repository-drizzle';
 import type { CategoryCeilingDependencies } from './use-cases/spending/save-category-ceiling';
 import { CategoryCeilingsRepositoryDrizzle } from './adapters/db/category-ceilings-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from './adapters/db/snapshot-repository-drizzle';
@@ -44,6 +47,11 @@ export function proposalsHandlerDependencies(): ProposalsHandlerDependencies {
     proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: new SnapshotRepositoryDrizzle(),
   };
   return proposalsDependencies;
+}
+
+export function discrepancyDependencies(): ChangeDiscrepancyDependencies & { discrepancies: DiscrepanciesRepository } {
+  const base = handlerDependencies();
+  return { executor: base.executor, verifier: base.verifier, operation: base.operation, discrepancies: new DiscrepanciesRepositoryDrizzle() };
 }
 
 export function categoryCeilingDependencies(): CategoryCeilingDependencies {

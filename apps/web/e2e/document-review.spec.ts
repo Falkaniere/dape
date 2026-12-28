@@ -35,8 +35,8 @@ test.beforeAll(async () => {
 test('a file sent before opens its review; discarding everything can be undone', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
   await page.goto('/chat');
-  await page.getByRole('button', { name: 'Enviar foto ou PDF' }).click();
-  await page.getByLabel('Escolha uma foto ou um PDF').setInputFiles(FILE);
+  await page.getByRole('button', { name: 'Enviar foto, PDF ou planilha' }).click();
+  await page.getByLabel('Escolha uma foto, um PDF ou uma planilha').setInputFiles(FILE);
   await page.getByRole('button', { name: 'Conta corrente' }).click();
   await expect(page.getByRole('button', { name: 'Anotar 2 lançamentos' })).toBeEnabled();
 

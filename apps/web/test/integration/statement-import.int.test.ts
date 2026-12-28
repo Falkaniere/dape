@@ -4,6 +4,7 @@ import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
 import { DocumentsRepositorySql } from '@/server/adapters/db/documents-repository-sql';
 import { TransactionsRepositoryDrizzle } from '@/server/adapters/db/transactions-repository-drizzle';
+import { DiscrepanciesRepositoryDrizzle } from '@/server/adapters/db/discrepancies-repository-drizzle';
 import { BatchesRepositorySql } from '@/server/adapters/db/batches-repository-sql';
 import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
@@ -75,7 +76,7 @@ describe('card statement with no card registered (integration, fake AI)', () => 
     expect(assigned).toMatchObject({ type: 'batch', items: [{ status: 'pending' }, { status: 'pending' }] });
     expect((await pendingBatch(shared, CLAIMS))?.batchId).toBe(read.batchId);
 
-    expect(await decideBatch({ executor, batches: dep.batches, confirmation, clock }, CLAIMS, read.batchId, { mode: 'all' })).toMatchObject({ confirmed: 2 });
+    expect(await decideBatch({ executor, batches: dep.batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), confirmation, clock }, CLAIMS, read.batchId, { mode: 'all' })).toMatchObject({ confirmed: 2 });
     expect(await pendingBatch(shared, CLAIMS)).toBeNull();
     const months = await admin<{ n: number; m: string }[]>`select number::int as n, reference_month::text as m from app.installments where user_id = ${A} and total = 10 order by number`;
     expect(months).toHaveLength(8);

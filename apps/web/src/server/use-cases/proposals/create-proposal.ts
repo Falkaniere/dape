@@ -28,7 +28,7 @@ export interface ProposalDependencies {
   ids: () => string;
 }
 
-export type ProposalSource = 'manual' | 'chat' | 'photo' | 'pdf';
+export type ProposalSource = 'manual' | 'chat' | 'photo' | 'pdf' | 'spreadsheet';
 export interface BatchContext {
   batchId?: string | null;
   messageId?: string | null;

@@ -90,6 +90,13 @@ describe('startUpload', () => {
     expect(await startUpload(m.dep, CLAIMS, 'jwt', new Uint8Array(0))).toEqual({ type: 'refused', reason: 'empty' });
   });
 
+  it('a spreadsheet is stored as it came; the old Excel format is refused with its own reason', async () => {
+    const m = build();
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', new TextEncoder().encode('Data;Valor\n01/01/2027;1,00'))).toMatchObject({ type: 'uploaded', source: 'spreadsheet' });
+    expect(m.stored[0]?.mime).toBe('text/csv');
+    expect(await startUpload(m.dep, CLAIMS, 'jwt', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))).toEqual({ type: 'refused', reason: 'old_spreadsheet' });
+  });
+
   it('photo: stores the re-encoded version (without EXIF) and records the output size', async () => {
     const m = build();
     const photo = await sharp({ create: { width: 30, height: 30, channels: 3, background: '#0a0' } }).withExif({ IFD0: { Copyright: 'Segredo' } }).jpeg().toBuffer();

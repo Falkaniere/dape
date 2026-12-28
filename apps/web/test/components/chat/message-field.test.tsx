@@ -38,15 +38,15 @@ describe('CampoMensagem', () => {
     expect(button.textContent).toBe('');
   });
 
-  it('with onAttach, the "Enviar foto ou PDF" paperclip calls the attachment and reports whether it is open', async () => {
+  it('with onAttach, the "Enviar foto, PDF ou planilha" paperclip calls the attachment and reports whether it is open', async () => {
     const onAnexar = vi.fn();
     const { rerender } = render(<MessageField onSend={vi.fn()} onAnexar={onAnexar} attachmentAberto={false} />);
-    const clipe = screen.getByRole('button', { name: 'Enviar foto ou PDF' });
+    const clipe = screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' });
     expect(clipe).toHaveAttribute('aria-expanded', 'false');
     await userEvent.setup().click(clipe);
     expect(onAnexar).toHaveBeenCalledOnce();
     rerender(<MessageField onSend={vi.fn()} onAnexar={onAnexar} attachmentAberto />);
-    expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('can be started from outside: puts the beginning of a message and focuses the field', () => {
@@ -59,7 +59,7 @@ describe('CampoMensagem', () => {
 
   it('without onAttach, there is no paperclip', () => {
     render(<MessageField onSend={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Enviar foto ou PDF' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enviar foto, PDF ou planilha' })).toBeNull();
   });
 
   it('while waiting, field, send and paperclip are disabled, and the typed text is kept', async () => {
@@ -71,7 +71,7 @@ describe('CampoMensagem', () => {
     expect(screen.getByLabelText('Mensagem')).toHaveValue('mercado 10');
     expect(screen.getByLabelText('Mensagem')).toHaveAttribute('placeholder', 'Lendo o documento…');
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' })).toBeDisabled();
     rerender(<MessageField {...props} />);
     expect(screen.getByLabelText('Mensagem')).toBeEnabled();
   });

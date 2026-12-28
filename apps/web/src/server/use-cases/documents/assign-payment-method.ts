@@ -5,8 +5,8 @@ import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import type { ProposalData } from '../../validation/transaction-input';
 import { findSuspicions } from '../proposals/find-suspicions';
 import { installmentsLeft } from '../proposals/statement-plan';
-import { describeProposal } from './batch-items';
-import type { ItemBatch } from './process-document';
+import { readBatchView } from './batch-view';
+import type { BatchView } from './batch-view';
 
 export interface BatchReadDependencies {
   executor: DbTransactionExecutor;
@@ -14,15 +14,15 @@ export interface BatchReadDependencies {
   snapshot: ReaderSnapshot;
 }
 
-export type BatchItemsResult = { type: 'batch'; batchId: string; items: ItemBatch[] } | { type: 'not_found' };
+export type BatchItemsResult = ({ type: 'batch' } & BatchView) | { type: 'not_found' };
 
-interface PaymentMethod {
+export interface PaymentMethod {
   id: string;
   type: 'account' | 'card';
 }
 
 /** Only among the user's own records: a foreign id and a nonexistent one give the same answer. */
-function methodOf(snapshot: Snapshot, id: string): PaymentMethod | null {
+export function methodOf(snapshot: Snapshot, id: string): PaymentMethod | null {
   if (snapshot.cards.some((c) => c.id === id)) return { id, type: 'card' };
   if (snapshot.accounts.some((a) => a.id === id)) return { id, type: 'account' };
   return null;
@@ -53,20 +53,16 @@ export async function assignPaymentMethod(dep: BatchReadDependencies, claims: Us
       const method = methodOf(snapshot, methodId);
       if (lines === null || method === null) return { type: 'not_found' };
 
-      const items: ItemBatch[] = [];
       for (const line of lines.filter((l) => l.status === 'pending')) {
         const data = line.data as ProposalData;
-        if (!accepts(method, data)) {
-          items.push(describeProposal(line));
-          continue;
-        }
+        if (!accepts(method, data)) continue;
         const next = onMethod(data, method);
         const missingFields = line.missingFields.filter((f) => f !== 'paymentMethod');
         const duplicateOf = findSuspicions(next, snapshot)[0]?.transactionId ?? null;
         await dep.batches.updateProposal(tx, line.id, next, missingFields, duplicateOf);
-        items.push(describeProposal({ ...line, data: next, missingFields, hasDuplicateSuspicion: duplicateOf !== null }));
       }
-      return { type: 'batch', batchId, items };
+      const view = await readBatchView(dep.batches, tx, batchId);
+      return view === null ? { type: 'not_found' } : { type: 'batch', ...view };
     },
     { write: true },
   );

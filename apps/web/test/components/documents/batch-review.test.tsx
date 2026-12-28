@@ -4,36 +4,63 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BatchReview } from '@/components/documents/batch-review';
 import type { BatchForReview } from '@/components/documents/batch-review';
+import { cents, civilDate } from '@dape/core';
+import { reviewBatch, reviewItem } from '../../fixtures/review-batch';
 
-const batch = (over: Partial<BatchForReview> = {}): BatchForReview => ({
-  batchId: 'l1',
-  reconciliation: { type: 'reconciled', total: 'R$ 294,40' },
+const batch = (over: Partial<BatchForReview> = {}): BatchForReview => reviewBatch({
+  documentTotal: null,
   warnings: ['Documento lido em 2 faixas de páginas.'],
   items: [
-    { proposalId: 'p1', status: 'pending', summary: 'R$ 200,00 · POSTO · 22/02', effects: [], missing: [], duplicateSuspicions: [], checkedByDefault: true },
-    { proposalId: 'p2', status: 'pending', summary: 'R$ 84,90 · MERCADO · 20/02', effects: [], missing: [], duplicateSuspicions: ['Parece com "Mercado manual" de R$ 84,90 em 20/02/2027.'], checkedByDefault: false },
-    { proposalId: 'p3', status: 'needs_data', summary: 'UBER', effects: [], missing: [{ field: 'amount', question: 'Preciso do valor exato. Qual é, certinho?' }], duplicateSuspicions: [], checkedByDefault: false },
+    reviewItem({ description: 'POSTO', amount: cents(20000) }),
+    reviewItem({ proposalId: 'p2', description: 'MERCADO', amount: cents(8490), duplicate: { type: 'recorded', similar: { description: 'Mercado manual', date: civilDate('2026-12-18') } }, checkedByDefault: false }),
+    reviewItem({ proposalId: 'p3', status: 'needs_data', description: 'UBER', amount: null, missing: [{ field: 'amount', question: 'Qual é o valor?' }], checkedByDefault: false }),
   ],
   ...over,
 });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
-describe('RevisaoLote', () => {
+describe('BatchReview', () => {
   it('duplicate and incomplete line start unchecked; the incomplete one cannot be checked', () => {
     render(<BatchReview batch={batch()} />);
     expect(screen.getByRole('checkbox', { name: /POSTO/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /MERCADO/ })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: /UBER/ })).toBeDisabled();
-    expect(screen.getByText(/Parece com "Mercado manual"/)).toBeInTheDocument();
-    expect(screen.getByText(/Preciso do valor exato/)).toBeInTheDocument();
+    expect(screen.getByText(/parece com “Mercado manual”/)).toBeInTheDocument();
+    expect(screen.getByText('Falta: Qual é o valor?')).toBeInTheDocument();
   });
 
-  it('shows the reconciliation: it matches, or the warning with the difference coming from the server', () => {
-    const a = render(<BatchReview batch={batch()} />);
-    expect(screen.getByRole('status')).toHaveTextContent('fecha com o total do documento (R$ 294,40)');
-    a.unmount();
-    render(<BatchReview batch={batch({ reconciliation: { type: 'difference', total: 'R$ 300,00', sum: 'R$ 284,90', difference: 'R$ 15,10', warning: 'A soma das linhas não fecha com o total do documento: faltam ou sobram R$ 15,10.' } })} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('R$ 15,10');
+  it('brief: the difference follows what is checked, and leaving it pending records the checked lines', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 4, discarded: 1, discrepancy: 4700 }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={reviewBatch()} send={send} />);
+    expect(screen.getByRole('heading', { name: 'Li 5 linhas da fatura de dezembro' })).toBeInTheDocument();
+    expect(screen.getByText('Pendência de R$ 47,00.')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Possível duplicata/ }));
+    expect(screen.getByText('Pendência de R$ 28,50.')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Possível duplicata/ }));
+    expect(screen.queryByRole('button', { name: /Anotar/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Deixar pendente' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2', 'p3', 'p5'], acknowledged_duplicates: [] });
+    expect(await screen.findByRole('status')).toHaveTextContent('4 lançamentos anotados e 1 linha fora. Ficou uma pendência de R$ 47,00, que aparece em Gastos até ser resolvida.');
+  });
+
+  it('"Conferir agora" shows every line and goes to the list, recording nothing', async () => {
+    const send = vi.fn<typeof fetch>();
+    const items = Array.from({ length: 44 }, (_, i) => reviewItem({ proposalId: `p${i}`, description: `Compra ${i}` }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={reviewBatch({ items })} send={send} />);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    expect(screen.getByRole('button', { name: 'Mostrar as outras 39 linhas' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Conferir agora' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(44);
+    expect(screen.getByRole('list', { name: 'Linhas do documento' })).toHaveFocus();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('a duplicate of what the app already has explains the total instead of being a difference', () => {
+    render(<BatchReview batch={batch({ documentTotal: cents(28490) })} />);
+    expect(screen.getByText('Repetidas que já estão no app')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
   });
 
   it('the main button counts the checked lines and sends only them; the unchecked ones are announced', async () => {
@@ -49,9 +76,9 @@ describe('RevisaoLote', () => {
     const [url, init] = send.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/batches/l1/decide');
     expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'], acknowledged_duplicates: ['p2'] });
-    expect(await screen.findByRole('status')).toHaveTextContent('2 lançamento(s) anotado(s) e 1 descartado(s).');
+    expect(await screen.findByRole('status')).toHaveTextContent('2 lançamentos anotados e 1 linha fora.');
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
-    expect(onDecide).toHaveBeenCalledWith({ confirmed: 2, discarded: 1 });
+    expect(onDecide).toHaveBeenCalledWith({ confirmed: 2, discarded: 1, discrepancy: null });
   });
 
   it('with nothing checked the main button is disabled, so it can never discard everything', () => {
@@ -75,7 +102,7 @@ describe('RevisaoLote', () => {
 
   it('a line recorded elsewhere during the review comes back unchecked and flagged; the other choices stay', async () => {
     const [p1, p2, p3] = batch().items;
-    const flagged = { ...p1!, checkedByDefault: false, duplicateSuspicions: ['Parece com um lançamento que já existe.'] };
+    const flagged = { ...p1!, checkedByDefault: false, duplicate: { type: 'recorded' as const, similar: null } };
     const send = vi.fn<typeof fetch>(async () => json(409, { error: { field: 'duplicates', message: 'Já existem lançamentos parecidos.' }, items: [flagged, p2, p3] }));
     const onDecide = vi.fn();
     const user = userEvent.setup();
@@ -93,7 +120,7 @@ describe('RevisaoLote', () => {
     let calls = 0;
     const send = vi.fn<typeof fetch>(async () => (++calls === 2 ? json(200, { confirmed: 0, discarded: 3 }) : json(500, { error: { message: 'Tente de novo.' } })));
     const user = userEvent.setup();
-    render(<BatchReview batch={batch({ reconciliation: { type: 'without_total' } })} send={send} />);
+    render(<BatchReview batch={batch()} send={send} />);
     await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Tente de novo.');
     await user.click(screen.getByRole('button', { name: 'Descartar todos' }));

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { CivilDate } from '@dape/core';
+import type { Discrepancy } from '@/server/ports/discrepancies-repository';
 import type { Spending, SpendingCategory, SpendingItem, SpendingPerson } from '@/server/use-cases/spending/get-spending';
 import { ALREADY_SAVED, TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
@@ -12,6 +13,7 @@ import { BUTTON_TEXT } from '../styles';
 import { CategoryRow } from './category-row';
 import { CeilingForm } from './ceiling-form';
 import { ClassifyList } from './classify-list';
+import { DiscrepancyList } from './discrepancy-list';
 import { PaybackForm } from './payback-form';
 import { PersonSection } from './person-section';
 import { TransactionList } from './transaction-list';
@@ -29,13 +31,14 @@ const SHEET_LABELS: Record<Open['type'], string> = { ceiling: 'Teto da categoria
 
 interface Props {
   spending: Spending;
+  discrepancies?: Discrepancy[];
   today: CivilDate;
   paymentMethods: PaymentMethodOption[];
   send?: typeof fetch;
 }
 
 /** Gastos: what weighs, by category; then other people's purchases; then every transaction. */
-export function SpendingPanel({ spending, today, paymentMethods, send = (...a) => fetch(...a) }: Props) {
+export function SpendingPanel({ spending, discrepancies = [], today, paymentMethods, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState<Open | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -53,6 +56,7 @@ export function SpendingPanel({ spending, today, paymentMethods, send = (...a) =
       <p className="m-0 pb-1.5 text-base text-muted">{periodInWords(spending)}</p>
       <h1 className="m-0 pb-4 font-heading text-[32px] leading-[1.15] font-bold text-balance break-words">{headline(spending)}</h1>
       <p role="status" className={done === null ? 'sr-only' : 'm-0 mb-3 rounded-xl bg-sky px-4 py-3'}>{done}</p>
+      <DiscrepancyList discrepancies={discrepancies} onChanged={() => router.refresh()} send={send} />
       {categories.length > 0 && (
         <ul className="m-0 list-none p-0">
           {categories.map((c) => <CategoryRow key={c.id ?? ''} category={c} onOpen={() => setOpen(c.id === null ? { type: 'classify' } : { type: 'ceiling', category: c })} />)}

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StatementImport } from '@/components/first-run/statement-import';
+import { reviewBatch, reviewItem } from '../../fixtures/review-batch';
 import type { ItemReview } from '@/components/documents/batch-review';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -9,7 +10,7 @@ vi.mock('@/client/pdf/unlock', () => ({ pdfNeedsPassword: async () => false }));
 afterEach(cleanup);
 
 const accounts = [{ id: 'a1', name: 'Conta principal' }];
-const item = (over: Partial<ItemReview> = {}): ItemReview => ({ proposalId: 'p1', status: 'needs_data', summary: 'R$ 100,00 · Loja', effects: [], missing: [{ field: 'paymentMethod', question: 'Foi em qual conta ou cartão?' }], duplicateSuspicions: [], checkedByDefault: false, ...over });
+const item = (over: Partial<ItemReview> = {}): ItemReview => reviewItem({ status: 'needs_data', missing: [{ field: 'paymentMethod', question: 'Foi em qual conta ou cartão?' }], checkedByDefault: false, ...over });
 const ready = item({ status: 'pending', missing: [], checkedByDefault: true });
 
 function fake(replies: Record<string, unknown>) {
@@ -24,11 +25,13 @@ function fake(replies: Record<string, unknown>) {
 
 const choose = () => fireEvent.change(screen.getByLabelText('Escolha uma foto ou um PDF'), { target: { files: [new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'f.pdf')] } });
 
+const review = (items: ItemReview[]) => reviewBatch({ batchId: 'b1', documentTotal: null, items });
+
 describe('StatementImport', () => {
   it('reads the statement, registers the suggested card, reviews and marks it as paid', async () => {
     const { send, calls } = fake({
       '/api/documents': { document_id: 'd1' },
-      '/api/documents/d1/process': { type: 'batch', batchId: 'b1', reconciliation: { type: 'without_total' }, warnings: [], items: [item()], card: { name: 'Banco', closingDay: 3, dueDay: 10 } },
+      '/api/documents/d1/process': { type: 'batch', ...review([item()]), card: { name: 'Banco', closingDay: 3, dueDay: 10 } },
       '/api/registry/cards': { id: 'card1' },
       '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] },
       '/api/batches/b1/decide': { confirmed: 1, discarded: 0 },
@@ -47,15 +50,14 @@ describe('StatementImport', () => {
   });
 
   it('resumes a review that already has its card', () => {
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={fake({}).send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([ready])} send={fake({}).send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Já paguei' }));
     expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeTruthy();
-    expect(screen.queryByText('O documento não trouxe um total para conferir.')).toBeNull();
   });
 
   it('offers a registered card instead of a new one', async () => {
     const { send, calls } = fake({ '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={review([item()])} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
     expect(await screen.findByRole('button', { name: 'Já paguei' })).toBeTruthy();
     expect(calls[0]?.body).toEqual({ payment_method_id: 'card9' });
@@ -78,7 +80,7 @@ describe('StatementImport', () => {
 
   it('asks when an unpaid statement will be paid and schedules it', async () => {
     const { send, calls } = fake({ '/api/batches/b1/decide': { confirmed: 1, discarded: 0 }, '/api/batches/b1/paid': { type: 'scheduled' } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [ready] }} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([ready])} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ainda não' }));
     fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), { target: { value: '2027-01-12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -95,7 +97,7 @@ describe('StatementImport', () => {
       if (url === '/api/registry/cards') return new Response(JSON.stringify({ id: 'card1' }), { status: 201 });
       return new Response(JSON.stringify(++assigns === 1 ? {} : { items: [ready] }), { status: assigns === 1 ? 500 : 200 });
     }) as typeof fetch;
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={{ batchId: 'b1', items: [item()] }} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([item()])} send={send} />);
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Banco' } });
     fireEvent.change(screen.getByLabelText('Dia que a fatura fecha'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Dia que a fatura vence'), { target: { value: '10' } });

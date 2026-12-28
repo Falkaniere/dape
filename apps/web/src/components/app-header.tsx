@@ -7,18 +7,16 @@ import { Brand } from './brand';
 
 const STYLE_LINK = 'flex min-h-11 min-w-11 items-center px-1 text-[17px] text-plum no-underline';
 const STYLE_CURRENT = 'font-bold shadow-[inset_0_-4px_0_var(--color-accent)]';
-/** Screens still with the sky at the top: the header continues their color. The others start on mist. */
-const SKY_SCREENS = ['/reserve'];
-/** On a phone, the chat has its own header, with the way back. */
-const OWN_HEADER = '/chat';
+/** On a phone, these have their own header, with the way back. */
+const OWN_HEADER = ['/chat', '/documents', '/money'];
 
 /** Brand and settings on every screen; on wide ones, also the tabs, underlined in yellow. */
 export function AppHeader() {
   const current = usePathname();
   const check = (href: string) => (activeTab(current, href) ? { 'aria-current': 'page' as const } : {});
-  const surface = SKY_SCREENS.some((href) => activeTab(current, href)) ? 'bg-sky' : 'bg-mist';
+  const ownHeader = OWN_HEADER.some((href) => activeTab(current, href));
   return (
-    <header className={`${activeTab(current, OWN_HEADER) ? 'hidden lg:flex' : 'flex'} items-center px-5 pt-1.5 pb-0.5 lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:bg-sky lg:px-8 lg:pt-5 lg:pb-0 ${surface}`}>
+    <header className={`${ownHeader ? 'hidden lg:flex' : 'flex'} items-center px-5 pt-1.5 bg-mist pb-0.5 lg:flex-wrap lg:gap-x-8 lg:gap-y-2 lg:bg-sky lg:px-8 lg:pt-5 lg:pb-0`}>
       <div className="mr-auto"><Brand /></div>
       <nav aria-label="Principal" className="hidden gap-6 lg:flex">
         {TABS_APP.map((tab) => (

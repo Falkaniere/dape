@@ -2,19 +2,25 @@ import { AiError } from '../../ports/ai-client';
 import type { AiClient } from '../../ports/ai-client';
 import type { UserStorage } from '../../ports/storage';
 import type { UserClaims, DbTransactionExecutor, Tx } from '../../ports/db-transaction-executor';
-import type { DocumentsRepository } from '../../ports/documents-repository';
+import type { DocumentsRepository, StoredDocument } from '../../ports/documents-repository';
 import type { BatchesRepository } from '../../ports/batches-repository';
+import { MAX_SPREADSHEET_LINES, readSpreadsheet } from '../../spreadsheet/spreadsheet-extraction';
+import type { SpreadsheetError } from '../../spreadsheet/spreadsheet-extraction';
 import { extractDocument } from '../../ai/extraction/extract-document';
 import type { AccumulatedUsage } from '../../ai/extraction/extract-document';
-import { reconcileBatch, linesToInputs, statementMonthOf, cardSuggestionOf, leftOutWarnings } from '../../ai/extraction/lines-for-proposals';
-import type { CardSuggestion, Reconciliation } from '../../ai/extraction/lines-for-proposals';
+import { documentTotals, linesToInputs, statementMonthOf, cardSuggestionOf, leftOutWarnings } from '../../ai/extraction/lines-for-proposals';
+import type { CardSuggestion } from '../../ai/extraction/lines-for-proposals';
 import type { Extraction } from '../../ai/extraction/extraction-schema';
 import { TEMPLATES } from '../../ai/templates';
 import type { KeyTemplate } from '../../ai/templates';
 import { settleUsage, reserveUsage } from '../ai/usage-control';
 import type { UsageDependencies } from '../ai/usage-control';
 import { createProposal } from '../proposals/create-proposal';
-import type { ProposalDependencies, ProposalOutput } from '../proposals/create-proposal';
+import type { ProposalDependencies } from '../proposals/create-proposal';
+import { methodOf } from './assign-payment-method';
+import { readBatchView } from './batch-view';
+import type { BatchView } from './batch-view';
+import { sourceOf } from './file-types';
 
 /** Monthly-limit reservation for one document (Sonnet): covers a multi-page statement and re-reading by ranges. */
 export const DOCUMENT_MAX_COST_MICROUSD = 150_000;
@@ -30,26 +36,24 @@ export interface ProcessingDependencies {
   ids: () => string;
 }
 
-export interface ItemBatch {
-  proposalId: string;
-  status: ProposalOutput['status'];
-  summary: string;
-  effects: string[];
-  missing: { field: string; question: string }[];
-  duplicateSuspicions: string[];
-  /** Duplicates and incomplete lines start unchecked. */
-  checkedByDefault: boolean;
-}
-
 export type ProcessingResult =
-  | { type: 'batch'; batchId: string; typeDocument: Extraction['document_type']; reconciliation: Reconciliation; warnings: string[]; items: ItemBatch[]; card: CardSuggestion | null }
-  | { type: 'failure'; reason: KeyTemplate; text: string }
+  | ({ type: 'batch'; card: CardSuggestion | null } & BatchView)
+  | { type: 'failure'; reason: KeyTemplate | SpreadsheetError | 'choose_method'; text: string }
   | { type: 'not_found' };
 
 const failure = (reason: KeyTemplate): ProcessingResult => ({ type: 'failure', reason, text: TEMPLATES[reason] });
-const SOURCE = { 'application/pdf': 'pdf' } as const;
+const refuseSpreadsheet = (reason: keyof typeof SPREADSHEET_FAILURES): ProcessingResult => ({ type: 'failure', reason, text: SPREADSHEET_FAILURES[reason] });
+
+const SPREADSHEET_FAILURES: Readonly<Record<SpreadsheetError | 'choose_method', string>> = {
+  choose_method: 'Para ler uma planilha, preciso saber de qual conta ou cartão ela é. Envie pela Conversa, escolhendo a conta ou o cartão antes.',
+  columns: 'Não achei as colunas de data, descrição e valor nessa planilha. Confira se a primeira linha tem esses nomes, ou envie o PDF.',
+  empty: 'Não achei nenhum lançamento nessa planilha.',
+  too_many: `Essa planilha tem mais de ${MAX_SPREADSHEET_LINES} lançamentos. Divida por mês e envie uma de cada vez.`,
+  unreadable: 'Não consegui abrir essa planilha. Salve de novo como .xlsx ou CSV, ou envie o PDF.',
+};
 
 /**
+ * A spreadsheet is read by code: no AI, no cost.
  * Document → batch of pending proposals. The AI only extracts text (no tools, document marked as data); each line goes
  * through `createProposal` (core) and NOTHING affects the projection until the review. No transaction stays open during the AI call.
  */
@@ -64,11 +68,21 @@ export async function processDocument(
   const start = await run(async (tx) => {
     const document = await dep.documents.get(tx, input.documentId);
     if (!document) return { type: 'not_found' as const };
+    if (sourceOf(document.mime) === 'spreadsheet') {
+      const { snapshot } = await dep.proposals.snapshot.load(tx);
+      const method = input.paymentMethodId === null ? null : methodOf(snapshot, input.paymentMethodId);
+      return { type: 'spreadsheet' as const, document, method };
+    }
     const reserve = await reserveUsage(dep.usage, tx, DOCUMENT_MAX_COST_MICROUSD);
     return reserve.ok ? { type: 'ok' as const, document } : { type: 'refusal' as const, reason: reserve.reason };
   });
   if (start.type === 'not_found') return { type: 'not_found' };
   if (start.type === 'refusal') return failure(start.reason);
+  if (start.type === 'spreadsheet') {
+    if (start.method === null) return refuseSpreadsheet('choose_method');
+    const read = readSpreadsheet(await dep.storage.download(token, start.document.path), start.method.type);
+    return read.ok ? run((tx) => storeBatch(dep, tx, read.value, start.document, input.paymentMethodId)) : refuseSpreadsheet(read.error);
+  }
 
   const usage: AccumulatedUsage = { costMicroUsd: 0, input: 0, output: 0, cacheWrite: 0, cacheReading: 0, model: 'none' };
   const settle = (tx: Tx): Promise<void> =>
@@ -86,26 +100,33 @@ export async function processDocument(
     return failure(error instanceof AiError ? (error.code === 'refusal' ? 'refusal' : error.code === 'timeout' ? 'timeout' : 'ai_unavailable') : 'ai_unavailable');
   }
 
-  const source = start.document.mime in SOURCE ? 'pdf' : 'photo';
-  const batchId = dep.ids();
-  const items = await run(async (tx) => {
-    await dep.batches.create(tx, { id: batchId, documentId: input.documentId, source });
-    const created: ItemBatch[] = [];
-    const statementMonth = statementMonthOf(extraction, dep.proposals.clock.today());
-    for (const l of linesToInputs(extraction, input.paymentMethodId)) {
-      const p = await createProposal(dep.proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth });
-      created.push({
-        proposalId: p.proposal_id, status: p.status, summary: p.summary, effects: p.effects, missing: p.missing,
-        duplicateSuspicions: p.duplicate_suspicions, checkedByDefault: p.status === 'pending' && p.duplicate_suspicions.length === 0,
-      });
-    }
-    await dep.documents.markProcessed(tx, input.documentId);
+  return run(async (tx) => {
+    const result = await storeBatch(dep, tx, extraction, start.document, input.paymentMethodId);
     await settle(tx);
-    return created;
+    return result;
   }).catch(async (error: unknown) => {
     await run(settle); // the batch transaction undid everything, including the settlement: release the reservation
     throw error;
   });
+}
 
-  return { type: 'batch', batchId, typeDocument: extraction.document_type, reconciliation: reconcileBatch(extraction), warnings: [...extraction.warnings, ...leftOutWarnings(extraction)], items, card: cardSuggestionOf(extraction, dep.proposals.clock.today()) };
+/** Every line becomes a pending proposal. None of them changes the snapshot, so it is read once for the whole document. */
+async function storeBatch(
+  dep: ProcessingDependencies, tx: Tx, extraction: Extraction, document: StoredDocument, paymentMethodId: string | null,
+): Promise<ProcessingResult> {
+  const batchId = dep.ids();
+  const today = dep.proposals.clock.today();
+  const source = sourceOf(document.mime);
+  const warnings = [...extraction.warnings, ...leftOutWarnings(extraction)];
+  await dep.batches.create(tx, { id: batchId, documentId: document.id, source, warnings, ...documentTotals(extraction) });
+  const loaded = await dep.proposals.snapshot.load(tx);
+  const proposals: ProposalDependencies = { ...dep.proposals, snapshot: { load: async () => loaded } };
+  const statementMonth = statementMonthOf(extraction, today);
+  for (const l of linesToInputs(extraction, paymentMethodId)) {
+    await createProposal(proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth });
+  }
+  await dep.documents.markProcessed(tx, document.id);
+  const view = await readBatchView(dep.batches, tx, batchId);
+  if (view === null) throw new Error('The batch just stored was not found');
+  return { type: 'batch', card: cardSuggestionOf(extraction, today), ...view };
 }

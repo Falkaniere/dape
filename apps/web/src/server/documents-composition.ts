@@ -1,5 +1,6 @@
 import { DocumentsRepositorySql } from './adapters/db/documents-repository-sql';
 import { BatchesRepositorySql } from './adapters/db/batches-repository-sql';
+import { DiscrepanciesRepositoryDrizzle } from './adapters/db/discrepancies-repository-drizzle';
 import { SupabaseStorage } from './adapters/storage/supabase-storage';
 import type { DocumentsHandlerDependencies } from './use-cases/documents/documents-handler';
 import type { HandlerDependenciesUpload } from './use-cases/documents/handle-upload';
@@ -50,7 +51,7 @@ export function documentsDependencies(): DocumentsHandlerDependencies {
       executor: base.executor, batches, snapshot: proposals.snapshot, confirmation: proposals,
       proposals: { repo: proposals.proposals, snapshot: proposals.snapshot, clock: base.clock, ids: base.ids },
     },
-    decision: { executor: base.executor, batches, confirmation: proposals, clock: base.clock },
+    decision: { executor: base.executor, batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), confirmation: proposals, clock: base.clock },
   };
   return handler;
 }

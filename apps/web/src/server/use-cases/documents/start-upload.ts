@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import type { UserStorage } from '../../ports/storage';
 import type { UserClaims, DbTransactionExecutor } from '../../ports/db-transaction-executor';
 import type { DocumentsRepository } from '../../ports/documents-repository';
-import type { BatchReopenRepository } from '../../ports/batches-repository';
+import type { BatchReopenRepository, DocumentSource } from '../../ports/batches-repository';
 import type { Clock } from '../../ports/clock';
 import { processImage } from './process-image';
-import { detectType, IMAGE_LIMIT_BYTES, LIMIT_PDF_BYTES } from './file-types';
+import { detectType, isOldSpreadsheet, limitOf, sourceOf } from './file-types';
 
 export interface DependenciesUpload {
   executor: DbTransactionExecutor;
@@ -17,9 +17,9 @@ export interface DependenciesUpload {
 }
 
 export type ResultUpload =
-  | { type: 'uploaded'; documentId: string; source: 'photo' | 'pdf' }
+  | { type: 'uploaded'; documentId: string; source: DocumentSource }
   | { type: 'duplicate'; documentId: string; batchId: string | null }
-  | { type: 'refused'; reason: 'type_not_allowed' | 'too_large' | 'empty' | 'unreadable_image' };
+  | { type: 'refused'; reason: 'type_not_allowed' | 'old_spreadsheet' | 'too_large' | 'empty' | 'unreadable_image' };
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -30,13 +30,13 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 export async function startUpload(dep: DependenciesUpload, claims: UserClaims, token: string, bytes: Uint8Array): Promise<ResultUpload> {
   if (bytes.length === 0) return { type: 'refused', reason: 'empty' };
   const type = detectType(bytes);
-  if (type === null) return { type: 'refused', reason: 'type_not_allowed' };
-  if (bytes.length > (type.type === 'pdf' ? LIMIT_PDF_BYTES : IMAGE_LIMIT_BYTES)) return { type: 'refused', reason: 'too_large' };
+  if (type === null) return { type: 'refused', reason: isOldSpreadsheet(bytes) ? 'old_spreadsheet' : 'type_not_allowed' };
+  if (bytes.length > limitOf(type)) return { type: 'refused', reason: 'too_large' };
 
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const existing = await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.findByHash(tx, sha256));
   // Sent but never read (the reading failed or the page was closed): it is stored already, so go on to the reading.
-  if (existing?.status === 'uploaded') return { type: 'uploaded', documentId: existing.id, source: type.type === 'pdf' ? 'pdf' : 'photo' };
+  if (existing?.status === 'uploaded') return { type: 'uploaded', documentId: existing.id, source: sourceOf(type.mime) };
   if (existing) {
     const batchId = await dep.executor.withUserDbTransaction(claims, (tx) => dep.batches.reopenableId(tx, existing.id));
     return { type: 'duplicate', documentId: existing.id, batchId };
@@ -65,5 +65,5 @@ export async function startUpload(dep: DependenciesUpload, claims: UserClaims, t
     const winner = await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.findByHash(tx, sha256));
     return { type: 'duplicate', documentId: winner?.id ?? documentId, batchId: null };
   }
-  return { type: 'uploaded', documentId, source: type.type === 'pdf' ? 'pdf' : 'photo' };
+  return { type: 'uploaded', documentId, source: sourceOf(type.mime) };
 }

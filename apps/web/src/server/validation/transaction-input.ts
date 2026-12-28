@@ -49,7 +49,7 @@ export const proposalDataSchema = z.strictObject({
   linkId: z.string().nullable(),
   linkType: z.enum(['statement', 'debt', 'bill', 'income', 'receivables']).nullable(),
   nicknameCounterpart: z.string().nullable(),
-  source: z.enum(['manual', 'chat', 'photo', 'pdf']),
+  source: z.enum(['manual', 'chat', 'photo', 'pdf', 'spreadsheet']),
   kind: z.enum(['transaction', 'receivables']),
   /** Only on `receivables` proposals: id of the transaction proposal it belongs to. */
   transactionProposalId: z.string().nullable(),
