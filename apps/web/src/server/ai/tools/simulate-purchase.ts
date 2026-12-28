@@ -64,7 +64,8 @@ export async function simulatePurchase(dep: SimulationDependencies, tx: Tx, rawI
   let laterDate: PurchaseIdea['laterDate'] = null;
   if (e.date_text !== null) {
     const d = parseDateText(e.date_text, today, 'future');
-    if (d.ok) laterDate = d.value;
+    if (d.ok && d.value >= today) laterDate = d.value;
+    else if (d.ok) missing.push({ field: 'date_text', question: 'Essa data já passou. Em que dia seria a compra?' });
     else missing.push({ field: 'date_text', question: 'Em que dia seria a compra?' });
   }
 
@@ -84,7 +85,7 @@ export async function simulatePurchase(dep: SimulationDependencies, tx: Tx, rawI
     const what = outlook.type === 'incomplete' ? [...outlook.missing.map((m) => MISSING_LABEL[m]), ...outlook.questions] : comparison.type === 'incomplete' ? comparison.pendingItems.map((p) => p.description) : [];
     return resultOk({ summary: `Falta informar no app para calcular: ${what.join('; ')}.`, missing: [] });
   }
-  const said = nInstallments !== null && nInstallments > 1 ? { nInstallments, rate } : null;
-  const simulation = { comparison, amount: amount.value, paidWith: paying.paidWith, said, estimate: outlook.estimate };
+  const said = nInstallments !== null && nInstallments > 1 ? { nInstallments } : null;
+  const simulation = { comparison, amount: amount.value, paidWith: paying.paidWith, said, rate, estimate: outlook.estimate };
   return { ...resultOk({ summary: purchaseText(simulation), missing: [] }), simulation };
 }

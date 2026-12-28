@@ -25,7 +25,7 @@ interface Props {
 
 const needsCard = (batch: Batch): boolean => batch.items.some((i) => i.missing.some((m) => m.field === 'paymentMethod'));
 
-/** Latest card statement → card → review → "already paid?". Optional: the Map works without it. */
+/** Latest card statement → card → review → "already paid?". Optional: the projection works without it. */
 export function StatementImport({ today, accounts, cards, pending, send = (...a) => fetch(...a) }: Props) {
   const [batch, setBatch] = useState<Batch | null>(pending && { ...pending, warnings: [] });
   const [reading, setReading] = useState(false);

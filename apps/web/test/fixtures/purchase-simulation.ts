@@ -8,7 +8,7 @@ export function tvSimulation(idea: Partial<PurchaseIdea> = {}, over: Partial<Omi
   const purchase: PurchaseIdea = { amount: reais(1800), nInstallments: 10, rate: null, paymentMethod: { cardId: 'card' }, laterDate: civilDate('2027-09-10'), ...idea };
   const comparison = comparePurchase(snapshot, TODAY, briefEstimates, purchase);
   if (comparison.type !== 'complete') throw new Error(comparison.type);
-  return { comparison, amount: purchase.amount, paidWith: 'card', said: { nInstallments: 10, rate: null }, estimate: { hasPace: true, cardsWithoutPace: [], cardsOutsideBalance: [] }, ...over };
+  return { comparison, amount: purchase.amount, paidWith: 'card', said: { nInstallments: 10 }, rate: purchase.rate, estimate: { hasPace: true, cardsWithoutPace: [], cardsOutsideBalance: [] }, ...over };
 }
 
 /** The same month with another balance in the checking account. */

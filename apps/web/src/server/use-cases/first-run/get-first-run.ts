@@ -28,7 +28,7 @@ export interface FirstRun {
   initialStep: FirstRunStep;
 }
 
-/** Without an account nothing can be projected: the Map would show an exit month computed from nothing. */
+/** Without an account nothing can be projected: the screens would show numbers computed from nothing. */
 export function needsFirstRun(s: Snapshot): boolean {
   return s.accounts.length === 0;
 }

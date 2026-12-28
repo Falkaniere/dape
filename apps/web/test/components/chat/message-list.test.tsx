@@ -12,8 +12,9 @@ describe('ListaMensagens', () => {
   });
 
   it('draws the comparison in place of the text that says the same', () => {
-    render(<MessageList messages={[{ id: 'm2', role: 'assistant', text: 'a mesma coisa em texto', cards: [] }]} simulations={{ m2: [tvSimulation()] }} />);
+    render(<MessageList messages={[{ id: 'm2', role: 'assistant', text: 'a mesma coisa em texto', cards: [] }]} drawn={{ m2: { simulations: [tvSimulation()], note: 'e o resto da pergunta' } }} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('e o resto da pergunta')).toBeInTheDocument();
     expect(screen.queryByText('a mesma coisa em texto')).toBeNull();
   });
 

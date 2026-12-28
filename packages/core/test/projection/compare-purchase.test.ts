@@ -53,6 +53,14 @@ describe('comparePurchase', () => {
   it('from an account it leaves in the month of the purchase', () => {
     expect(compare({ paymentMethod: { accountId: 'cc' } }).by('now')?.firstMonth).toEqual({ referenceMonth: '2027-01', endBalance: reais(815 - 1800) });
   });
+  it('from an account, going below zero at once counts even when the month ends above zero', () => {
+    const s = richer(1000);
+    const later: Snapshot = { ...s, incomes: s.incomes.map((i) => ({ ...i, day: 28 })) };
+    expect(compare({ amount: reais(3000), paymentMethod: { accountId: 'cc' } }, later).by('now')).toMatchObject({ worsens: true, turns: { alreadyNegative: true } });
+  });
+  it('a payment after the period has no first month', () => {
+    expect(compare({ laterDate: d('2028-06-10') }).by('later')).toMatchObject({ firstMonth: null, worsens: false });
+  });
   it('without a reported balance there is no comparison', () => {
     expect(comparePurchase({ ...briefSnapshot, reportedBalances: [] }, TODAY, briefEstimates, { ...tv, amount: R(1) }).type).toBe('incomplete');
   });

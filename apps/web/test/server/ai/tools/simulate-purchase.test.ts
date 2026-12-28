@@ -60,6 +60,16 @@ describe('simulate_purchase', () => {
     expect(summary).toContain('Exemplo: 10x de R$ 180 é sem juros.');
   });
 
+  it('interest said without installments is kept in the example', async () => {
+    const { summary } = await summaryOf({ installments_text: '1x', interest_text: '2% ao mês', amount_text: '1.800' });
+    expect(summary).toContain('Exemplo: 10x de R$ 200,39, com juros de 2% ao mês.');
+    expect(summary).not.toContain('sem juros');
+  });
+
+  it('a date that already passed is asked again', async () => {
+    expect((await summaryOf({ date_text: '10/01/2027' })).missing.map((m) => m.field)).toEqual(['date_text']);
+  });
+
   it('uses the date the user gave for buying later', async () => {
     expect((await summaryOf({ date_text: '10/09/2027' })).summary).toContain('À vista no cartão em setembro');
   });

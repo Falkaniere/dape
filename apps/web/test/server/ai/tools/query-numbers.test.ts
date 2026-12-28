@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@dape/core';
 import { queryNumbers } from '@/server/ai/tools/query-numbers';
 import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais } from '../../../fixtures/now-snapshot';
+import { d, tx } from '../../../../../../packages/core/test/projection/helpers';
 import { TX, readOnlyDependencies } from './support';
 
 const ask = async (question: string, month: string | null = null, snapshot: Snapshot = nowSnapshot) => {
@@ -50,6 +51,20 @@ describe('query_numbers', () => {
     const t = await text('bills');
     expect(t).toContain('Luz, 15 de janeiro: R$ 245.');
     expect(t).toContain('falta pagar R$ 5.352.');
+  });
+  it('keeps the warnings of the screens: estimated ceiling, missing history and last month unpaid', async () => {
+    const pix = ['2026-10-10', '2026-11-10', '2026-12-10'].map((date, i) => tx(`pix-${i}`, { accountId: 'cc', date: d(date), amount: reais(900) }));
+    expect(await text('left_to_spend', null, { ...nowSnapshot, transactions: [...nowSnapshot.transactions, ...pix] })).toContain('Estimativa: o teto já desconta');
+    const noHistory: Snapshot = { ...nowSnapshot, statements: [], transactions: [], installments: [] };
+    expect(await text('month', '02/2027', noHistory)).toContain('Faltam aqui os gastos do dia a dia');
+    const { dep } = readOnlyDependencies(nowSnapshot, d('2027-02-08'));
+    expect((await queryNumbers(dep, TX, { question: 'bills', reference_month_text: null })).content).toContain('Sem pagamento anotado em janeiro');
+  });
+  it('a negative ceiling is not called the most the statement can have', async () => {
+    const poor: Snapshot = { ...nowSnapshot, incomes: nowSnapshot.incomes.map((i) => ({ ...i, amount: reais(100) })) };
+    const t = await text('left_to_spend', null, poor);
+    expect(t).toContain('Mesmo sem ela, fevereiro já terminaria em −R$');
+    expect(t).not.toContain('O teto é −');
   });
   it('says what is missing instead of a number', async () => {
     const empty: Snapshot = { ...nowSnapshot, reportedBalances: [] };

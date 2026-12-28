@@ -18,7 +18,7 @@ export interface LockedProposal {
 }
 
 export interface ProposalPersistence {
-  /** Stores the proposal as `pending`: it does NOT affect the Map until confirmed. The owner comes from the transaction. */
+  /** Stores the proposal as `pending`: it does NOT affect the projection until confirmed. The owner comes from the transaction. */
   insert(tx: Tx, proposal: NewProposal): Promise<void>;
 }
 

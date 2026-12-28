@@ -51,7 +51,7 @@ const SOURCE = { 'application/pdf': 'pdf' } as const;
 
 /**
  * Document → batch of pending proposals. The AI only extracts text (no tools, document marked as data); each line goes
- * through `createProposal` (core) and NOTHING affects the Map until the review. No transaction stays open during the AI call.
+ * through `createProposal` (core) and NOTHING affects the projection until the review. No transaction stays open during the AI call.
  */
 export async function processDocument(
   dep: ProcessingDependencies,

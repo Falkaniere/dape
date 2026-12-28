@@ -17,7 +17,7 @@ export interface SettlementItem {
 
 export interface MonthSettlement {
   balanceDate: CivilDate;
-  /** Something was due or expected up to the day of the balance: the Map counts it as still to come until the user answers. */
+  /** Something was due or expected up to the day of the balance: the projection counts it as still to come until the user answers. */
   needsAnswer: boolean;
   /** Cash accounts to update first: with balances of different days, the same answer is right for one and wrong for another. */
   outdatedBalances: { id: string; name: string }[];

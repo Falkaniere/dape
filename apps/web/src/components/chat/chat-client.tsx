@@ -10,12 +10,12 @@ import { DocumentBusyContext } from '../documents/document-busy';
 import { MessageField } from './message-field';
 import type { MessageFieldHandle } from './message-field';
 import { MessageList } from './message-list';
-import type { ScreenMessage } from './message-list';
+import type { DrawnAnswer, ScreenMessage } from './message-list';
 import type { PurchaseSimulation } from './purchase-wording';
 import { SimulationChips } from './simulation-chips';
 
 type Result =
-  | { type: 'response'; messageId?: string; simulations?: PurchaseSimulation[] }
+  | { type: 'response'; messageId?: string; simulations?: PurchaseSimulation[]; note?: string | null }
   | { type: 'failure'; text: string; form: { description: string } }
   | { error: { message: string } };
 
@@ -42,7 +42,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
   const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Only for this visit: the table is not stored, the text that says the same is.
-  const [simulations, setSimulations] = useState<Record<string, PurchaseSimulation[]>>({});
+  const [drawn, setDrawn] = useState<Record<string, DrawnAnswer>>({});
   const field = useRef<MessageFieldHandle>(null);
   const [attachmentAberto, setAttachmentAberto] = useState(false);
   const [documentBusy, setDocumentBusy] = useState(false);
@@ -64,8 +64,8 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
       if ('error' in result) setError(result.error.message);
       else if (result.type === 'failure') setFailure({ text: result.text, description: result.form.description });
       else {
-        const { messageId, simulations: compared = [] } = result;
-        if (messageId && compared.length > 0) setSimulations((s) => ({ ...s, [messageId]: compared }));
+        const { messageId, simulations = [], note = null } = result;
+        if (messageId && simulations.length > 0) setDrawn((d) => ({ ...d, [messageId]: { simulations, note } }));
       }
       router.refresh();
     } catch {
@@ -76,12 +76,12 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
     }
   }
 
-  const latest = pending === null ? simulations[messages.at(-1)?.id ?? '']?.at(-1) : undefined;
+  const latest = pending === null ? drawn[messages.at(-1)?.id ?? '']?.simulations.at(-1) : undefined;
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-end gap-2.5 px-4 pt-2 pb-4">
-        <MessageList messages={messages} paymentMethods={paymentMethods} simulations={simulations} {...(categoryOptions && { categoryOptions })} onChange={() => router.refresh()} />
+        <MessageList messages={messages} paymentMethods={paymentMethods} drawn={drawn} {...(categoryOptions && { categoryOptions })} onChange={() => router.refresh()} />
         {latest !== undefined && <SimulationChips simulation={latest} onSend={(t) => void onSend(t)} onStart={(t) => field.current?.start(t)} disabled={thinking} />}
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}

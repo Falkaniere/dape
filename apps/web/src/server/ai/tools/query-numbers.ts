@@ -5,6 +5,7 @@ import { dayAndMonth } from '@/components/day-wording';
 import { shortBrl } from '@/components/money';
 import { fullMonth, monthFrom } from '@/components/months';
 import { MISSING_LABEL, basisInWords, missingFromEstimate, outflowLines, outlookHeadline, scenarioInWords } from '@/components/outlook/wording';
+import { ceilingEstimateInWords, withoutPaceInWords } from '@/components/now/wording';
 import { headline, periodInWords } from '@/components/spending/wording';
 import type { CategoryCeiling, CategoryCeilingsRepository } from '../../ports/category-ceilings-repository';
 import type { Clock } from '../../ports/clock';
@@ -52,10 +53,13 @@ function leftToSpend(s: Snapshot, today: CivilDate): string {
   const month = monthFrom(referenceMonthOf(today), referenceMonth);
   return [
     left >= 0 ? `Ainda cabem ${shortBrl(left)} no que vence no cartão em ${month}.` : `O cartão passou ${shortBrl(cents(-left))} do teto de ${month}.`,
-    `O teto é ${shortBrl(ceiling)} (o máximo que a fatura pode ter sem faltar dinheiro) e já são ${shortBrl(current)}.`,
+    ceiling < 0 ? `Mesmo sem ela, ${month} já terminaria em ${shortBrl(ceiling)}. A fatura já soma ${shortBrl(current)}.`
+      : `O teto é ${shortBrl(ceiling)} (o máximo que a fatura pode ter sem faltar dinheiro) e já são ${shortBrl(current)}.`,
+    ceilingEstimateInWords(highlight),
     left > 0 ? `Dá ${shortBrl(perDay)} por dia até fechar${daysToClose === 0 ? ', hoje' : `, em ${daysToClose} ${daysToClose === 1 ? 'dia' : 'dias'}`}.` : null,
     ...statements.map((f) => `Fatura ${f.cardName}: fecha em ${dayAndMonth(f.closesAt)} e vence em ${dayAndMonth(f.dueAt)}.`),
     pace === null ? null : `Estimativa: no ritmo atual, a fatura passa ${shortBrl(pace.excess)} do teto e ${month} termina em ${shortBrl(pace.monthEnd)}.`,
+    pace === null ? null : withoutPaceInWords(highlight),
     dueDateShortfall === 0 ? null : `No dia do vencimento podem faltar ${shortBrl(dueDateShortfall)}, porque parte da renda de ${month} entra depois.`,
     ...balanceText,
   ].filter((x) => x !== null).join(' ');
@@ -81,7 +85,7 @@ function monthText(outlook: Outlook, month: ReferenceMonth): ToolResult {
   if (!step || !first) return error('Esse mês está fora do período calculado, que é de 12 meses a partir de agora.');
   const lines = outflowLines(step.parts).map((l) => `${l.label}: ${shortBrl(l.amount)} (${l.basis}).`);
   const name = monthFrom(first.referenceMonth, month);
-  return resultOk(`Em ${name} entram ${shortBrl(step.inflows)}, saem ${shortBrl(step.outflows)} e o saldo no fim do mês é ${shortBrl(step.endBalance)}, uma estimativa. O que sai: ${lines.join(' ')}`);
+  return resultOk(`Em ${name} entram ${shortBrl(step.inflows)}, saem ${shortBrl(step.outflows)} e o saldo no fim do mês é ${shortBrl(step.endBalance)}, uma estimativa. O que sai: ${lines.join(' ')} ${missingFromEstimate(outlook.estimate).join(' ')}`.trim());
 }
 
 /** The Gastos screen. Whose purchase it is stays out: the nickname is of no use to the answer. */
@@ -103,12 +107,13 @@ function spendingText(s: Snapshot, ceilings: readonly CategoryCeiling[], today: 
 
 /** The Contas screen: what is due, the installments and the debts. */
 function billsText(s: Snapshot, today: CivilDate): string {
-  const { current, next, installments, debts } = getBills(s, today);
+  const { previous, current, next, installments, debts } = getBills(s, today);
   const month = referenceMonthOf(today);
   return [
     `${billsHeadline(current, today)}.`,
     ...current.unpaid.map((p) => `${payableName(p)}${p.dueAt === null ? '' : `, ${dayAndMonth(p.dueAt)}`}: ${shortBrl(p.amount)}.`),
     current.paid.length === 0 ? null : `${paidSummary(current)}.`,
+    previous.unpaid.length === 0 ? null : `${otherMonthSummary(previous, 'previous')}.`,
     next.unpaid.length === 0 ? null : `${otherMonthSummary(next, 'next')}.`,
     installments.relief === null ? null : `${reliefHeadline(installments, month)}. ${reliefDetail(installments, month)}`,
     ...debts.map((d) => `Dívida ${d.name}${d.balance === null ? '' : `: ${shortBrl(d.balance)}`}. ${debtLines(d, month).join(' ')}`),

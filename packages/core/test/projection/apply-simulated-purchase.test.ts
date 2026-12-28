@@ -35,6 +35,13 @@ describe('applySimulatedPurchase', () => {
     expect(deltaCash[11]! - deltaCash[10]!).toBe(0);
   });
 
+  it('creates the statements it enters, as recording does, and keeps the known ones', () => {
+    const s = golden01WithCard();
+    const once = applySimulatedPurchase(s, { ...tv, nInstallments: 2 });
+    expect(once.statements.map((f) => [f.referenceMonth, f.closesAt, f.dueAt])).toEqual([['2027-02', '2027-02-03', '2027-02-10'], ['2027-03', '2027-03-03', '2027-03-10']]);
+    expect(applySimulatedPurchase({ ...s, statements: once.statements }, { ...tv, nInstallments: 2 }).statements).toHaveLength(2);
+  });
+
   it('a purchase with interest uses the Price table (larger total amount)', () => {
     const s = golden01WithCard();
     const withInterest = applySimulatedPurchase(s, { ...tv, rate: ppm(19900) });

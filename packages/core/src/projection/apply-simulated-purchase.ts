@@ -1,4 +1,4 @@
-import { purchaseStatement } from '../calendar/purchase-statement';
+import { purchaseStatement, statementDefaultDates } from '../calendar/purchase-statement';
 import { referenceMonthOf, addMonths, lastValidDay } from '../calendar/dates';
 import { nationalBankHolidays } from '../calendar/holidays';
 import { generateInstallments } from '../interest/generate-installments';
@@ -33,13 +33,18 @@ export function applySimulatedPurchase(s: Snapshot, c: SimulatedPurchase): Snaps
     const cardId = c.paymentMethod.cardId;
     const card = s.cards.find((x) => x.id === cardId);
     if (!card) throw new Error('Simulation card does not exist in the snapshot');
-    const statement = purchaseStatement(c.date, card, s.statements.filter((f) => f.cardId === cardId), holidays);
+    const known = s.statements.filter((f) => f.cardId === cardId);
+    const statement = purchaseStatement(c.date, card, known, holidays);
     const generated = generateInstallments({ total: c.amount, n: c.nInstallments, rate: c.rate, firstReferenceMonth: statement.referenceMonth });
     const transaction: TransactionSnapshot = { ...base, amount: c.amount, totalAmount: generated.totalAmount, accountId: null, cardId };
     const installments: InstallmentSnapshot[] = generated.installments.map((p) => ({
       transactionId: ID_SIMULATED_PURCHASE, number: p.number, total: p.total, amount: p.amount, statementId: null, dueAt: null, referenceMonth: p.referenceMonth,
     }));
-    return { ...s, transactions: [...s.transactions, transaction], installments: [...s.installments, ...installments] };
+    // Recording a purchase creates the statements it enters: a past one becomes unpaid, and that weighs on the balance.
+    const statements = installments.map((p) => p.referenceMonth).filter((m) => !known.some((f) => f.referenceMonth === m)).map((m) => ({
+      id: `${ID_SIMULATED_PURCHASE}-${m}`, cardId, referenceMonth: m, ...statementDefaultDates(m, card, holidays(Number(m.slice(0, 4)))), reportedTotal: null,
+    }));
+    return { ...s, transactions: [...s.transactions, transaction], installments: [...s.installments, ...installments], statements: [...s.statements, ...statements] };
   }
 
   const accountId = c.paymentMethod.accountId;

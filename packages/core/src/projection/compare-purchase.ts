@@ -37,7 +37,7 @@ export interface PurchaseOption extends BalanceImpact {
   nInstallments: number;
   /** The first one, interest included; the whole amount when paid at once. */
   installment: Cents;
-  /** The purchase makes a month end below zero, or lower than it already would. */
+  /** The purchase takes the balance below zero, at once or at the end of a month, or lower than it already would be. */
   worsens: boolean;
   /** First month the purchase weighs on, and how it ends; null when it only does so after the period. */
   firstMonth: { referenceMonth: ReferenceMonth; endBalance: Cents } | null;
@@ -65,8 +65,8 @@ export function comparePurchase(
 ): PurchaseComparison | { type: 'incomplete'; pendingItems: PendingItem[] } {
   const base = balanceOutlook(s, today, estimates, OUTLOOK_MONTHS, holidaysByYear);
   if (base.type === 'incomplete') return base;
-  const alreadyNegative = (cashToday(s, today) ?? 0) < 0;
-  const impactOf = (steps: readonly OutlookStep[]): BalanceImpact => {
+  const cash = cashToday(s, today) ?? cents(0);
+  const impactOf = (steps: readonly OutlookStep[], alreadyNegative: boolean): BalanceImpact => {
     const endBalance = cents(Math.min(...steps.map((x) => x.endBalance)));
     return { lowest: { months: steps.filter((x) => x.endBalance === endBalance).map((x) => x.referenceMonth), endBalance }, turns: balanceTurns(steps, alreadyNegative) };
   };
@@ -79,10 +79,12 @@ export function comparePurchase(
     if (outlook.type === 'incomplete') throw new Error('The purchase made the outlook incomplete');
     const changed = outlook.steps.filter((x, i) => x.endBalance !== base.steps[i]?.endBalance);
     const [first] = changed;
+    const installment = applied.installments.find((i) => i.transactionId === ID_SIMULATED_PURCHASE)?.amount ?? idea.amount;
+    // From an account the money leaves at once: the balance can go below zero days before a salary that hides it at the end of the month.
+    const cashAfter = 'accountId' in idea.paymentMethod && kind !== 'later' ? cash - installment : cash;
     return {
-      kind, date, nInstallments, ...impactOf(outlook.steps),
-      installment: applied.installments.find((i) => i.transactionId === ID_SIMULATED_PURCHASE)?.amount ?? idea.amount,
-      worsens: changed.some((x) => x.endBalance < 0),
+      kind, date, nInstallments, ...impactOf(outlook.steps, cashAfter < 0), installment,
+      worsens: changed.some((x) => x.endBalance < 0) || (cashAfter < cash && cashAfter < 0),
       firstMonth: first ? { referenceMonth: first.referenceMonth, endBalance: first.endBalance } : null,
     };
   };
@@ -101,7 +103,7 @@ export function comparePurchase(
   const found = chosen === undefined && now.worsens ? search() : undefined;
   return {
     type: 'complete',
-    without: impactOf(base.steps),
+    without: impactOf(base.steps, cash < 0),
     options: [...(idea.nInstallments > 1 ? [optionOf('installments', idea.nInstallments, payingNow)] : []), now, ...[chosen ?? found].filter((o) => o !== undefined)],
     later: chosen ? 'chosen' : found ? 'found' : now.worsens ? 'none' : 'not_needed',
     from: month,

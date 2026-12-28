@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { addDays } from '../../src/calendar/dates';
+import { nationalBankHolidays } from '../../src/calendar/holidays';
+import { statementDefaultDates } from '../../src/calendar/purchase-statement';
 import type { SimulatedPurchase } from '../../src/projection/apply-simulated-purchase';
 import type { Snapshot } from '../../src/projection/snapshot';
 import { previewExpense } from '../../src/statement/expense-preview';
@@ -39,6 +41,14 @@ describe('previewExpense', () => {
     expect(p.fits).toBeNull();
     expect(over(p, 'mercado')).toBe(reais(100));
   });
+  it('a late purchase of a statement already due becomes unpaid, and that leaves the balance too', () => {
+    const today = d('2027-02-07');
+    const s: Snapshot = { ...briefSnapshot, cards: briefSnapshot.cards.map((x) => ({ ...x, closingDay: 31, dueDay: 2 })), statements: [], transactions: [], installments: [], reportedBalances: briefSnapshot.reportedBalances.map((b) => ({ ...b, date: today })) };
+    const p = previewExpense(s, today, briefEstimates, categoryCeilings, { ...groceries, amount: reais(500), date: d('2027-01-23') });
+    expect(p.dueAt).toBe('2027-02-02');
+    expect((p.fits?.before ?? 0) - (p.fits?.after ?? 0)).toBe(reais(500));
+  });
+  const [card] = briefSnapshot.cards;
   it('is what the statement says after recording', () => {
     const expense = fc.record({ amount: fc.integer({ min: 1, max: 900_000 }), days: fc.integer({ min: 0, max: 60 }), mine: fc.boolean(), onCard: fc.boolean() });
     fc.assert(fc.property(expense, ({ amount, days, mine, onCard }) => {
@@ -49,6 +59,7 @@ describe('previewExpense', () => {
         ...briefSnapshot,
         transactions: [...briefSnapshot.transactions, tx('new', { amount: R(amount), date, counterpart, cardId: onCard ? 'card' : null, accountId: onCard ? null : 'cc' })],
         installments: onCard ? [...briefSnapshot.installments, installment('new', 1, 1, amount, month)] : briefSnapshot.installments,
+        statements: [...briefSnapshot.statements, ...(onCard && !briefSnapshot.statements.some((f) => f.referenceMonth === month) && card ? [{ id: 'new', cardId: 'card', referenceMonth: month, ...statementDefaultDates(month, card, nationalBankHolidays(Number(month.slice(0, 4)))), reportedTotal: null }] : [])],
       };
       const o = statementOutlook(recorded, TODAY, briefEstimates);
       expect(o.type === 'complete' && o.left).toBe(p.fits?.after);
