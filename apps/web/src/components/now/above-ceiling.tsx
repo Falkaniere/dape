@@ -54,7 +54,8 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
           {lastClosing !== undefined && ` Cada real gasto no cartão até ${weekdayAndDay(lastClosing)}, aumenta essa falta.`}
         </p>
         <CeilingEstimate highlight={highlight} />
-        <Link href="/chat" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Planejar {month} na conversa</Link>
+        <Link href="/spending" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Ver o que está pesando</Link>
+        <Link href="/chat" className="flex min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
         <CeilingDetail highlight={highlight} />
       </div>
     </div>

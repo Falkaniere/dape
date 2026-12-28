@@ -19,7 +19,7 @@ beforeEach(() => router.refresh.mockClear());
 
 const paymentMethods = [{ id: 'cc', name: 'Conta', type: 'account' as const }, { id: 'card', name: 'Cartão principal', type: 'card' as const }];
 const show = (s: Snapshot, send = vi.fn(async () => Response.json({ transaction_id: 't', transaction_ids: ['t'], summary: 'ok', effects: [] }, { status: 201 }))) => {
-  render(<NowPanel now={getNow(s, TODAY)} settlement={getMonthSettlement(s, TODAY)} paymentMethods={paymentMethods} send={send as never} />);
+  render(<NowPanel now={getNow(s, TODAY)} settlement={getMonthSettlement(s, TODAY)} categories={[]} paymentMethods={paymentMethods} send={send as never} />);
   return send;
 };
 
@@ -66,7 +66,7 @@ describe('NowPanel', () => {
     expect(screen.queryByText('O que já passou pelo seu saldo?')).not.toBeInTheDocument();
   });
   it('incomplete data: the questions, with where to answer', () => {
-    render(<NowPanel now={{ balance: null, nextDue: null, highlight: { type: 'incomplete', questions: ['Qual é o saldo de Nubank?'] } }} settlement={null} paymentMethods={[]} />);
+    render(<NowPanel now={{ balance: null, nextDue: null, highlight: { type: 'incomplete', questions: ['Qual é o saldo de Nubank?'] } }} settlement={null} paymentMethods={[]} categories={[]} />);
     expect(screen.getByText('Qual é o saldo de Nubank?')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Completar meus dados' })).toHaveAttribute('href', '/first-run');
   });

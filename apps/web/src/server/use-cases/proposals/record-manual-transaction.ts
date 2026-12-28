@@ -1,5 +1,6 @@
+import type { ReferenceMonth } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
-import type { TransactionInput } from '../../validation/transaction-input';
+import type { ManualTransactionInput } from '../../validation/transaction-input';
 import { confirmProposal } from './confirm-proposal';
 import type { ConfirmationDependencies } from './confirm-proposal';
 import { createProposal } from './create-proposal';
@@ -18,10 +19,10 @@ export type ManualResult =
 export async function recordManualTransaction(
   dep: ConfirmationDependencies,
   tx: Tx,
-  input: TransactionInput,
-  options: { confirmAnyway: boolean },
+  input: ManualTransactionInput,
+  options: { confirmAnyway: boolean; statementMonth?: ReferenceMonth | null },
 ): Promise<ManualResult> {
-  const proposal = await createProposal({ repo: dep.proposals, snapshot: dep.snapshot, clock: dep.clock, ids: dep.ids }, tx, input, 'manual');
+  const proposal = await createProposal({ repo: dep.proposals, snapshot: dep.snapshot, clock: dep.clock, ids: dep.ids }, tx, input, 'manual', { statementMonth: options.statementMonth ?? null });
   if (proposal.status === 'needs_data') return { type: 'missing', missing: proposal.missing, summary: proposal.summary };
   const r = await confirmProposal(dep, tx, proposal.proposal_id, options);
   switch (r.type) {

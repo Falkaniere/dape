@@ -10,7 +10,7 @@ import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { findSuspicions } from './find-suspicions';
 import { currentStatementMonth, installmentsLeft } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
-import type { ProposalData, TransactionInput } from '../../validation/transaction-input';
+import type { ManualTransactionInput, ProposalData } from '../../validation/transaction-input';
 
 export interface ProposalOutput {
   proposal_id: string;
@@ -78,7 +78,7 @@ interface Resolved {
   summary: string;
 }
 
-function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: ProposalSource, ctx: BatchContext): Resolved {
+function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, source: ProposalSource, ctx: BatchContext): Resolved {
   const missing: Missing[] = [];
   const effects: string[] = [];
 
@@ -164,8 +164,10 @@ function interpret(e: TransactionInput, s: Snapshot, today: CivilDate, source: P
   } else if (e.link_id !== null) {
     const comp = find(s.bills, e.link_id);
     const income = find(s.incomes, e.link_id);
+    const receivable = e.type === 'income' ? find(s.receivables, e.link_id) : undefined;
     if (comp) [linkId, linkType] = [comp.id, 'bill'];
     else if (income) [linkId, linkType] = [income.id, 'income'];
+    else if (receivable) [linkId, linkType] = [receivable.id, 'receivables'];
     else missing.push({ field: 'link', question: QUESTIONS.link });
   }
 
@@ -254,7 +256,7 @@ function describeSuspicion(type: string, l: Snapshot['transactions'][number]): s
 export async function createProposal(
   dep: ProposalDependencies,
   tx: Tx,
-  input: TransactionInput,
+  input: ManualTransactionInput,
   source: ProposalSource,
   context: BatchContext = {},
 ): Promise<ProposalOutput> {

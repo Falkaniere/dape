@@ -11,7 +11,7 @@ Passo a passo para colocar o app no ar. Tudo aqui é feito **por uma pessoa**, c
 ## 1. Supabase
 
 1. Crie o projeto na região **South America (São Paulo)**. Guarde a senha do banco no seu gerenciador de senhas.
-2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql` e `0003_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
+2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql`, `0003_*.sql` e `0005_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
 3. **Bucket de documentos.** Em Storage, crie o bucket **privado** `documents` e a policy abaixo (cada usuário só enxerga a própria pasta `{user_id}/`):
 
    ```sql

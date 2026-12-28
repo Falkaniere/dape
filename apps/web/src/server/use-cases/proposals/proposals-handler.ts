@@ -8,6 +8,7 @@ import { confirmProposal } from './confirm-proposal';
 import type { ConfirmationDependencies } from './confirm-proposal';
 import { CATEGORIES } from '../../validation/transaction-input';
 import type { Category } from '../../validation/transaction-input';
+import { TIED_MESSAGE, tiedTo } from './tied-transactions';
 import { undoTransaction } from './undo-transaction';
 
 export interface ProposalsHandlerDependencies extends ConfirmationDependencies {
@@ -69,6 +70,8 @@ export async function handleUndo(
   return dep.executor.withUserDbTransaction(
     claims,
     async (tx): Promise<ResponseHttp> => {
+      const { snapshot } = await dep.snapshot.load(tx);
+      if (tiedTo(snapshot, req.transactionId) !== null) return { status: 409, body: { error: { field: 'id', message: TIED_MESSAGE } } };
       const r = await undoTransaction(dep, tx, req.transactionId);
       if (r === 'not_found') return { status: 404, body: { error: { field: 'id', message: 'Não encontrei isso.' } } };
       if (r === 'undone') await dep.operation.recordEvent(tx, 'undo', 'transaction', req.transactionId);

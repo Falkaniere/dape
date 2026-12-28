@@ -86,4 +86,23 @@ describe('FormularioLancamento', () => {
     expect(JSON.parse((send.mock.calls[1] as [string, RequestInit])[1].body as string).confirm_anyway).toBe(true);
     expect(await screen.findByText(/Salvei: ok/)).toBeInTheDocument();
   });
+  it('with the categories, asks for the one of an expense and sends it, also one of the user', async () => {
+    const send = vi.fn(async () => response(201, { transaction_id: 'L1', summary: 'x', effects: [] }));
+    const user = userEvent.setup();
+    render(<TransactionForm paymentMethods={paymentMethods} categories={[{ id: 'mercado', label: 'Mercado' }, { id: 'Pet', label: 'Pet' }]} send={send as never} />);
+    await fill(user);
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'Pet');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({ category: 'Pet' });
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada');
+    expect(screen.queryByLabelText('Categoria')).toBeNull();
+  });
+  it('a correction says what it replaces and does not offer an undo that would lose both', async () => {
+    const send = vi.fn(async () => response(201, { transaction_id: 'L2', summary: 'x', effects: [] }));
+    render(<TransactionForm paymentMethods={paymentMethods} replacesTransactionId="old" initial={{ amountText: '10', description: 'Pão', paymentMethodId: 'c1' }} send={send as never} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({ replaces_transaction_id: 'old' });
+    expect(await screen.findByText(/^Salvei/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+  });
 });

@@ -120,7 +120,7 @@ export function buildSnapshot(e: Specification): Snapshot {
     s.reportedBalances.push({ accountId: null, debtId: `div${i}`, date: ANCHOR, amount: cents(x.balance) });
   });
   e.receivables.forEach((a, i) => {
-    s.receivables.push({ id: `ar${i}`, amount: cents(a.amount), combinedDate: fromEpochDays(base + a.days), paidOffAt: null });
+    s.receivables.push({ id: `ar${i}`, transactionId: 'purchase', amount: cents(a.amount), combinedDate: fromEpochDays(base + a.days), paidOffAt: null });
   });
   return s;
 }

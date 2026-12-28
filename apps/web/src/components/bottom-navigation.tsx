@@ -17,7 +17,7 @@ export function BottomNavigation() {
   const current = usePathname();
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid h-[72px] max-w-xl grid-cols-4">
+      <ul className="mx-auto grid h-[72px] max-w-xl grid-cols-5">
         {TABS_APP.map((tab) => {
           const active = activeTab(current, tab.href);
           return (

@@ -8,7 +8,7 @@ const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER = '11111111-1111-4111-8111-111111111111';
 const good = { authorization: 'Bearer bom', cookies: {} };
 
-function build(over: { confirm?: unknown; undo?: string } = {}) {
+function build(over: { confirm?: unknown; undo?: string; transactions?: unknown[] } = {}) {
   const events: string[] = [];
   const idem = new Map<string, { status: number; resourceId: string | null }>();
   const writes: (boolean | undefined)[] = [];
@@ -25,7 +25,7 @@ function build(over: { confirm?: unknown; undo?: string } = {}) {
       markConfirmed: async () => undefined, siblingReceivables: async () => [], insert: async () => undefined,
     },
     transactions: { insert: async () => undefined, undo: async () => over.undo ?? 'undone', findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
-    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
+    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: over.transactions ?? [], installments: [], bills: [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
     clock: { today: () => civilDate('2027-01-05'), now: () => new Date() },
     ids: (() => { let n = 0; return () => `id-${++n}`; })(),
   } as unknown as ProposalsHandlerDependencies;
@@ -81,5 +81,10 @@ describe('handleUndo', () => {
   });
   it('without a session → 401', async () => {
     expect((await handleUndo(build().dep, { transactionId: ID, credentials: { authorization: null, cookies: {} } })).status).toBe(401);
+  });
+  it('a purchase with a refund on it stays: undoing it alone would lose the refund from sight', async () => {
+    const m = build({ transactions: [{ id: 'r', type: 'reversal', reversedId: ID, receivableId: null }] });
+    expect(await handleUndo(m.dep, { transactionId: ID, credentials: good })).toMatchObject({ status: 409, body: { error: { message: expect.stringContaining('Desfaça primeiro') as string } } });
+    expect(m.events).toEqual([]);
   });
 });

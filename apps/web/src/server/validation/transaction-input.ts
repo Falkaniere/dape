@@ -29,6 +29,9 @@ export const transactionInputSchema = z.strictObject({
 });
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
 
+/** The user may also use a category of their own; the AI only suggests the fixed ones. */
+export type ManualTransactionInput = Omit<TransactionInput, 'category'> & { category: string | null };
+
 /** Draft already interpreted by the core and stored in `proposals.data` (validated again on confirmation). */
 export const proposalDataSchema = z.strictObject({
   type: z.enum(TRANSACTION_TYPES),
@@ -41,7 +44,7 @@ export const proposalDataSchema = z.strictObject({
   destinationId: z.string().nullable(),
   installments: z.number().int().min(1).max(120),
   interestPpm: z.number().int().min(0).nullable(),
-  category: z.enum(CATEGORIES).nullable(),
+  category: z.string().nullable(),
   reversedId: z.string().nullable(),
   linkId: z.string().nullable(),
   linkType: z.enum(['statement', 'debt', 'bill', 'income', 'receivables']).nullable(),
@@ -69,7 +72,7 @@ export interface TransactionDraft {
   paymentMethodId: string;
   installmentsText: string;
   interestText: string;
-  category: Category | null;
+  category: string | null;
   linkId: string | null;
   nicknameCounterpart: string | null;
   /** Optional fields whose text could not be read: blank would be saved as a default, so the form requires them. */

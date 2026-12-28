@@ -1,14 +1,23 @@
 import { z } from 'zod';
+import { parseDateText } from '@dape/core';
+import type { ReferenceMonth } from '@dape/core';
 import { getRequestUser } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { ResponseHttp } from '../registry/handle-registry';
 import { transactionInputSchema } from '../../validation/transaction-input';
+import type { ManualTransactionInput } from '../../validation/transaction-input';
+import { resolveCategory } from '@/categories';
+import { undoTransaction } from './undo-transaction';
 import type { ProposalsHandlerDependencies } from './proposals-handler';
+import { TIED_MESSAGE, tiedTo } from './tied-transactions';
 import { recordManualTransaction } from './record-manual-transaction';
 import type { ManualResult } from './record-manual-transaction';
 
-const schema = transactionInputSchema.extend({ idempotency_key: z.uuid(), confirm_anyway: z.boolean().optional(), replaces_proposal_id: z.uuid().optional() });
+const schema = transactionInputSchema.extend({
+  idempotency_key: z.uuid(), confirm_anyway: z.boolean().optional(), replaces_proposal_id: z.uuid().optional(), replaces_transaction_id: z.uuid().optional(),
+  category: z.string().nullable(),
+});
 
 /** Aborts the transaction (rollback) without storing an orphan proposal when there is a duplicate or data is missing. */
 class Abort extends Error {
@@ -39,6 +48,24 @@ async function discardReplaced(dep: ProposalsHandlerDependencies, tx: Tx, id: st
   await dep.proposals.discard(tx, [id, ...siblings.map((s) => s.id)]);
 }
 
+const replaceRefusal = (message: string): Abort => new Abort({ status: 409, body: { error: { field: 'replaces_transaction_id', message } } });
+
+/**
+ * Correction of a recorded transaction: the old one is undone and the new one recorded, together or not at all.
+ * Returns the statement the old one was on while the date and the card stay the same: it may have been read from the statement.
+ */
+async function undoReplaced(dep: ProposalsHandlerDependencies, tx: Tx, id: string, input: ManualTransactionInput): Promise<ReferenceMonth | null> {
+  const { snapshot: s } = await dep.snapshot.load(tx);
+  const old = s.transactions.find((t) => t.id === id);
+  if (old !== undefined && (old.type !== 'expense' || old.nInstallments > 1)) throw replaceRefusal('Esse lançamento não pode ser corrigido. Desfaça e lance de novo.');
+  if (tiedTo(s, id) !== null) throw replaceRefusal(TIED_MESSAGE);
+  if ((await undoTransaction(dep, tx, id)) !== 'undone') throw replaceRefusal('Esse lançamento não existe mais. Recarregue a tela.');
+  await dep.operation.recordEvent(tx, 'undo', 'transaction', id);
+  const date = parseDateText(input.date_text ?? '', dep.clock.today(), 'past');
+  const same = old !== undefined && old.cardId === input.payment_method_id && date.ok && date.value === old.date;
+  return same ? (s.installments.find((i) => i.transactionId === id)?.referenceMonth ?? null) : null;
+}
+
 /** POST /api/transactions (manual form). Double click on "Salvar" creates 1 transaction (same `idempotency_key`). */
 export async function handleManualTransaction(
   dep: ProposalsHandlerDependencies,
@@ -55,7 +82,8 @@ export async function handleManualTransaction(
     const field = issue?.code === 'unrecognized_keys' ? (issue.keys[0] ?? 'body') : String(issue?.path[0] ?? 'body');
     return { status: 422, body: { error: { field, message: issue?.code === 'unrecognized_keys' ? `O campo "${field}" não é aceito.` : `Confira o campo "${field}".` } } };
   }
-  const { idempotency_key: key, confirm_anyway: anyway, replaces_proposal_id: replacedId, ...input } = parse.data;
+  const { idempotency_key: key, confirm_anyway: anyway, replaces_proposal_id: replacedId, replaces_transaction_id: replacedTransactionId, ...fields } = parse.data;
+  const input: ManualTransactionInput = { ...fields, category: fields.category === null ? null : resolveCategory(fields.category) };
 
   try {
     return await dep.executor.withUserDbTransaction(
@@ -64,7 +92,8 @@ export async function handleManualTransaction(
         const previous = await dep.operation.findIdempotency(tx, key);
         if (previous !== null) return { status: 200, body: { transaction_id: previous.resourceId, repeated: true } };
         if (replacedId !== undefined) await lockReplaced(dep, tx, replacedId);
-        const r = await recordManualTransaction(dep, tx, input, { confirmAnyway: anyway === true });
+        const statementMonth = replacedTransactionId === undefined ? null : await undoReplaced(dep, tx, replacedTransactionId, input);
+        const r = await recordManualTransaction(dep, tx, input, { confirmAnyway: anyway === true, statementMonth });
         if (r.type !== 'created') throw new Abort(response(r));
         if (replacedId !== undefined) await discardReplaced(dep, tx, replacedId);
         await dep.operation.recordIdempotency(tx, key, '/api/transactions', 201, r.transactionId);

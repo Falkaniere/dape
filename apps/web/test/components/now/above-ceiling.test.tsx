@@ -19,6 +19,7 @@ describe('AboveCeiling', () => {
     expect(screen.getByText('R$ 407 além do teto')).toBeInTheDocument();
     expect(screen.getByText(/Se a fatura fechar assim, fevereiro termina em/)).toHaveTextContent(
       'Se a fatura fechar assim, fevereiro termina em −R$ 407. Cada real gasto no cartão até segunda, 25, aumenta essa falta.');
+    expect(screen.getByRole('link', { name: 'Ver o que está pesando' })).toHaveAttribute('href', '/spending');
     expect(screen.getByRole('link', { name: 'Planejar fevereiro na conversa' })).toHaveAttribute('href', '/chat');
   });
   it('says in sight how much of the ceiling is an estimate, and opens the sum that gives it', () => {

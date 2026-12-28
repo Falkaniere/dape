@@ -47,7 +47,7 @@ export const snapshotSchema = z.object({
     id: z.string(), type: z.enum(['fixed', 'one_off', 'variable']), amount: zCents.nullable(), floor: zCents.nullable(),
     day: z.number().int().nullable(), referenceMonth: zReferenceMonth.nullable(), start: zCivilDate, end: zCivilDate.nullable(),
   }).strict()),
-  receivables: z.array(z.object({ id: z.string(), amount: zCents.nullable(), combinedDate: zCivilDate.nullable(), paidOffAt: zCivilDate.nullable() }).strict()),
+  receivables: z.array(z.object({ id: z.string(), transactionId: z.string(), amount: zCents.nullable(), combinedDate: zCivilDate.nullable(), paidOffAt: zCivilDate.nullable() }).strict()),
   debts: z.array(z.object({
     id: z.string(), description: z.string(), rate: zPpm.nullable(), plannedPayment: zCents.nullable(),
     dueDay: z.number().int().nullable(), priority: z.number().int(), paidOffAt: zCivilDate.nullable(),

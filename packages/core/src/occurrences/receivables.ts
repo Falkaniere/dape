@@ -3,6 +3,8 @@ import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
 
 export interface Receivable {
   id: string;
+  /** The purchase made for someone else. */
+  transactionId: string;
   amount: Cents | null;
   combinedDate: CivilDate | null;
   paidOffAt: CivilDate | null;

@@ -36,6 +36,14 @@ export const preferences = app.table('preferences', {
   monthlyAiLimitMicrousd: money('monthly_ai_limit_microusd').notNull(),
 });
 
+export const categoryCeilings = app.table('category_ceilings', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  category: text('category').notNull(),
+  amountCents: money('amount_cents'),
+  createdAt: instant('created_at').notNull(),
+});
+
 export const consents = app.table('consents', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id').notNull(),
@@ -285,7 +293,7 @@ export const events = app.table('events', {
 
 /** All tables, for the test that checks the schema against the migrated database. */
 export const allTables = {
-  profiles, preferences, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
+  profiles, preferences, category_ceilings: categoryCeilings, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
   bills, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches,
   proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events,
 } as const;

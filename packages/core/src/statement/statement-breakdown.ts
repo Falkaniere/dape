@@ -12,7 +12,7 @@ export interface StatementBreakdown {
 }
 
 /** What a statement is made of: total = spending + installments + third parties. */
-export function statementBreakdown(lines: readonly StatementLine[]): StatementBreakdown {
+export function statementBreakdown(lines: readonly Pick<StatementLine, 'kind' | 'counterpart' | 'amount'>[]): StatementBreakdown {
   const sum = (kind: StatementLineKind): Cents => add(...lines.filter((l) => l.kind === kind).map((l) => l.amount));
   const byPerson = new Map<string, number>();
   for (const l of lines) {

@@ -9,10 +9,10 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { AppHeader } from '@/components/app-header';
 
 describe('AppHeader', () => {
-  it('has the brand, the 4 tabs and the settings', () => {
+  it('has the brand, the 5 tabs and the settings', () => {
     render(<AppHeader />);
     expect(screen.getByText('dápé')).toBeInTheDocument();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Conversa', 'Projeção', 'Contas', 'Ajustes']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Gastos', 'Conversa', 'Projeção', 'Contas', 'Ajustes']);
   });
   it('marks the current tab with aria-current="page"', () => {
     path.current = '/accounts';
