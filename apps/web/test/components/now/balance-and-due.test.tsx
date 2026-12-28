@@ -20,4 +20,12 @@ describe('BalanceAndDue', () => {
     expect(screen.getByRole('link', { name: 'Conta vencida, sex 8 Luz R$ 245' })).toBeInTheDocument();
     expect(screen.getByText('−R$ 50').className).toMatch(/text-alert/);
   });
+  it('a statement is not in Contas: once overdue, leads to updating the balance, which asks about it', () => {
+    const statement = { kind: 'statement' as const, description: 'Fatura Nubank', amount: reais(100), due: civilDate('2027-01-12'), daysLeft: -1 };
+    const { rerender } = render(<BalanceAndDue balance={reais(1)} nextDue={statement} />);
+    expect(screen.getByRole('link', { name: 'Fatura vencida, ter 12 Fatura Nubank R$ 100 Já pagou? Atualize seu saldo' })).toHaveAttribute('href', '/reserve');
+    rerender(<BalanceAndDue balance={reais(1)} nextDue={{ ...statement, daysLeft: 2 }} />);
+    expect(screen.getByText('Próxima fatura, ter 12')).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
 });

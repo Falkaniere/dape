@@ -14,7 +14,7 @@ export function Sheet({ label, children, onDismiss }: { label: string; children:
       className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border-0 bg-white p-0 text-plum backdrop:bg-plum/60"
     >
       <div className="flex flex-col px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <button type="button" className={`${BUTTON_TEXT} self-end`} onClick={onDismiss}>Fechar</button>
+        <button type="button" className={`${BUTTON_TEXT} self-end`} onClick={() => ref.current?.close()}>Fechar</button>
         {children}
       </div>
     </dialog>

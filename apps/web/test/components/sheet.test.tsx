@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { Sheet } from '@/components/sheet';
 
 beforeAll(() => {
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
   HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.open = true; };
 });
 

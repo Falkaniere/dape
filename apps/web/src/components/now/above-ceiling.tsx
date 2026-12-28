@@ -3,13 +3,16 @@ import { cents } from '@dape/core';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { weekdayAndDay } from '../day-wording';
 import { shortBrl } from '../money';
+import { CeilingDetail } from './ceiling-detail';
+import { CeilingEstimate } from './ceiling-estimate';
 import { WarningIcon } from './icons';
 import { amountSize, monthName, statementNoun } from './wording';
 
 const HATCHED = 'bg-[repeating-linear-gradient(135deg,var(--color-alert)_0_3px,#fff_3px_7px)]';
 
-function comparison({ statements, closedStatements, current, ceiling, referenceMonth }: StatementHighlight): string {
-  const one = statements.length + closedStatements.length === 1;
+function comparison(highlight: StatementHighlight): string {
+  const { current, ceiling, referenceMonth } = highlight;
+  const { one } = statementNoun(highlight);
   const now = `${one ? 'A fatura está' : 'As faturas estão'} em ${shortBrl(current)}.`;
   if (ceiling >= 0) return `${now} O teto é ${shortBrl(ceiling)}.`;
   return `${now} Mesmo sem ${one ? 'ela' : 'elas'}, ${monthName(referenceMonth)} já terminaria em ${shortBrl(ceiling)}.`;
@@ -47,10 +50,12 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
       <div className="flex flex-col gap-5 px-5">
         {highlight.ceiling >= 0 && <ExcessBar ceiling={highlight.ceiling} excess={excess} />}
         <p className="m-0 text-[17px] leading-[1.45]">
-          Se a fatura fechar assim, {month} termina em <strong className="whitespace-nowrap text-alert">{shortBrl(highlight.left)}</strong>.
+          {statementNoun(highlight).one ? 'Se a fatura fechar' : 'Se as faturas fecharem'} assim, {month} termina em <strong className="whitespace-nowrap text-alert">{shortBrl(highlight.left)}</strong>.
           {lastClosing !== undefined && ` Cada real gasto no cartão até ${weekdayAndDay(lastClosing)}, aumenta essa falta.`}
         </p>
+        <CeilingEstimate highlight={highlight} />
         <Link href="/chat" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Planejar {month} na conversa</Link>
+        <CeilingDetail highlight={highlight} />
       </div>
     </div>
   );

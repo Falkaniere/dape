@@ -12,6 +12,7 @@ import { getMonthSettlement } from '@/server/use-cases/settlement/get-month-sett
 import { TODAY, aboveCeilingSnapshot, nowSnapshot } from '../../fixtures/now-snapshot';
 
 beforeAll(() => {
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
   HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.open = true; };
 });
 beforeEach(() => router.refresh.mockClear());

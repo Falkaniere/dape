@@ -45,3 +45,12 @@ export function overdueStatements(s: Snapshot, today: CivilDate, holidaysByYear:
     return f.statementId !== null && anchor !== null && f.dueAt <= anchor && referenceMonthOf(f.dueAt) === referenceMonthOf(today);
   });
 }
+
+/** What the projection takes from the cash: the overdue ones and the ones due after the reported balance. */
+export function leavingStatements(s: Snapshot, today: CivilDate, holidaysByYear: HolidaysByYear): UnpaidStatement[] {
+  const overdue = new Set(overdueStatements(s, today, holidaysByYear).map((f) => f.statementId));
+  return unpaidStatements(s, holidaysByYear).filter((f) => {
+    const anchor = anchorDate(s, f.accountId, today);
+    return (f.statementId !== null && overdue.has(f.statementId)) || (anchor !== null && f.dueAt > anchor);
+  });
+}

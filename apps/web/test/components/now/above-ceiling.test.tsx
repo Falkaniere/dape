@@ -21,6 +21,15 @@ describe('AboveCeiling', () => {
       'Se a fatura fechar assim, fevereiro termina em −R$ 407. Cada real gasto no cartão até segunda, 25, aumenta essa falta.');
     expect(screen.getByRole('link', { name: 'Planejar fevereiro na conversa' })).toHaveAttribute('href', '/chat');
   });
+  it('says in sight how much of the ceiling is an estimate, and opens the sum that gives it', () => {
+    render(<AboveCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);
+    expect(screen.getByText('Estimativa: o teto já desconta R$ 474 de gastos fora do cartão.')).toBeInTheDocument();
+    expect(screen.getByText('Entra em fevereiro')).toBeInTheDocument();
+  });
+  it('with statements of more than one card, speaks of all of them', () => {
+    render(<AboveCeiling highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY }] }} />);
+    expect(screen.getByText(/Se as faturas fecharem assim/)).toBeInTheDocument();
+  });
   it('with a ceiling below zero, says that the month already lacks money without the statement', () => {
     render(<AboveCeiling highlight={{ ...highlight, ceiling: reais(-100), current: reais(300), left: reais(-400) }} />);
     expect(screen.getByText('A fatura está em R$ 300. Mesmo sem ela, fevereiro já terminaria em −R$ 100.')).toBeInTheDocument();

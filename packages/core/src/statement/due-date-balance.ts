@@ -15,8 +15,6 @@ export interface DueDate {
   dueAt: CivilDate;
   /** Balance at the start of that month, or the one of today when it is the current month. */
   monthStart: Cents;
-  /** What is still estimated for the statements that leave up to that day. */
-  statementEstimate: Cents;
   /** Debt payments that leave in the month. */
   debtPayments: Cents;
 }
@@ -57,5 +55,5 @@ export function dueDateBalance(s: Snapshot, today: CivilDate, due: DueDate, holi
     .filter((d) => d.paidOffAt === null && d.dueDay !== null && d.dueDay <= day)
     .reduce((total, d) => total + Math.max(0, (d.plannedPayment ?? 0) - paidThisMonth(d.id)), 0);
 
-  return cents(due.monthStart + incomes + movements - bills - overdue - Math.min(planned, due.debtPayments) - due.statementEstimate);
+  return cents(due.monthStart + incomes + movements - bills - overdue - Math.min(planned, due.debtPayments));
 }

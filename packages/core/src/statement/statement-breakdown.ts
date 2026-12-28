@@ -24,3 +24,17 @@ export function statementBreakdown(lines: readonly StatementLine[]): StatementBr
     thirdParties: [...byPerson].map(([counterpart, amount]) => ({ counterpart, amount: cents(amount) })).sort((a, b) => b.amount - a.amount),
   };
 }
+
+export interface OwedParts {
+  spending: number;
+  installments: number;
+  thirdParties: number;
+}
+
+/** How a payment of `amount` splits: the user's own spending first, then the installments, then what belongs to others. */
+export function takeFrom(owed: OwedParts, amount: number): OwedParts {
+  const spending = Math.min(amount, Math.max(0, owed.spending));
+  const installments = Math.min(amount - spending, Math.max(0, owed.installments));
+  const thirdParties = Math.min(amount - spending - installments, Math.max(0, owed.thirdParties));
+  return { spending, installments, thirdParties };
+}

@@ -2,6 +2,7 @@ import { formatBrl } from '@dape/core';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { shortBrl } from '../money';
 import { CeilingDetail } from './ceiling-detail';
+import { CeilingEstimate } from './ceiling-estimate';
 import { CheckIcon } from './icons';
 import { PaceWarning } from './pace-warning';
 import { StatementBar } from './statement-bar';
@@ -23,6 +24,7 @@ export function WithinCeiling({ highlight }: { highlight: StatementHighlight }) 
         </h2>
         <p className="m-0 flex items-center gap-1.5 pt-1 text-base font-bold text-green"><CheckIcon /><span>Dentro do teto</span></p>
         <p className="m-0 pt-0.5 text-base">{perDayInWords(highlight)}</p>
+        <CeilingEstimate highlight={highlight} />
       </div>
       <StatementBar highlight={highlight} />
       <CeilingDetail highlight={highlight} />

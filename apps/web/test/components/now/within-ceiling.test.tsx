@@ -5,7 +5,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { WithinCeiling } from '@/components/now/within-ceiling';
 import { getNow } from '@/server/use-cases/get-now';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
-import { TODAY, nowSnapshot } from '../../fixtures/now-snapshot';
+import { TODAY, nowSnapshot, reais } from '../../fixtures/now-snapshot';
 
 const highlight = getNow(nowSnapshot, TODAY).highlight as StatementHighlight;
 const second = { cardName: 'Nubank', closesAt: TODAY, dueAt: TODAY, paidWith: null };
@@ -15,6 +15,10 @@ describe('WithinCeiling', () => {
     render(<WithinCeiling highlight={highlight} />);
     expect(screen.getByText('Dentro do teto')).toBeInTheDocument();
     expect(screen.getByText('R$ 26,91 por dia até fechar, em 12 dias')).toBeInTheDocument();
+  });
+  it('says in sight how much of the ceiling is an estimate', () => {
+    render(<WithinCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);
+    expect(screen.getByText('Estimativa: o teto já desconta R$ 474 de gastos fora do cartão.')).toBeInTheDocument();
   });
   it('counts one day, and the closing day has no "per day"', () => {
     const { rerender } = render(<WithinCeiling highlight={{ ...highlight, daysToClose: 1 }} />);

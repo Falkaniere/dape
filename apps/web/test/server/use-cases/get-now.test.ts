@@ -22,7 +22,9 @@ describe('getNow', () => {
       statements: [{ cardName: 'Cartão principal', closesAt: '2027-01-25', dueAt: '2027-02-05', paidWith: { type: 'fixed', day: 5 } }],
       closedStatements: [],
       ceiling: reais(4203),
-      ceilingParts: { income: reais(8488), previousBalance: reais(815), otherOutflows: reais(5100), accountEstimate: 0 },
+      ceilingParts: { income: reais(8488), previousBalance: reais(815), otherOutflows: reais(5100) },
+      estimatedInCeiling: { previousBalance: 0, otherOutflows: 0 },
+      dueThisMonth: false,
       current: reais(3880),
       left: reais(323),
       daysToClose: 12,
@@ -59,8 +61,31 @@ describe('getNow', () => {
     });
   });
 
+  it('with a history of Pix, says how much of the ceiling is an estimate, before and in the month', () => {
+    const pix = ['2026-09-10', '2026-10-10', '2026-11-10', '2026-12-10'].map((date) => tx(`pix-${date}`, { accountId: 'cc', date: d(date), amount: reais(310) }));
+    const { ceiling, estimatedInCeiling } = statementOf({ ...nowSnapshot, transactions: [...nowSnapshot.transactions, ...pix] });
+    expect(estimatedInCeiling.previousBalance).toBeGreaterThan(0);
+    expect(estimatedInCeiling.otherOutflows).toBe(reais(310));
+    expect(ceiling + estimatedInCeiling.previousBalance + estimatedInCeiling.otherOutflows).toBe(reais(4203));
+  });
+
+  it('a card that closes and is due in the current month, beside one already paid, shows only what it has', () => {
+    const s: Snapshot = {
+      ...nowSnapshot, bills: [], installments: [],
+      cards: [creditCard('open', { name: 'Nubank', closingDay: 20, dueDay: 28 }), creditCard('paid', { name: 'Inter', closingDay: 2, dueDay: 12 })],
+      reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2027-01-10'), amount: reais(3000) }, { accountId: 'reserve', debtId: null, date: d('2027-01-10'), amount: reais(0) }],
+      statements: [{ id: 'inter', cardId: 'paid', referenceMonth: c('2027-01'), closesAt: d('2027-01-02'), dueAt: d('2027-01-12'), reportedTotal: null }],
+      transactions: [
+        tx('a', { cardId: 'open', date: d('2027-01-11'), amount: reais(500) }), tx('b', { cardId: 'paid', date: d('2026-12-20'), amount: reais(1000) }),
+        tx('c', { type: 'statement_payment', accountId: 'cc', statementId: 'inter', date: d('2027-01-12'), amount: reais(1000) }),
+      ],
+    };
+    expect(statementOf(s)).toMatchObject({ dueThisMonth: true, current: reais(500), ceiling: reais(2000), parts: { spending: reais(500) }, closedStatements: [], statements: [{ cardName: 'Nubank' }] });
+    expect(getNow(s, TODAY).balance).toBe(reais(2000));
+  });
+
   it('a closed statement to be paid is the next due when it comes before the bills', () => {
-    const s: Snapshot = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-jan'), bills: [] };
+    const s: Snapshot = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-jan'), bills: [], reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2027-01-02'), amount: reais(9000) }] };
     expect(getNow(s, d('2027-01-03')).nextDue).toEqual({ kind: 'statement', description: 'Fatura Cartão principal', amount: reais(4435.5), due: '2027-01-05', daysLeft: 2 });
   });
 

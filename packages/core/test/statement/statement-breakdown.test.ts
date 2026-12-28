@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { statementBreakdown } from '../../src/statement/statement-breakdown';
+import { statementBreakdown, takeFrom } from '../../src/statement/statement-breakdown';
 import type { StatementLine } from '../../src/statement/statement-lines';
 import { R, c } from '../projection/helpers';
 
@@ -19,5 +19,14 @@ describe('statementBreakdown', () => {
   });
   it('without lines everything is zero', () => {
     expect(statementBreakdown([])).toEqual({ spending: 0, installments: 0, thirdParties: [], thirdPartyTotal: 0, total: 0 });
+  });
+});
+
+describe('takeFrom', () => {
+  it('takes the spending first, then the installments, then what belongs to others, never below zero', () => {
+    const owed = { spending: 100, installments: 50, thirdParties: 30 };
+    expect(takeFrom(owed, 120)).toEqual({ spending: 100, installments: 20, thirdParties: 0 });
+    expect(takeFrom(owed, 999)).toEqual(owed);
+    expect(takeFrom({ ...owed, spending: -10 }, 20)).toEqual({ spending: 0, installments: 20, thirdParties: 0 });
   });
 });

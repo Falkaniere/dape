@@ -1,6 +1,6 @@
 import {
-  OUTLOOK_MONTHS, balanceOutlook, calculatedStatements, cashToday, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
-  statementBreakdown, statementOutlook, toEpochDays, unpaidStatements,
+  OUTLOOK_MONTHS, balanceOutlook, cashToday, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
+  statementOutlook, toEpochDays,
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
 import { getAccountsPayable, nextBill } from './get-accounts-payable';
@@ -23,13 +23,17 @@ export interface StatementHighlight {
   /** Due in the same month and no longer open: they are part of `current`. */
   closedStatements: { cardName: string; amount: Cents; dueAt: CivilDate }[];
   ceiling: Cents;
-  ceilingParts: StatementOutlook['ceilingParts'] & { accountEstimate: Cents };
+  ceilingParts: StatementOutlook['ceilingParts'];
+  /** Part of the ceiling that is an estimate of spending outside the card. */
+  estimatedInCeiling: StatementOutlook['estimatedInCeiling'];
+  /** The sum starts from the last reported balance, not from the end of the previous month. */
+  dueThisMonth: boolean;
   current: Cents;
   left: Cents;
   daysToClose: number;
   perDay: Cents;
   /** They add up to `current`. `people` are the nicknames of the third parties. */
-  parts: { spending: Cents; installments: Cents; thirdParties: Cents; people: string[] };
+  parts: StatementOutlook['currentParts'];
   /** Only when the estimate goes above the ceiling. */
   pace: { cycles: number; excess: Cents; monthEnd: Cents } | null;
   cardsWithoutPace: string[];
@@ -55,26 +59,22 @@ export interface Now {
 const dayOf = (date: CivilDate): number => Number(date.slice(8, 10));
 const cardNameIn = (s: Snapshot) => (id: string): string => s.cards.find((c) => c.id === id)?.name ?? '';
 
-function nextDue(s: Snapshot, today: CivilDate, unpaid: readonly UnpaidStatement[]): DueItem | null {
+function nextDue(s: Snapshot, today: CivilDate, leaving: readonly UnpaidStatement[]): DueItem | null {
   const bill = nextBill(getAccountsPayable(s, today));
   const nameOf = cardNameIn(s);
-  const statements = unpaid
+  const statements = leaving
     .filter((f) => f.closesAt < today && referenceMonthOf(f.dueAt) >= referenceMonthOf(today))
     .map((f): DueItem => ({ kind: 'statement', description: `Fatura ${nameOf(f.cardId)}`, amount: f.owed, due: f.dueAt, daysLeft: toEpochDays(f.dueAt) - toEpochDays(today) }));
   const bills: DueItem[] = bill === null ? [] : [{ kind: 'bill', description: bill.description, amount: bill.amount, due: bill.due, daysLeft: bill.daysLeft }];
   return [...bills, ...statements].sort((a, b) => a.daysLeft - b.daysLeft)[0] ?? null;
 }
 
-function statementHighlight(s: Snapshot, outlook: StatementOutlook, estimates: SpendingEstimates, unpaid: readonly UnpaidStatement[]): StatementHighlight {
+function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOutlook, estimates: SpendingEstimates, leaving: readonly UnpaidStatement[]): StatementHighlight {
   const step = outlook.steps.find((x) => x.referenceMonth === outlook.referenceMonth);
   if (!step) throw new Error('The statement is due outside the outlook');
   const nameOf = cardNameIn(s);
   const isOpen = (cardId: string, month: ReferenceMonth): boolean => outlook.statements.some((o) => o.cardId === cardId && o.referenceMonth === month);
-  const closed = unpaid.filter((f) => referenceMonthOf(f.dueAt) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
-  const inMonth = [...outlook.statements, ...closed];
-  const lines = calculatedStatements(s, nationalBankHolidays)
-    .filter((f) => inMonth.some((o) => o.cardId === f.cardId && o.referenceMonth === f.referenceMonth))
-    .flatMap((f) => f.lines);
+  const closed = leaving.filter((f) => f.closesAt < today && referenceMonthOf(f.dueAt) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
   return {
     type: 'statement',
     referenceMonth: outlook.referenceMonth,
@@ -85,15 +85,14 @@ function statementHighlight(s: Snapshot, outlook: StatementOutlook, estimates: S
     }),
     closedStatements: closed.map((f) => ({ cardName: nameOf(f.cardId), amount: f.owed, dueAt: f.dueAt })),
     ceiling: outlook.ceiling,
-    ceilingParts: { ...outlook.ceilingParts, accountEstimate: step.parts.accountEstimate },
+    ceilingParts: outlook.ceilingParts,
+    estimatedInCeiling: outlook.estimatedInCeiling,
+    dueThisMonth: outlook.referenceMonth === referenceMonthOf(today),
     current: outlook.current,
     left: outlook.left,
     daysToClose: outlook.daysToClose,
     perDay: outlook.perDay,
-    parts: {
-      spending: step.parts.cardSpending, installments: step.parts.installments, thirdParties: step.parts.thirdParties,
-      people: statementBreakdown(lines).thirdParties.map((p) => p.counterpart),
-    },
+    parts: outlook.currentParts,
     pace: outlook.projected !== null && step.endBalance < 0 ? { cycles: estimates.cycles, excess: (-step.endBalance) as Cents, monthEnd: step.endBalance } : null,
     cardsWithoutPace: estimates.cardsWithoutPace.map(nameOf),
     dueDateShortfall: outlook.dueDateShortfall,
@@ -123,11 +122,11 @@ function missingHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEsti
 export function getNow(s: Snapshot, today: CivilDate): Now {
   const estimates = paceEstimates(s, today, OUTLOOK_MONTHS);
   const outlook = statementOutlook(s, today, estimates);
-  const unpaid = unpaidStatements(s, nationalBankHolidays);
+  const leaving = leavingStatements(s, today, nationalBankHolidays);
   const balance = cashToday(s, today);
   const highlight: NowHighlight =
-    outlook.type === 'complete' ? statementHighlight(s, outlook, estimates, unpaid)
+    outlook.type === 'complete' ? statementHighlight(s, today, outlook, estimates, leaving)
     : outlook.type === 'missing' ? missingHighlight(s, today, estimates, outlook.missing, balance)
     : { type: 'incomplete', questions: outlook.pendingItems.map((p) => p.description) };
-  return { balance, nextDue: nextDue(s, today, unpaid), highlight };
+  return { balance, nextDue: nextDue(s, today, leaving), highlight };
 }

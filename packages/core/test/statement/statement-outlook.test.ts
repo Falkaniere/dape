@@ -82,6 +82,32 @@ describe('statementOutlook', () => {
     const o = complete(base({ statements: [february], transactions: [spent(1000), advance(date)] }));
     expect(o).toMatchObject({ referenceMonth: '2027-02', current: 900, left: 3100, statements: [{ current: 900 }] });
   });
+  it('a statement already paid this month is an outflow, not part of what is on the statement', () => {
+    const s = base({
+      cards: [creditCard('card', { closingDay: 18, dueDay: 28 }), creditCard('paid', { closingDay: 2, dueDay: 12 })], bills: [],
+      reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2027-01-10'), amount: R(3000) }],
+      statements: [{ ...february, id: 'jan', cardId: 'paid', referenceMonth: c('2027-01'), closesAt: d('2027-01-02'), dueAt: d('2027-01-12') }],
+      transactions: [spent(500), spent(1000, { cardId: 'paid', date: d('2026-12-20') }), tx('pay', { type: 'statement_payment', accountId: 'cc', statementId: 'jan', date: d('2027-01-12'), amount: R(1000) })],
+    });
+    expect(complete(s)).toMatchObject({ current: 500, ceiling: 2000, left: 1500, ceilingParts: { previousBalance: 3000, otherOutflows: 1000 }, currentParts: { spending: 500 } });
+  });
+  it('an advance paid after the reported balance is already out of the statement', () => {
+    const o = complete(base({
+      statements: [february], transactions: [spent(1000), spent(300, { counterpart: 'Ana' }), advance('2027-01-12')],
+      reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2027-01-11'), amount: R(1000) }],
+    }));
+    expect(o).toMatchObject({ current: 1200, currentParts: { spending: 900, installments: 0, thirdParties: 300, people: ['Ana'] } });
+  });
+  it('says how much of the ceiling is an estimate, in the month and before it', () => {
+    const accountSpending = [{ referenceMonth: c('2027-01'), amount: R(150) }, { referenceMonth: c('2027-02'), amount: R(400) }];
+    expect(complete(base(), { ...NONE, accountSpending })).toMatchObject({
+      ceiling: 3450, ceilingParts: { previousBalance: 850, otherOutflows: 2400 }, estimatedInCeiling: { previousBalance: 150, otherOutflows: 400 },
+    });
+  });
+  it('spending above the ceiling, or at a pace above it, is not a shortfall of the due date', () => {
+    expect(complete(base({ bills: [{ ...rent, dueDay: 1 }], transactions: [spent(4500)] })).dueDateShortfall).toBe(0);
+    expect(complete(base({ bills: [{ ...rent, dueDay: 1 }], transactions: [spent(1000)] }), { ...NONE, cycles: 1, cardSpending: [estimate(9000)] }).dueDateShortfall).toBe(0);
+  });
   it('the estimate of closing is only of the open statements, not of the next one that leaves in the same month', () => {
     const s = base({ cards: [creditCard('card', { closingDay: 20, dueDay: 31 })] });
     const both = { ...NONE, cycles: 1, cardSpending: [{ ...estimate(1000), referenceMonth: c('2027-02') }, { ...estimate(2000), referenceMonth: c('2027-03') }] };

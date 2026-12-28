@@ -5,7 +5,7 @@ import { project } from '../../src/projection/project';
 import type { Snapshot } from '../../src/projection/snapshot';
 import { dueDateBalance } from '../../src/statement/due-date-balance';
 import type { SpendingEstimates } from '../../src/statement/spending-pace';
-import { overdueStatements, unpaidStatements } from '../../src/statement/unpaid-statements';
+import { leavingStatements, overdueStatements, unpaidStatements } from '../../src/statement/unpaid-statements';
 import { R, c, checkingAccount, creditCard, d, snapshotEmpty, tx } from '../projection/helpers';
 
 const TODAY = d('2027-01-13');
@@ -64,6 +64,14 @@ describe('overdueStatements', () => {
   });
 });
 
+describe('leavingStatements', () => {
+  it('are the ones that still leave the cash: overdue in the month or due after the balance', () => {
+    expect(leavingStatements(dueBeforeTheBalance(), TODAY, nationalBankHolidays)).toHaveLength(1);
+    expect(leavingStatements(dueBeforeTheBalance({ statements: [] }), TODAY, nationalBankHolidays)).toEqual([]);
+    expect(leavingStatements(dueBeforeTheBalance(), d('2027-02-13'), nationalBankHolidays)).toEqual([]);
+  });
+});
+
 describe('an overdue statement without a payment', () => {
   it('still leaves the cash of the month, instead of counting as paid', () => {
     expect(firstStep(dueBeforeTheBalance())).toMatchObject({ paidStatements: 120000, settledOutflows: 0, monthEndCash: 380000 });
@@ -83,7 +91,7 @@ describe('an overdue statement without a payment', () => {
     expect(outlook.type === 'complete' && outlook.steps[0]?.parts).toMatchObject({ cardSpending: 70000, thirdParties: 50000 });
   });
   it('is also missing on a later due date of the same month', () => {
-    const due = { dueAt: d('2027-01-20'), monthStart: R(500000), statementEstimate: R(0), debtPayments: R(0) };
+    const due = { dueAt: d('2027-01-20'), monthStart: R(500000), debtPayments: R(0) };
     expect(dueDateBalance(dueBeforeTheBalance(), TODAY, due)).toBe(380000);
     expect(dueDateBalance(dueBeforeTheBalance(), TODAY, { ...due, dueAt: d('2027-02-05') })).toBe(500000);
   });

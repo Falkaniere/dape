@@ -20,6 +20,10 @@ describe('PaceWarning', () => {
     render(<PaceWarning highlight={{ ...highlight, pace: { cycles: 1, excess: reais(1), monthEnd: reais(-1) }, cardsWithoutPace: ['Nubank'] }} />);
     expect(screen.getByText(/^Estimativa/)).toHaveTextContent('Estimativa: gastos até hoje e a sua última fatura. Sem histórico, Nubank fica de fora.');
   });
+  it('with statements of more than one card, speaks of all of them', () => {
+    render(<PaceWarning highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY }] }} />);
+    expect(screen.getByText(/as faturas passam/)).toBeInTheDocument();
+  });
   it('says nothing without a pace above the ceiling', () => {
     const { container } = render(<PaceWarning highlight={{ ...highlight, pace: null }} />);
     expect(container).toBeEmptyDOMElement();

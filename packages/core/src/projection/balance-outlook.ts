@@ -2,7 +2,8 @@ import { referenceMonthOf } from '../calendar/dates';
 import { nationalBankHolidays } from '../calendar/holidays';
 import type { SpendingEstimates } from '../statement/spending-pace';
 import { statementDepartures } from '../statement/statement-departures';
-import { statementBreakdown } from '../statement/statement-breakdown';
+import { statementBreakdown, takeFrom } from '../statement/statement-breakdown';
+import type { OwedParts } from '../statement/statement-breakdown';
 import { overdueStatements } from '../statement/unpaid-statements';
 import { ZERO, add, cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
@@ -48,20 +49,6 @@ function totalsByMonth(entries: readonly { month: ReferenceMonth; amount: Cents 
   return totals;
 }
 
-/** Takes `amount` out of a statement: the user's own spending first, then the installments, then what belongs to others. */
-function takeFrom(statement: Remaining, amount: number): Remaining {
-  const spending = Math.min(amount, Math.max(0, statement.spending));
-  const installments = Math.min(amount - spending, Math.max(0, statement.installments));
-  const thirdParties = Math.min(amount - spending - installments, Math.max(0, statement.thirdParties));
-  return { spending, installments, thirdParties };
-}
-
-interface Remaining {
-  spending: number;
-  installments: number;
-  thirdParties: number;
-}
-
 /** Installments, third parties and estimates in the month they leave the cash, without what the reported balance already has. */
 function cardOutflows(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, holidaysByYear: HolidaysByYear) {
   const departure = statementDepartures(s, holidaysByYear);
@@ -84,7 +71,7 @@ function cardOutflows(s: Snapshot, today: CivilDate, estimates: SpendingEstimate
     const rest = leaves.paid === null ? [{ date: leaves.date, accountId: accountOf.get(cardId) ?? null, amount: Math.max(0, total - leaves.advance), overdue: overdue.has(statementId) }] : [];
 
     const breakdown = statementBreakdown(lines);
-    const remaining: Remaining = { spending: breakdown.spending, installments: breakdown.installments, thirdParties: breakdown.thirdPartyTotal };
+    const remaining: OwedParts = { spending: breakdown.spending, installments: breakdown.installments, thirdParties: breakdown.thirdPartyTotal };
     return [...payments, ...rest].flatMap(({ date, accountId, amount, overdue: stillLeaves }) => {
       const taken = takeFrom(remaining, amount);
       remaining.spending -= taken.spending;
