@@ -85,6 +85,10 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `unpaid statement` (fatura a pagar): a statement with something `owed` and no payment that settles it; `overdue statement` (fatura vencida sem confirmação) was due this month up to the reported balance and still leaves the cash until the user answers the month settlement.
 - `cashToday` / `accountToday` (saldo hoje): last reported balance plus what was recorded since; an unconfirmed statement payment never lowers it.
 - `now` (Agora): the first screen (`/now`, `getNow`); its `highlight` is the open statement against the ceiling, or what is `missing` / `incomplete` to know it. `nextDue` (próxima conta) is the nearest unpaid bill or closed statement. `excess` is how much passes the ceiling.
+- `spending` (Gastos): the screen (`/spending`, `getSpending`) of the open statement by category and transaction; without a card, of the month (`basis`). `outsideCard` (fora do cartão) is what was spent in the month without a card. `openSpending` / `accountSpendingLines` are the lines behind it.
+- `category ceiling` (teto da categoria): table `category_ceilings`, `null` amount = category without a ceiling. `NO_CATEGORY` (Sem categoria) is what was not classified; `classify` (classificar) sets it.
+- `payback` (anotar quando pagar): income linked to a receivable; what someone else still owes the user goes down by it.
+- `correction` (corrigir): undo and record again in one step; `replaces_transaction_id` is the transaction that leaves.
 - `sheet` (painel que sobe): bottom dialog over the screen.
 - `installment plan` drops (alívio): months in which less leaves in installments than in the month before.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).

@@ -9,9 +9,9 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { BottomNavigation } from '@/components/bottom-navigation';
 
 describe('BottomNavigation', () => {
-  it('has the 4 tabs, in this order', () => {
+  it('has the 5 tabs, in this order', () => {
     render(<BottomNavigation />);
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Conversa', 'Projeção', 'Contas']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Gastos', 'Conversa', 'Projeção', 'Contas']);
   });
   it('marks only the current tab with aria-current="page"', () => {
     path.current = '/accounts';

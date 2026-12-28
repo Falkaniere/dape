@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TABS_APP, activeTab } from '@/components/app-tabs';
 
 describe('app tabs', () => {
-  it('are Agora, Conversa, Projeção and Contas, in this order', () => {
-    expect(TABS_APP.map((a) => a.href)).toEqual(['/now', '/chat', '/map', '/accounts']);
+  it('are Agora, Gastos, Conversa, Projeção and Contas, in this order', () => {
+    expect(TABS_APP.map((a) => a.href)).toEqual(['/now', '/spending', '/chat', '/map', '/accounts']);
   });
   it('a tab matches the route and its sub-routes, not look-alike prefixes', () => {
     expect(activeTab('/accounts', '/accounts')).toBe(true);

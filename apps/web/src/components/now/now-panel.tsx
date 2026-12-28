@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { CategoryOption } from '@/categories';
 import type { Now } from '@/server/use-cases/get-now';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
 import { RegistryForm } from '../accounts/registry-form';
@@ -22,6 +23,7 @@ interface Props {
   now: Now;
   settlement: MonthSettlement | null;
   paymentMethods: PaymentMethodOption[];
+  categories: CategoryOption[];
   send?: typeof fetch;
 }
 
@@ -36,7 +38,7 @@ function IncompleteData({ questions }: { questions: string[] }) {
 }
 
 /** Agora: one number at the top, what explains it, and the button to record an expense. */
-export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, send = (...a) => fetch(...a) }: Props) {
+export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<'expense' | 'card' | null>(null);
   const update = () => router.refresh();
@@ -61,7 +63,7 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
       )}
       {sheet === 'expense' && (
         <Sheet label="Lançar gasto" onDismiss={() => setSheet(null)}>
-          <TransactionForm paymentMethods={paymentMethods} onChange={update} send={send} title="Lançar gasto" {...(onlyCard && { initial: { paymentMethodId: onlyCard.id } })} />
+          <TransactionForm paymentMethods={paymentMethods} categories={categories} onChange={update} send={send} title="Lançar gasto" {...(onlyCard && { initial: { paymentMethodId: onlyCard.id } })} />
         </Sheet>
       )}
       {sheet === 'card' && highlight.type === 'missing' && (
