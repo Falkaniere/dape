@@ -70,6 +70,11 @@ describe('monthPayables', () => {
     it('never asks for more than the debt with the interest of the month', () => {
       expect(monthPayables(debtSnapshot(10000), today, january).unpaid).toMatchObject([{ amount: 10800 }]);
     });
+    it('next month counts on this month being paid, and cannot be recorded ahead', () => {
+      expect(monthPayables(debtSnapshot(10000), today, c('2027-02')).unpaid).toEqual([]);
+      // 400 → 432−300 = 132 → 142,56
+      expect(monthPayables(debtSnapshot(40000), today, c('2027-02')).unpaid).toMatchObject([{ amount: 14256, canPay: false }]);
+    });
     it('a debt without a day goes last, and one paid off or without a plan is not listed', () => {
       const s = debtSnapshot(500000, { bills: [bill('Luz', 28)] });
       s.debts = [{ ...debt, dueDay: null }];
@@ -77,6 +82,30 @@ describe('monthPayables', () => {
       s.debts = [{ ...debt, plannedPayment: null }, { ...debt, id: 'x', paidOffAt: d('2027-01-02') }];
       expect(monthPayables(s, today, january).unpaid.map((p) => p.kind)).toEqual(['bill']);
     });
+  });
+  it('a bill paid with a card is in its statement, not in the total paid', () => {
+    const onCard = tx('pay', { cardId: 'card', billId: 'Luz', referenceMonth: january, date: d('2027-01-02'), amount: R(10000) });
+    expect(monthPayables(base({ bills: [bill('Luz', 15)], transactions: [onCard] }), today, january)).toMatchObject({ paid: [{ onCard: true }], paidTotal: 0 });
+  });
+  it('a paid statement stays in the month it was due, moved to a business day', () => {
+    // 31/01/2027 is a Sunday: it leaves on 01/02
+    const s = base({
+      statements: [statement({ dueAt: d('2027-01-31') })], installments: [installment('p', 1, 1, R(50000), january)],
+      transactions: [purchase('2027-01-02'), tx('pay', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d('2027-01-12'), amount: R(50000) })],
+    });
+    expect(monthPayables(s, today, january).paid).toEqual([]);
+    expect(monthPayables(s, today, c('2027-02')).paid).toHaveLength(1);
+  });
+  it('says how much of a statement belongs to other people, and leaves out what the reserve pays', () => {
+    const s = base({
+      accounts: [checkingAccount(), checkingAccount('reserve', { inCash: false })], statements: [statement()],
+      installments: [installment('p', 1, 1, R(50000), january), installment('q', 1, 1, R(24000), january)],
+      transactions: [
+        purchase('2027-01-02'), { ...purchase('2027-01-02', { counterpart: 'Irmão', amount: R(24000) }), id: 'q' }, tx('ahead', { accountId: 'reserve', date: d('2027-01-20') }),
+        tx('lent', { accountId: 'cc', date: d('2027-01-21'), amount: R(500), counterpart: 'Irmão' }),
+      ],
+    });
+    expect(monthPayables(s, today, january).unpaid).toMatchObject([{ kind: 'statement', amount: 74000, thirdParties: 24000 }, { id: 'lent', thirdParties: 500 }]);
   });
   it('a past month lists only bills and statements nobody recorded as paid', () => {
     const s = base({

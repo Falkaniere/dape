@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { civilDate, formatBrDate } from '@dape/core';
+import { civilDate, detectDuplicates, formatBrDate, formatBrl, parseBrlAmount, referenceMonthOf } from '@dape/core';
 import type { CivilDate, Payable, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import { getRequestUser } from '../get-request-user';
@@ -32,12 +32,27 @@ function findPayable(s: Snapshot, today: CivilDate, { kind, id, reference_month:
   return [...previous.unpaid, ...current.unpaid, ...next.unpaid].find((p) => p.canPay && p.kind === kind && p.id === id && p.referenceMonth === month);
 }
 
+/** A Pix already recorded as an expense may be this same payment. The bills are compared by the common path, as expenses. */
+function similarExpenses(s: Snapshot, payment: Payment, date: CivilDate): string[] {
+  const amount = parseBrlAmount(payment.amount_text);
+  if (payment.kind === 'bill' || !amount.ok) return [];
+  const expenses = s.transactions.filter((t) => t.type === 'expense');
+  return detectDuplicates({ amount: amount.value, date, accountId: payment.account_id, cardId: null, source: 'manual', externalId: null, installment: null }, expenses, [])
+    .flatMap(({ transactionId }) => expenses.filter((t) => t.id === transactionId).map((t) => `"${t.description}" de ${formatBrl(t.totalAmount)} em ${formatBrDate(t.date)}`));
+}
+
+const alreadyThere = (suspicions: string[]): ResponseHttp =>
+  ({ status: 409, body: { error: { field: 'duplicate', message: 'Parece que esse pagamento já foi lançado.' }, suspicions } });
+
 async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, payment: Payment): Promise<ResponseHttp> {
   const { snapshot: s } = await dep.snapshot.load(tx);
   const date = civilDate(payment.date);
   const closesAt = item.kind === 'statement' ? s.statements.find((f) => f.id === item.id)?.closesAt : undefined;
   if (closesAt !== undefined && date <= closesAt) return refuse(422, 'date', `Essa fatura fechou em ${formatBrDate(closesAt)}. Escolha um dia depois disso.`);
+  if (item.kind === 'debt' && referenceMonthOf(date) !== item.referenceMonth) return refuse(422, 'date', 'Esse é o pagamento deste mês. Escolha um dia deste mês.');
   if (!s.accounts.some((a) => a.id === payment.account_id)) return refuse(422, 'account_id', 'Escolha a conta de onde saiu o dinheiro.');
+  const similar = payment.confirm_anyway === true ? [] : similarExpenses(s, payment, date);
+  if (similar.length > 0) return alreadyThere(similar);
 
   const r = await recordManualTransaction(dep, tx, {
     type: RECORDED_AS[payment.kind], amount_text: payment.amount_text, description: item.kind === 'statement' ? `Fatura ${item.name}`.trim() : item.name,
@@ -50,7 +65,7 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
       await dep.operation.recordEvent(tx, 'create', 'transaction', r.transactionId);
       return { status: 201, body: { transaction_id: r.transactionId } };
     case 'missing': return refuse(422, r.missing[0]?.field ?? 'data', r.missing[0]?.question ?? 'Confira os dados.');
-    case 'duplicate': return { status: 409, body: { error: { field: 'duplicate', message: 'Parece que esse pagamento já foi lançado.' }, suspicions: r.suspicions } };
+    case 'duplicate': return alreadyThere(r.suspicions);
     case 'unavailable': return refuse(409, 'status', 'Não foi possível anotar agora.');
   }
 }

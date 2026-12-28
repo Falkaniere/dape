@@ -5,11 +5,11 @@ import { billOccurrence } from '../occurrences/bills';
 import type { BillPayment } from '../occurrences/bills';
 import { monthIncome } from '../occurrences/incomes';
 import type { Receipt } from '../occurrences/incomes';
-import { applyMonthInterest } from '../interest/apply-month-interest';
 import { cents, civilDate } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate, Ppm } from '../types/brands';
 import { allocateSurplus } from './allocate-surplus';
 import type { SurplusStrategy } from './allocate-surplus';
+import { advanceDebtMonth, debtMonthKey, realDebtPayments } from './debt-schedule';
 import { cashMovements } from './effects';
 import type { Movement } from './effects';
 import { accountBalance, anchorDate, debtBalance } from './balances';
@@ -129,9 +129,6 @@ export function incomeReceipts(s: Snapshot): Receipt[] {
   );
 }
 
-/** Maximum balance the core accepts to simulate: above it the debt is absurd and stops accruing interest. */
-const SIMULATED_MAX_BALANCE = 1_000_000_000_000_000;
-
 interface DebtState {
   id: string;
   rate: Ppm;
@@ -151,20 +148,6 @@ function debtStates(s: Snapshot, today: CivilDate): DebtState[] {
       return [{ id: d.id, rate: d.rate, planned: d.plannedPayment, priority: d.priority, initialBalance: initial, balance: initial }];
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-}
-
-/** Real debt payments by (debt, month): month total and the part dated after today. */
-function realDebtPayments(s: Snapshot, today: CivilDate): Map<string, { month: number; future: number }> {
-  const map = new Map<string, { month: number; future: number }>();
-  for (const l of s.transactions) {
-    if (l.type !== 'debt_payment' || l.debtId === null) continue;
-    const key = `${l.debtId}|${referenceMonthOf(l.date)}`;
-    const current = map.get(key) ?? { month: 0, future: 0 };
-    current.month += l.totalAmount;
-    if (l.date > today) current.future += l.totalAmount;
-    map.set(key, current);
-  }
-  return map;
 }
 
 interface MonthFlow {
@@ -282,13 +265,10 @@ export function project(
     const start: number[] = [];
     for (const d of debts) {
       start.push(d.balance);
-      const yields = d.balance > SIMULATED_MAX_BALANCE ? { balance: d.balance, interest: 0 } : applyMonthInterest(cents(d.balance), d.rate);
-      const real = realPayments.get(`${d.id}|${comp}`) ?? { month: 0, future: 0 };
-      const afterReal = yields.balance - Math.min(real.future, yields.balance);
-      const plannedDue = Math.min(Math.max(0, d.planned - real.month), afterReal);
-      d.balance = afterReal - plannedDue;
-      interest += yields.interest;
-      planned += plannedDue;
+      const step = advanceDebtMonth(d, realPayments.get(debtMonthKey(d.id, comp)));
+      d.balance = step.balance;
+      interest += step.interest;
+      planned += step.plannedDue;
     }
     return { interest, planned, start };
   };

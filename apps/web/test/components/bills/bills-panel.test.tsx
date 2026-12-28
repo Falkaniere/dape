@@ -53,6 +53,6 @@ describe('BillsPanel', () => {
   it('what last month left behind stays in sight, with what it means for the projection', () => {
     show([], { ...billsView, previous: { ...billsView.previous, unpaid: billsView.current.unpaid, unpaidTotal: billsView.current.unpaidTotal } });
     expect(screen.getByText('Sem pagamento anotado em dezembro: 2, R$ 430')).toBeInTheDocument();
-    expect(screen.getByText(/Não entram mais na projeção/)).toBeInTheDocument();
+    expect(screen.getByText(/não entram na projeção/)).toBeInTheDocument();
   });
 });

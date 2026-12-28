@@ -1,5 +1,5 @@
 import {
-  addMonths, anchorDate, applyMonthInterest, debtBalance, debtEvolution, installmentPlans, installmentRelief, monthPayables, monthRanges, referenceMonthOf,
+  addMonths, anchorDate, applyMonthInterest, debtBalance, debtSchedule, installmentPlans, installmentRelief, monthPayables, monthRanges, referenceMonthOf,
 } from '@dape/core';
 import type { Cents, CivilDate, InstallmentPlans, InstallmentRelief, MonthPayables, MonthRange, Payable, Ppm, ReferenceMonth, Snapshot } from '@dape/core';
 
@@ -27,7 +27,7 @@ export interface GrowingDebt {
 }
 
 export interface Bills {
-  /** Last month's bills and statements with no payment recorded: the projection no longer counts them. */
+  /** What last month left without a payment. The projection no longer counts its bills. */
   previous: MonthPayables;
   current: MonthPayables;
   next: MonthPayables;
@@ -52,17 +52,18 @@ export function nextBill(s: Snapshot, today: CivilDate): (Payable & { dueAt: Civ
   return [...current.unpaid, ...next.unpaid].find(isBill) ?? null;
 }
 
-function describeDebt(s: Snapshot, today: CivilDate, { id, description: name, rate, plannedPayment }: Snapshot['debts'][number]): GrowingDebt {
+function describeDebt(s: Snapshot, today: CivilDate, debt: Snapshot['debts'][number]): GrowingDebt {
+  const { id, description: name, rate, plannedPayment } = debt;
   const read = debtBalance(s, id, today);
   const balance = read.ok ? read.value : null;
   const reported = s.reportedBalances.filter((b) => b.debtId === id && b.date <= today).map((b) => b.date).sort();
-  const evolution = balance === null || rate === null || plannedPayment === null ? null : debtEvolution({ balance, rate, payment: plannedPayment, months: DEBT_MONTHS });
+  // Without the rate the end would look nearer than it is.
+  const lastMonth = rate === null ? undefined : debtSchedule(s, debt, today, DEBT_MONTHS)?.at(-1);
   return {
     id, name, balance, balanceDate: reported.at(-1) ?? null, rate, plannedPayment,
     monthInterest: balance === null || rate === null ? null : applyMonthInterest(balance, rate).interest,
-    // The first payment is this month's.
-    endsAt: evolution?.settlesInMonth ? addMonths(referenceMonthOf(today), evolution.settlesInMonth - 1) : null,
-    neverEnds: evolution !== null && evolution.settlesInMonth === null,
+    endsAt: lastMonth?.balance === 0 ? lastMonth.referenceMonth : null,
+    neverEnds: lastMonth !== undefined && lastMonth.balance > 0,
   };
 }
 
@@ -74,6 +75,6 @@ export function getBills(s: Snapshot, today: CivilDate): Bills {
     // The day-to-day accounts first: a payment rarely leaves the reserve.
     accounts: [...s.accounts.filter((a) => a.inCash), ...s.accounts.filter((a) => !a.inCash)].map((a) => ({ id: a.id, name: a.name, balanceDate: anchorDate(s, a.id, today) })),
     installments: { ...installments, relief: installmentRelief(installments), ranges: monthRanges(installments) },
-    debts: s.debts.filter((d) => d.paidOffAt === null || d.paidOffAt > today).map((d) => describeDebt(s, today, d)).filter((d) => d.balance !== 0),
+    debts: s.debts.filter((d) => d.paidOffAt === null || d.paidOffAt > today).map((d) => describeDebt(s, today, d)).filter((d) => d.balance === null || d.balance > 0),
   };
 }

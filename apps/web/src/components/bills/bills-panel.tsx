@@ -11,13 +11,13 @@ import { Sheet } from '../sheet';
 import { BUTTON_TEXT } from '../styles';
 import { usePost } from '../use-post';
 import { DebtsSection } from './debts-section';
-import { Folded } from './folded';
 import { InstallmentsSection } from './installments-section';
+import { OtherMonth } from './other-month';
 import { PaidList } from './paid-list';
 import { PayableRow } from './payable-row';
 import { PaymentForm } from './payment-form';
 import { RegisterSection } from './register-section';
-import { billsHeadline, billsSubtitle, nextSummary, payableName, previousSummary } from './wording';
+import { billsHeadline, billsSubtitle, payableName } from './wording';
 
 interface Props {
   bills: Bills;
@@ -45,6 +45,7 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
     setDone(null);
     if (await undo.post(`/api/transactions/${id}/undo`)) setDone({ message: `${name}: pagamento desfeito.`, payment: null });
   };
+  const onUndo = (id: string, name: string) => void undoPayment(id, name);
   const rows = ({ unpaid }: MonthPayables) => (
     <ul className="m-0 list-none p-0">{unpaid.map((p) => <PayableRow key={`${p.kind}-${p.id}-${p.dueAt}`} item={p} today={today} onPay={() => setPaying(p)} />)}</ul>
   );
@@ -59,14 +60,9 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
       </div>
       <FormError message={undo.error} />
       {rows(current)}
-      <PaidList month={current} disabled={undo.sending} onUndo={(id, name) => void undoPayment(id, name)} />
-      {previous.unpaid.length > 0 && (
-        <Folded summary={previousSummary(previous)}>
-          <p className="m-0 pb-3 text-[15px] leading-[1.4] text-muted">Não entram mais na projeção. Se já pagou, anote; se ainda deve, o saldo real vai ficar menor.</p>
-          {rows(previous)}
-        </Folded>
-      )}
-      {next.unpaid.length > 0 && <Folded summary={nextSummary(next)} open={current.unpaid.length === 0}>{rows(next)}</Folded>}
+      <PaidList month={current} disabled={undo.sending} onUndo={onUndo} />
+      <OtherMonth month={previous} when="previous" disabled={undo.sending} onUndo={onUndo}>{rows(previous)}</OtherMonth>
+      <OtherMonth month={next} when="next" open={current.unpaid.length === 0} disabled={undo.sending} onUndo={onUndo}>{rows(next)}</OtherMonth>
       <div className="border-t border-line-light" />
       <InstallmentsSection installments={installments} today={month} />
       <DebtsSection debts={debts} today={month} />

@@ -43,4 +43,11 @@ test('Contas shows what is due and what ends, and a payment can be recorded and 
   const [paid] = await sql`select reference_month::text as month, date::text from app.transactions where user_id = ${brief.user} and description = 'Aluguel' and undone_at is null order by created_at desc limit 1`;
   await sql.end();
   expect(paid).toMatchObject({ month: '2027-02-01', date: '2027-01-13' });
+
+  // It can still be undone after a reload, inside the month it is for.
+  await page.reload();
+  await page.getByText(/^A pagar em fevereiro/).click();
+  await page.getByRole('button', { name: 'Desfazer pagamento de Aluguel' }).last().click();
+  await expect(page.getByText('Aluguel: pagamento desfeito.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Já paguei Aluguel' }).last()).toBeVisible();
 });

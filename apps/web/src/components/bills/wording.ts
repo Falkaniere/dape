@@ -36,11 +36,12 @@ function dueNote(daysLeft: number): string | null {
 }
 
 /** What is special about an unpaid item; null when the day already says it all. */
-export function payableNote({ kind, dueAt, openUntil }: Payable, today: CivilDate): string | null {
-  if (kind === 'installment') return 'Parcela que sai da conta no dia';
-  if (openUntil !== null) return `Fatura aberta até ${dayAndMonth(openUntil)}, valor até agora`;
+export function payableNote({ kind, dueAt, openUntil, thirdParties }: Payable, today: CivilDate): string | null {
+  if (kind === 'installment') return thirdParties > 0 ? 'Compra de outra pessoa, sai da conta no dia' : 'Parcela que sai da conta no dia';
   const due = dueAt === null ? null : dueNote(toEpochDays(dueAt) - toEpochDays(today));
-  return due ?? (kind === 'debt' ? 'Pagamento planejado da dívida' : null);
+  const what = openUntil !== null ? `Fatura aberta até ${dayAndMonth(openUntil)}, valor até agora` : (due ?? (kind === 'debt' ? 'Pagamento planejado da dívida' : null));
+  const others = thirdParties > 0 ? `${shortBrl(thirdParties)} são de outras pessoas` : null;
+  return [what, others].filter((n) => n !== null).join('. ') || null;
 }
 
 /** "3, R$ 4.670" */
@@ -49,11 +50,11 @@ const countAndTotal = (count: number, total: Cents): string => `${count}, ${shor
 export function paidSummary({ referenceMonth, paid, paidTotal }: MonthPayables): string {
   return `Pagas em ${lower(referenceMonth)}: ${countAndTotal(paid.length, paidTotal)}`;
 }
-export function nextSummary({ referenceMonth, unpaid, unpaidTotal }: MonthPayables): string {
-  return `A pagar em ${lower(referenceMonth)}: ${countAndTotal(unpaid.length, unpaidTotal)}`;
-}
-export function previousSummary({ referenceMonth, unpaid, unpaidTotal }: MonthPayables): string {
-  return `Sem pagamento anotado em ${lower(referenceMonth)}: ${countAndTotal(unpaid.length, unpaidTotal)}`;
+/** The folded line of the month before or after: what is unpaid or, with nothing left, what was paid. */
+export function otherMonthSummary(month: MonthPayables, when: 'previous' | 'next'): string {
+  const { referenceMonth, unpaid, unpaidTotal } = month;
+  if (unpaid.length === 0) return paidSummary(month);
+  return `${when === 'next' ? 'A pagar' : 'Sem pagamento anotado'} em ${lower(referenceMonth)}: ${countAndTotal(unpaid.length, unpaidTotal)}`;
 }
 
 /** Whether the balance changes: up to the day it was reported, the app takes the payment as already inside. */
@@ -63,9 +64,10 @@ export function balanceNote(date: CivilDate, account: PayingAccount | undefined)
   return `O saldo de ${account.name} foi informado em ${dayAndMonth(account.balanceDate)} e fica como está: o app entende que esse pagamento já tinha saído. Se ainda não tinha, atualize o saldo.`;
 }
 
-/** Paying less than the statement leaves the rest with the bank, with interest: never hidden. */
-export function shortPaymentNote({ kind, amount }: Payable, paying: Cents | null): string | null {
-  if (kind !== 'statement' || paying === null || paying >= amount) return null;
+/** Paying less than the statement leaves the rest with the bank, with interest; more means the app is missing something. Never hidden. */
+export function differentAmountNote({ kind, amount }: Payable, paying: Cents | null): string | null {
+  if (kind !== 'statement' || paying === null || paying === amount) return null;
+  if (paying > amount) return `São ${shortBrl((paying - amount) as Cents)} a mais do que o app tem nesta fatura. Confira se falta lançar alguma compra.`;
   return `Ficam ${shortBrl((amount - paying) as Cents)} sem pagar. O banco cobra esse valor com juros na próxima fatura, e o app ainda não faz essa conta: lance quando ele aparecer.`;
 }
 

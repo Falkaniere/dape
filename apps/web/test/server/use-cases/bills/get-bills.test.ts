@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cents, civilDate } from '@dape/core';
 import type { Ppm, Snapshot } from '@dape/core';
 import { getBills, nextBill } from '@/server/use-cases/bills/get-bills';
+import { tx } from '../../../../../../packages/core/test/projection/helpers';
 import { TODAY, briefSnapshot, reais } from '../../../../../../packages/core/test/reference/brief-snapshot';
 
 const debt = (over = {}) => ({ id: 'd', description: 'Cheque especial', rate: 100_000 as Ppm, plannedPayment: reais(300), dueDay: 10, priority: 1, paidOffAt: null, ...over });
@@ -27,6 +28,19 @@ describe('getBills', () => {
   it('a debt whose payment does not cover the interest never ends; without a rate nothing is said', () => {
     expect(getBills(withDebt({ plannedPayment: reais(100) }), TODAY).debts[0]).toMatchObject({ endsAt: null, neverEnds: true });
     expect(getBills(withDebt({ rate: null }), TODAY).debts[0]).toMatchObject({ monthInterest: null, endsAt: null, neverEnds: false });
+  });
+  it('recording this month\'s payment does not bring the end nearer than the projection says', () => {
+    const paid = withDebt();
+    paid.transactions = [...paid.transactions, tx('dp', { type: 'debt_payment', accountId: 'cc', debtId: 'd', date: TODAY, amount: reais(300) })];
+    // 700 → 770 (nothing left to pay in January) → 847−300 → 601,70−300 → 331,87−300 → 35,06
+    expect(getBills(paid, TODAY).debts[0]).toMatchObject({ balance: reais(700), endsAt: '2027-05' });
+  });
+  it('paying the suggested amount, with the interest, leaves no negative debt behind', () => {
+    const s = withDebt({}, 100);
+    expect(getBills(s, TODAY).current.unpaid.find((p) => p.kind === 'debt')?.amount).toBe(reais(110));
+    const paid = { ...s, transactions: [...s.transactions, tx('dp', { type: 'debt_payment', accountId: 'cc', debtId: 'd', date: TODAY, amount: reais(110) })] };
+    expect(getBills(paid, TODAY).debts).toEqual([]);
+    expect(getBills(paid, TODAY).next.unpaid.filter((p) => p.kind === 'debt')).toEqual([]);
   });
   it('a debt already at zero, or paid off, is not listed', () => {
     expect(getBills(withDebt({}, 0), TODAY).debts).toEqual([]);

@@ -26,6 +26,7 @@ export * from './projection/snapshot';
 export * from './projection/effects';
 export * from './projection/balances';
 export * from './projection/cash-today';
+export * from './projection/debt-schedule';
 export * from './projection/project';
 export * from './projection/allocate-surplus';
 export * from './projection/daily-spending-for-date';

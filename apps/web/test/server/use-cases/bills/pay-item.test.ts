@@ -81,6 +81,19 @@ describe('handlePayItem', () => {
     expect(await m.pay({ kind: 'statement', id: STATEMENT, date: '2027-01-03' })).toMatchObject({ status: 422, body: { error: { field: 'date', message: expect.stringContaining('fechou em 03/01/2027') } } });
     expect(m.inserted).toEqual([]);
   });
+  it('a debt payment counts in the month it is made: next month\'s and one dated before this month are refused', async () => {
+    const m = build();
+    expect((await m.pay({ kind: 'debt', id: DEBT, reference_month: '2027-02', amount_text: '300' })).status).toBe(409);
+    expect(await m.pay({ kind: 'debt', id: DEBT, amount_text: '300', date: '2026-12-30' })).toMatchObject({ status: 422, body: { error: { field: 'date' } } });
+    expect(m.inserted).toEqual([]);
+  });
+  it('a Pix of the same amount may be the statement payment: asks first', async () => {
+    const pix = { ...purchase, id: 'pix', cardId: null, accountId: ACCOUNT, date: d('2027-01-12'), description: 'Pix banco' };
+    const m = build({ transactions: [purchase, pix] as never });
+    const statement = { kind: 'statement', id: STATEMENT, amount_text: '700' };
+    expect(await m.pay(statement)).toMatchObject({ status: 409, body: { suspicions: [expect.stringContaining('Pix banco')] } });
+    expect((await m.pay({ ...statement, confirm_anyway: true })).status).toBe(201);
+  });
   it('refuses a future day, an unknown account and an amount it cannot read', async () => {
     const m = build();
     expect(await m.pay({ date: '2027-01-14' })).toMatchObject({ status: 422, body: { error: { field: 'date' } } });

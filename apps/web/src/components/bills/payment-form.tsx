@@ -9,7 +9,7 @@ import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { FormError, FormField, SelectField } from '../first-run/form-field';
 import { TITLE_SECAO } from '../styles';
-import { balanceNote, payableName, shortPaymentNote } from './wording';
+import { balanceNote, payableName, differentAmountNote } from './wording';
 
 interface Props {
   item: Payable;
@@ -32,7 +32,7 @@ export function PaymentForm({ item, accounts, today, onSaved, send }: Props) {
     setState({ ...state, suspicions: null });
   };
   const paying = parseBrlAmount(amountText);
-  const notes = [shortPaymentNote(item, paying.ok ? paying.value : null), date === '' ? null : balanceNote(civilDate(date), accounts.find((a) => a.id === accountId))].filter((n) => n !== null);
+  const notes = [differentAmountNote(item, paying.ok ? paying.value : null), date === '' ? null : balanceNote(civilDate(date), accounts.find((a) => a.id === accountId))].filter((n) => n !== null);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,7 +61,7 @@ export function PaymentForm({ item, accounts, today, onSaved, send }: Props) {
       {notes.map((n) => <p key={n} className="m-0 text-[15px] leading-[1.4] text-muted">{n}</p>)}
       {state.suspicions !== null && (
         <p role="alert" className="m-0 rounded-xl bg-sky px-4 py-3">
-          Parece que esse pagamento já foi lançado: {state.suspicions.join(', ')}. Se for o mesmo, desfaça o outro em Gastos, senão o valor sai duas vezes.
+          Parece que esse pagamento já foi lançado: {state.suspicions.join(', ')}. Se for o mesmo, desfaça o outro, em Gastos ou nas contas pagas, senão o valor sai duas vezes.
         </p>
       )}
       <Button type="submit" className="h-[52px] text-lg" disabled={state.sending}>{state.suspicions === null ? 'Já paguei' : 'É outro, anotar mesmo assim'}</Button>

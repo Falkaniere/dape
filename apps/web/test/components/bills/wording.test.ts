@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, civilDate, referenceMonth } from '@dape/core';
 import type { Payable, Ppm } from '@dape/core';
 import {
-  balanceNote, billsHeadline, billsSubtitle, debtLines, nextSummary, paidSummary, payableName, payableNote, planDetail, previousSummary, rangeInWords, reliefDetail, reliefHeadline, shortPaymentNote,
+  balanceNote, billsHeadline, billsSubtitle, debtLines, differentAmountNote, otherMonthSummary, paidSummary, payableName, payableNote, planDetail, rangeInWords, reliefDetail, reliefHeadline,
 } from '@/components/bills/wording';
 import { TODAY, billsView as view, reais } from '../../fixtures/bills-view';
 
@@ -23,8 +23,9 @@ describe('bills wording', () => {
   });
   it('the folded lines say how many and how much', () => {
     expect(paidSummary({ ...view.current, paid: view.current.paid.filter((p) => p.kind === 'bill'), paidTotal: reais(4670) })).toBe('Pagas em janeiro: 3, R$ 4.670');
-    expect(nextSummary(view.next)).toMatch(/^A pagar em fevereiro: \d, R\$ /);
-    expect(previousSummary({ ...view.previous, unpaid: [power], unpaidTotal: power.amount })).toBe('Sem pagamento anotado em dezembro: 1, R$ 245');
+    expect(otherMonthSummary(view.next, 'next')).toMatch(/^A pagar em fevereiro: \d, R\$ /);
+    expect(otherMonthSummary({ ...view.previous, unpaid: [power], unpaidTotal: power.amount }, 'previous')).toBe('Sem pagamento anotado em dezembro: 1, R$ 245');
+    expect(otherMonthSummary({ ...view.next, unpaid: [] }, 'next')).toBe('Pagas em fevereiro: 0, R$ 0');
   });
   it('a note only where the day is not enough', () => {
     const at = (days: number) => payableNote({ ...power, dueAt: addDays(TODAY, days) }, TODAY);
@@ -32,6 +33,8 @@ describe('bills wording', () => {
     expect(payableNote({ ...statement, openUntil: civilDate('2027-01-20') }, TODAY)).toBe('Fatura aberta até 20 de janeiro, valor até agora');
     expect(payableNote({ ...power, kind: 'installment' }, TODAY)).toBe('Parcela que sai da conta no dia');
     expect(payableNote({ ...power, kind: 'debt', dueAt: null }, TODAY)).toBe('Pagamento planejado da dívida');
+    expect(payableNote({ ...power, kind: 'installment', thirdParties: power.amount }, TODAY)).toBe('Compra de outra pessoa, sai da conta no dia');
+    expect(payableNote({ ...statement, thirdParties: reais(240) }, TODAY)).toBe('Vence em 2 dias. R$ 240 são de outras pessoas');
     expect(payableName(statement)).toBe('Fatura Nubank');
   });
   it('says whether the balance changes with the payment', () => {
@@ -41,11 +44,12 @@ describe('bills wording', () => {
     expect(balanceNote(TODAY, { ...account, balanceDate: null })).toBeNull();
     expect(balanceNote(TODAY, undefined)).toBeNull();
   });
-  it('a statement paid only in part is never silent', () => {
-    expect(shortPaymentNote(statement, reais(500))).toContain('Ficam R$ 200 sem pagar');
-    expect(shortPaymentNote(statement, reais(700))).toBeNull();
-    expect(shortPaymentNote(statement, null)).toBeNull();
-    expect(shortPaymentNote(power, reais(1))).toBeNull();
+  it('a statement paid only in part, or in excess, is never silent', () => {
+    expect(differentAmountNote(statement, reais(500))).toContain('Ficam R$ 200 sem pagar');
+    expect(differentAmountNote(statement, reais(750))).toContain('São R$ 50 a mais');
+    expect(differentAmountNote(statement, reais(700))).toBeNull();
+    expect(differentAmountNote(statement, null)).toBeNull();
+    expect(differentAmountNote(power, reais(1))).toBeNull();
   });
   it('the relief: when, how much and which plans end', () => {
     expect(reliefHeadline(view.installments, january)).toBe('Em junho caem R$ 848 por mês');
