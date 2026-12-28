@@ -515,3 +515,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID / Clean Architecture:** o core já dava todos os números; `get-outlook.ts` escolhe e junta; `outlook-layout.ts` é geometria pura, sem React.
 - **Revisão antes do merge (superpowers):** corrigidos: o título conta a história inteira quando o saldo volta ao azul e fica negativo de novo (`projection/balance-turns.ts`, no core), e diz "já está negativo" para quem já está; renda que não traz nada nos 12 meses conta como falta de renda; cartão pago pela reserva não trava mais a tela, só fica fora com aviso; "planejado" no pagamento de dívidas; o nome do chão não cobre os marcos.
 - **Aberto:** a Conversa ainda responde pelo cálculo antigo (gasto por dia, sobra em dívidas) até a etapa 6, então pode dar um número diferente da Projeção; por isso `/api/map` e as preferências continuam no servidor, sem tela.
+
+## Redesenho, etapa 5: tela Contas (branch `feat/redesign-bills`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-bills.md`. Sem migração.
+- **Comportamento:**
+  - O título diz quanto ainda vence no mês. Cada conta, fatura fechada e pagamento planejado de dívida tem "Já paguei", que abre valor, dia e conta já preenchidos; as pagas ficam recolhidas, com "Desfazer".
+  - O mês passado sem pagamento anotado e o mês seguinte aparecem recolhidos. Uma conta paga adiantada ou atrasada continua sendo do mês dela.
+  - Parcelas: o mês em que mais dinheiro deixa de sair, uma barra por compra e quanto sai em cada trecho de meses. Dívidas com juros no fim, com o custo do mês e quando acabam, marcado como estimativa.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e (`bills.spec.ts` paga, desfaz e paga adiantado em 390 px, sem rolagem lateral). Tela comparada com o PNG 05.
+- **Diferenças para o PNG:** "falta pagar R$ 5.352", o que a tabela soma; a escala começa em fevereiro, a próxima fatura com parcelas; a fatura paga entra em "Pagas em janeiro"; linhas recolhidas do mês passado e do seguinte; aviso de vencimento perto; os cadastros ficam no fim da tela.
+- **Arquivos e testes:** core: `occurrences/{month-payables,installment-relief}.ts`, `interest/format-rate.ts` (movido do web). Web: `use-cases/bills/{get-bills,pay-item}.ts`, rota `bills/payments`, `components/bills/*`, `components/use-post.ts` (movido). Um teste de mesmo nome por arquivo com lógica; a página e a rota só compõem peças testadas e são cobertas pelo e2e. Saíram `get-accounts-payable.ts` e as listas antigas.
+- **Decisões:** "Já paguei" abre um formulário curto porque valor, dia e conta podem ser outros e o dia decide se o saldo informado já tem o pagamento. Pagamento de fatura até o dia do fechamento é recusado, porque não a quita. Parcela de carnê sai sozinha no dia, sem botão.
+- **SOLID / Clean Architecture:** o core decide o que é pagável, `get-bills.ts` junta, `pay-item.ts` usa o mesmo caminho do lançamento manual, os componentes escrevem e desenham.
+- **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia não aparece aqui.

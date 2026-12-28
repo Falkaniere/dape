@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 function show(responses: Response[] = [], bills: Bills = billsView) {
-  const send = vi.fn(async (..._a: unknown[]) => responses.shift());
+  const send = vi.fn<(url: string) => Promise<Response | undefined>>(async () => responses.shift());
   render(<BillsPanel bills={bills} today={TODAY} paymentMethods={[]} send={send as never} />);
   return send;
 }
