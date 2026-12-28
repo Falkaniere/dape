@@ -25,7 +25,7 @@ export function golden02(): Snapshot {
   s.accounts.push(checkingAccount('cc'));
   s.reportedBalances.push({ accountId: 'cc', debtId: null, date: d('2027-02-28'), amount: R(20000) });
   s.incomes.push({ id: 'salario', type: 'fixed', amount: R(300000), floor: null, day: 5, referenceMonth: null, start: d('2027-01-01'), end: null });
-  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
   s.transactions.push(tx('compra', { type: 'expense', amount: R(40000), cardId: 'cart', date: d('2027-02-20') }));
   s.bills.push({ id: 'ipva', description: 'IPVA', amount: R(60000), recurrence: 'yearly', dueDay: 20, dueMonth: 3, start: d('2026-01-01'), end: null });
   s.debts.push({ id: 'revolving', description: 'Rotativo', rate: ppm(145000), plannedPayment: R(30000), dueDay: 15, priority: 1, paidOffAt: null });

@@ -61,7 +61,7 @@ describe('simulationSummary', () => {
   const purchase = { amount: cents(180000), nInstallments: 10, rate: null, paymentMethod: { cardId: 'cart' }, date: d('2027-01-20') };
   const base = () => {
     const s = golden01();
-    s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+    s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
     return s;
   };
   it('compares before and after and suggests the daily limit', () => {

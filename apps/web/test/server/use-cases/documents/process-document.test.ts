@@ -26,7 +26,7 @@ function snapshotWithManual(): Snapshot {
       {
         id: 'manual-1', type: 'expense', amount: cents(8490), totalAmount: cents(8490), date: civilDate('2027-02-20'), accountId: null, cardId: 'cart',
         destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null, receivableId: null, reversedId: null,
-        nInstallments: 1, source: 'manual', externalId: null, description: 'Mercado manual',
+        nInstallments: 1, source: 'manual', externalId: null, category: null, counterpart: null, description: 'Mercado manual',
       },
     ],
   };

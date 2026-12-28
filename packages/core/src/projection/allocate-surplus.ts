@@ -1,6 +1,8 @@
 import { cents } from '../types/brands';
 import type { Cents, Ppm } from '../types/brands';
 
+export type SurplusStrategy = 'avalanche' | 'manual_order';
+
 export interface DebtForSurplus {
   id: string;
   balance: Cents;
@@ -21,7 +23,7 @@ function byId(a: DebtForSurplus, b: DebtForSurplus): number {
 export function allocateSurplus(
   surplus: Cents,
   debts: readonly DebtForSurplus[],
-  strategy: 'avalanche' | 'manual_order',
+  strategy: SurplusStrategy,
 ): { id: string; amount: Cents }[] {
   const sorted = debts
     .filter((d) => d.balance > 0)

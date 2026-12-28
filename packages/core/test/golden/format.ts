@@ -24,12 +24,13 @@ const transaction = z.object({
   referenceMonth: zReferenceMonth.nullable(), incomeId: z.string().nullable(), receivableId: z.string().nullable(),
   reversedId: z.string().nullable(), nInstallments: z.number().int(), source: z.string(),
   externalId: z.string().nullable(), description: z.string(),
+  category: z.string().nullable().default(null), counterpart: z.string().nullable().default(null),
 }).strict();
 
 export const snapshotSchema = z.object({
   accounts: z.array(account),
   reportedBalances: z.array(z.object({ accountId: z.string().nullable(), debtId: z.string().nullable(), date: zCivilDate, amount: zCents }).strict()),
-  cards: z.array(z.object({ id: z.string(), name: z.string(), closingDay: z.number().int(), dueDay: z.number().int(), paymentAccountId: z.string() }).strict()),
+  cards: z.array(z.object({ id: z.string(), name: z.string(), closingDay: z.number().int(), dueDay: z.number().int(), paymentAccountId: z.string(), archived: z.boolean().default(false) }).strict()),
   statements: z.array(z.object({
     id: z.string(), referenceMonth: zReferenceMonth, closesAt: zCivilDate, dueAt: zCivilDate, cardId: z.string(), reportedTotal: zCents.nullable(),
   }).strict()),

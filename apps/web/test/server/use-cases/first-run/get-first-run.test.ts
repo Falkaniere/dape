@@ -14,7 +14,7 @@ const bill = { id: 'a', description: 'Aluguel', amount: cents(140000), recurrenc
 const debt = { id: 'd', description: 'Banco X', rate: ppm(145000), plannedPayment: cents(30000), dueDay: null, priority: 0, paidOffAt: null };
 const expense = (id: string, n: number, total: number, date: string) => ({
   id, type: 'expense' as const, amount: cents(total), totalAmount: cents(total), date: civilDate(date), accountId: 'cc', cardId: null, destinationAccountId: null,
-  statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null, receivableId: null, reversedId: null, nInstallments: n, source: 'manual', externalId: null, description: id,
+  statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null, receivableId: null, reversedId: null, nInstallments: n, source: 'manual', externalId: null, category: null, counterpart: null, description: id,
 });
 
 describe('needsFirstRun', () => {

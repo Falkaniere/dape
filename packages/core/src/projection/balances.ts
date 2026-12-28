@@ -15,6 +15,11 @@ function lastAnchor(anchors: readonly ReportedBalance[], until: CivilDate): Repo
   return best;
 }
 
+/** Date of the balance the user reported last for the account, up to `until`. */
+export function anchorDate(s: Snapshot, accountId: string, until: CivilDate): CivilDate | null {
+  return lastAnchor(s.reportedBalances.filter((a) => a.accountId === accountId), until)?.date ?? null;
+}
+
 /** Balance = latest anchor ≤ `until` + the account's movements after the anchor (date > anchor and ≤ until). */
 export function accountBalance(
   s: Snapshot,

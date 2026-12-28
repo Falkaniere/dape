@@ -1,6 +1,6 @@
-import { adjustForBusinessDay } from '../calendar/business-day';
-import { statementDefaultDates, purchaseStatement } from '../calendar/purchase-statement';
-import type { KnownStatement } from '../calendar/purchase-statement';
+import { statementDates } from '../calendar/purchase-statement';
+import { statementDepartures } from '../statement/statement-departures';
+import { statementLines } from '../statement/statement-lines';
 import { cents } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
 import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
@@ -50,57 +50,23 @@ function key(cardId: string, referenceMonth: ReferenceMonth): string {
   return `${cardId}|${referenceMonth}`;
 }
 
-function cardKnownStatements(s: Snapshot, cardId: string): KnownStatement[] {
-  return s.statements.filter((f) => f.cardId === cardId);
-}
-
 /** Charges per statement (card × due-date reference month), with the known or default dates. */
 export function calculatedStatements(s: Snapshot, holidaysByYear: HolidaysByYear): CalculatedStatement[] {
   const cards = new Map(s.cards.map((c) => [c.id, c]));
-  const byId = new Map(s.transactions.map((l) => [l.id, l]));
   const totals = new Map<string, { cardId: string; referenceMonth: ReferenceMonth; total: number }>();
-
-  const add = (cardId: string, referenceMonth: ReferenceMonth, amount: number): void => {
+  for (const { cardId, referenceMonth, amount } of statementLines(s, holidaysByYear)) {
     const k = key(cardId, referenceMonth);
     const current = totals.get(k) ?? { cardId, referenceMonth, total: 0 };
     current.total += amount;
     totals.set(k, current);
-  };
-
-  const purchaseReferenceMonth = (cardId: string, date: CivilDate): ReferenceMonth | null => {
-    const card = cards.get(cardId);
-    return card ? purchaseStatement(date, card, cardKnownStatements(s, cardId), holidaysByYear).referenceMonth : null;
-  };
-
-  for (const l of s.transactions) {
-    if (l.type === 'expense' && l.cardId !== null) {
-      const installments = s.installments.filter((p) => p.transactionId === l.id);
-      if (installments.length > 0) {
-        for (const p of installments) add(l.cardId, p.referenceMonth, p.amount);
-      } else {
-        const comp = purchaseReferenceMonth(l.cardId, l.date);
-        if (comp !== null) add(l.cardId, comp, l.totalAmount);
-      }
-    } else if (l.type === 'reversal' && l.reversedId !== null) {
-      const original = byId.get(l.reversedId);
-      if (original?.type === 'expense' && original.cardId !== null) {
-        const comp = purchaseReferenceMonth(original.cardId, l.date);
-        if (comp !== null) add(original.cardId, comp, -l.totalAmount);
-      }
-    }
   }
 
   const result: CalculatedStatement[] = [];
   for (const { cardId, referenceMonth, total } of totals.values()) {
     const card = cards.get(cardId);
     if (!card) continue;
-    const knownItem = cardKnownStatements(s, cardId).find((f) => f.referenceMonth === referenceMonth);
-    const dates =
-      knownItem ?? statementDefaultDates(referenceMonth, card, holidaysByYear(Number(referenceMonth.slice(0, 4))));
-    result.push({
-      cardId, referenceMonth, statementId: knownItem?.id ?? null,
-      closesAt: dates.closesAt, dueAt: dates.dueAt, total: cents(total),
-    });
+    const known = s.statements.filter((f) => f.cardId === cardId);
+    result.push({ cardId, referenceMonth, ...statementDates(referenceMonth, card, known, holidaysByYear), total: cents(total) });
   }
   return result.sort((a, b) => (a.dueAt < b.dueAt ? -1 : a.dueAt > b.dueAt ? 1 : a.cardId < b.cardId ? -1 : 1));
 }
@@ -146,16 +112,13 @@ export function cashMovements(
   const byId = new Map(s.transactions.map((l) => [l.id, l]));
   const all: Movement[] = s.transactions.flatMap((l) => transactionMovements(l, s, byId));
 
-  const paidStatements = new Set<string>();
-  for (const l of s.transactions) {
-    const f = l.type === 'statement_payment' && l.statementId !== null ? s.statements.find((x) => x.id === l.statementId) : undefined;
-    if (f) paidStatements.add(key(f.cardId, f.referenceMonth));
-  }
+  const departure = statementDepartures(s, holidaysByYear);
   const cardAccount = new Map(s.cards.map((c) => [c.id, c.paymentAccountId]));
   for (const f of calculatedStatements(s, holidaysByYear)) {
     const accountId = cardAccount.get(f.cardId);
-    if (accountId === undefined || f.total === 0 || paidStatements.has(key(f.cardId, f.referenceMonth))) continue;
-    all.push({ date: adjustForBusinessDay(f.dueAt, holidaysByYear(Number(f.dueAt.slice(0, 4)))), accountId, amount: cents(-f.total), category: 'statement' });
+    const leaves = departure(f.cardId, f.referenceMonth);
+    if (accountId === undefined || f.total === 0 || leaves === null || leaves.paid !== null) continue;
+    all.push({ date: leaves.date, accountId, amount: cents(-f.total), category: 'statement' });
   }
 
   return all

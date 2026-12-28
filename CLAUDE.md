@@ -81,7 +81,7 @@ Valores sempre em centavos (inteiro), nunca float. Formatar só na borda da UI.
 |---|---|
 | **Fatura** | Conjunto de lançamentos de um ciclo do cartão |
 | **Fechamento** | Dia em que a fatura para de receber lançamentos |
-| **Vencimento** | Dia em que a fatura é paga (mês seguinte ao fechamento) |
+| **Vencimento** | Dia em que a fatura é paga: no mesmo mês do fechamento se o dia do vencimento é maior que o do fechamento (fecha dia 3, vence dia 10); senão, no mês seguinte (fecha dia 25, vence dia 5) |
 | **Ciclo** | Intervalo entre dois fechamentos |
 | **Teto de solvência** | Quanto a fatura PODE ser sem gerar buraco. Calculado, não escolhido |
 | **Meta** | O que o usuário gostaria de gastar. Opcional e secundária |
@@ -94,14 +94,16 @@ Valores sempre em centavos (inteiro), nunca float. Formatar só na borda da UI.
 Toda transação PRECISA resolver isso. É a função mais importante do sistema.
 
 ```ts
-function faturaDe(dataCompra: Date, diaFechamento: number): { fechaEm: Date; venceEm: Date } {
+function faturaDe(dataCompra: Date, diaFechamento: number, diaVencimento: number): { fechaEm: Date; venceEm: Date } {
   // Compra no dia do fechamento ou antes → fatura que fecha neste mês.
   // Depois do fechamento → fatura do mês seguinte.
   const fechaEm = dataCompra.getDate() <= diaFechamento
     ? ultimoDiaValido(ano(dataCompra), mes(dataCompra), diaFechamento)
     : ultimoDiaValido(ano(dataCompra), mes(dataCompra) + 1, diaFechamento);
 
-  const venceEm = ultimoDiaValido(ano(fechaEm), mes(fechaEm) + 1, diaVencimento);
+  // Vence no mesmo mês se o dia do vencimento é maior que o do fechamento; senão, no mês seguinte.
+  const mesesAteVencer = diaVencimento > diaFechamento ? 0 : 1;
+  const venceEm = ultimoDiaValido(ano(fechaEm), mes(fechaEm) + mesesAteVencer, diaVencimento);
   return { fechaEm, venceEm };
 }
 ```

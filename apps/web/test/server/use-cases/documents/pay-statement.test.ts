@@ -3,7 +3,7 @@ import { statementToPay } from '@/server/use-cases/documents/pay-statement';
 import { civilDate } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 
-const card = { id: 'c', name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a' };
+const card = { id: 'c', name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a', archived: false };
 const statement = { id: 's', cardId: 'c', referenceMonth: '2027-01', closesAt: civilDate('2027-01-03'), dueAt: civilDate('2027-01-11'), reportedTotal: null };
 const snapshot = (transactions: unknown[] = []) => ({
   cards: [card], statements: [statement],

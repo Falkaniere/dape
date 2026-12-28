@@ -38,8 +38,21 @@ describe('faturaDaCompra (fecha dia 3, vence dia 10)', () => {
       statementId: null,
     });
   });
-  it('a purchase on the closing day goes to the next one', () => expect(f('2027-03-03').referenceMonth).toBe('2027-04'));
-  it('a purchase the day before closing stays', () => expect(f('2027-03-02').referenceMonth).toBe('2027-03'));
+  it('a purchase on the closing day stays on the statement that is closing', () => expect(f('2027-03-03').referenceMonth).toBe('2027-03'));
+  it('a purchase the day after closing goes to the next one', () => expect(f('2027-03-04').referenceMonth).toBe('2027-04'));
+  it('crosses the year: bought on 26/12, closes on 25/01 and is due in February', () => {
+    const r = purchaseStatement(d('2026-12-26'), { closingDay: 25, dueDay: 5 }, [], holidays);
+    expect(r).toMatchObject({ referenceMonth: '2027-02', closesAt: '2027-01-25', dueAt: '2027-02-05' });
+  });
+  it('closes 31: in February the last day of the month is the closing day', () => {
+    const days = { closingDay: 31, dueDay: 10 };
+    expect(purchaseStatement(d('2027-02-28'), days, [], holidays)).toMatchObject({ closesAt: '2027-02-28', referenceMonth: '2027-03' });
+    expect(purchaseStatement(d('2027-03-01'), days, [], holidays)).toMatchObject({ closesAt: '2027-03-31', referenceMonth: '2027-04' });
+  });
+  it('a statement closed early sends the following days to the next one', () => {
+    const early = { id: 'f-mar', referenceMonth: c('2027-03'), closesAt: d('2027-03-01'), dueAt: d('2027-03-10') };
+    expect(purchaseStatement(d('2027-03-02'), card, [early], holidays).referenceMonth).toBe('2027-04');
+  });
   it('closes 30 / due 7: a purchase on 31/01 falls in March, with closing on 28/02', () => {
     const r = purchaseStatement(d('2027-01-31'), { closingDay: 30, dueDay: 7 }, [], holidays);
     expect(r.referenceMonth).toBe('2027-03');
@@ -50,7 +63,7 @@ describe('faturaDaCompra (fecha dia 3, vence dia 10)', () => {
     const r = purchaseStatement(d('2027-03-04'), card, [knownItem], holidays);
     expect(r).toEqual({ referenceMonth: '2027-03', closesAt: '2027-03-05', dueAt: '2027-03-12', statementId: 'f-mar' });
   });
-  it('propriedade: fechaEm(anterior) <= compra < fechaEm(escolhida)', async () => {
+  it('propriedade: fechaEm(anterior) < compra <= fechaEm(escolhida)', async () => {
     const start = toEpochDays(d('2026-01-01'));
     const end = toEpochDays(d('2029-12-31'));
     await fc.assert(
@@ -63,7 +76,7 @@ describe('faturaDaCompra (fecha dia 3, vence dia 10)', () => {
           const purchase = fromEpochDays(n);
           const r = purchaseStatement(purchase, cart, [], holidays);
           const previous = statementDefaultDates(addMonths(r.referenceMonth, -1), cart, holidays(2026));
-          return previous.closesAt <= purchase && purchase < r.closesAt;
+          return previous.closesAt < purchase && purchase <= r.closesAt;
         },
       ),
       { numRuns: 1000 },

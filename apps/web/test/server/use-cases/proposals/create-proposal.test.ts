@@ -15,7 +15,7 @@ function snapshot(): Snapshot {
   return {
     accounts: [{ id: ACCOUNT, name: 'Conta Itaú', type: 'checking', inCash: true, inPosition: true }],
     reportedBalances: [], statements: [], installments: [], bills: [], incomes: [], receivables: [], debts: [],
-    cards: [{ id: CARD, name: 'Itaú Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT }],
+    cards: [{ id: CARD, name: 'Itaú Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT, archived: false }],
     transactions: [],
   };
 }
@@ -127,7 +127,7 @@ describe('createProposal', () => {
     s.transactions.push({
       id: 'l-antigo', type: 'expense', amount: cents(8490), totalAmount: cents(8490), date: civilDate('2027-01-04'), accountId: ACCOUNT,
       cardId: null, destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null,
-      receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'Mercado',
+      receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, category: null, counterpart: null, description: 'Mercado',
     });
     const { dep, saved } = build(s);
     const r = await createProposal(dep, TX, input(), 'pdf');
