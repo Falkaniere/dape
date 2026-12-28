@@ -71,7 +71,6 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `parseBrlAmount`, `parseDateText`, `parseInterestText`, `parseInstallmentsText` (lerValorBR, lerDataTexto, …).
 - `confirmAnyway` / `confirm_anyway` (confirmarMesmoAssim), `reversedId` (estornaId), `transactionProposalId` (propostaDoLancamentoId).
 - `shortfall` (quanto falta): first month that a simulated purchase leaves with negative cash, or more negative, with the missing amount and what was already missing (`amountBefore`); `SimulationComparison` (comparação da simulação) is the before/after of a simulated purchase shown on the screen.
-- `knownReserve` (total da reserva conhecido): what the reserve accounts hold, or null while one of them has no reported balance.
 - `next bill` (próxima conta): the oldest overdue unpaid bill or, without any, the nearest one.
 - `acknowledgedDuplicates` / `acknowledged_duplicates` (duplicatas avisadas): checked lines whose duplicate warning was on the screen.
 - `month settlement` (acerto do mês): the question about which bills and incomes of the current month the reported balance already had (`/api/map/settlement`, `use-cases/settlement`); `settledInflows` / `settledOutflows` are what the balance already contains of the month.
@@ -95,6 +94,10 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `purchase comparison` (comparação de compra): what the balance does without the purchase (`without`) and with each `option`: `installments` (parcelado), `now` (à vista agora), `later` (à vista mais tarde, on the `chosen` date or the first month `found` in which it fits). `worsens` is making a month negative, or a negative one worse. `PurchaseSimulation` adds what the user `said`.
 - `expense preview` (prévia do gasto): what the proposal card says before confirming: the statement it goes to, what `fits` before and after, and the categories left `overCeiling`.
 - `query_numbers`: the AI tool that reads the sentences of the screens (`left_to_spend`, `outlook`, `month`, `spending`, `bills`).
+- `document check` (conferência): the checked lines, what was already `recorded` and the balance `carried` (saldo da fatura anterior) against the document total. `discrepancy` (pendência) is what does not match: table `discrepancies`, `pending` until the user makes it `resolved`; the app never adjusts it. `left out` is an unchecked line.
+- `repeated lines` (linhas repetidas): lines of one document equal to an earlier one; the second is a possible duplicate (`same_document`).
+- `spreadsheet` (planilha): `.csv` or `.xlsx`, read by code and never sent to the AI.
+- `money` (Seu dinheiro): the screen (`/money`, `getMoney`): balance, how the month ends (`monthEnd`, `after` what is left to pay) and the reserve. `saved` is what the reserve accounts hold, or null while one of them has no reported balance; `goal` (meta) is one month of bills.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

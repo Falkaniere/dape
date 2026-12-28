@@ -81,7 +81,7 @@ export function ReportBalance({ accountId, accountName, reserveNow = null, send 
           <strong id={`${id}-taking`}>Tirar {shortBrl(taking.out)} da reserva?</strong>
           <p className="m-0">O novo saldo dela será {shortBrl(taking.newBalance)}. Hoje ela tem {shortBrl(cents(reserveNow ?? 0))}.</p>
           <div className="flex flex-wrap gap-2.5">
-            <Button className="flex-1" onClick={() => void save(taking.typed)}>Tirar da reserva</Button>
+            <Button className="flex-1 !px-2" onClick={() => void save(taking.typed)}>Tirar da reserva</Button>
             <button type="button" className={`${BUTTON_CONTORNO} flex-1 bg-white`} onClick={() => setTaking(null)}>Voltar</button>
           </div>
         </div>

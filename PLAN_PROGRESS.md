@@ -531,6 +531,21 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** corrigidos: o pagamento planejado de dívida do mês seguinte conta com o deste mês e não pode ser anotado adiantado; o fim da dívida segue a projeção (`projection/debt-schedule.ts`, agora usado também por `project.ts`); dívida quitada com os juros não fica negativa na tela; pagamentos do mês passado e do seguinte podem ser desfeitos; conta paga no cartão fica fora da soma das pagas; a parte de outras pessoas na fatura aparece; um Pix igual ao pagamento da fatura pede confirmação. Teste de propriedade compara a lista com a projeção.
 - **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia, ou que ficou com crédito, não aparece aqui.
 
+## Redesenho, etapa 7: Conferir documento e Seu dinheiro (branch `feat/redesign-documents`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-documents.md`. **Migração `0006_discrepancies.sql`: só vai para a produção com o ok do Jonatas, antes do merge.**
+- **Comportamento:**
+  - A conferência abre em tela própria (`/documents/:id`): linhas marcadas, total do documento e diferença. Linha igual a outra do mesmo documento, ou já anotada no app, começa desmarcada.
+  - A diferença vira pendência: fica em Gastos até a pessoa tocar em "Já resolvi", com Desfazer. Nenhum valor é ajustado.
+  - Planilha (`.csv` e `.xlsx`) é lida por código, sem IA. Pede antes a conta ou o cartão, porque o sinal do valor muda de sentido.
+  - Seu dinheiro (`/money`) no lugar da Reserva: saldo de hoje, como o mês termina, contas e a reserva à parte. Baixar o saldo da reserva pergunta antes e mostra o novo saldo. `/reserve` redireciona.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e (`document-review.spec.ts`: 44 linhas, R$ 47,00 de pendência; `money.spec.ts`: R$ 1.245, R$ 815 e R$ 3.000 de R$ 5.100). Telas comparadas com os PNGs 08 e 09.
+- **Diferenças para os PNGs:** duplicata e diferença em ameixa com ícone, não em vermelho (decisão 12); sem o nome do arquivo, que não é guardado; sem categoria nas linhas, que nunca é adivinhada; "Depois de pagar Luz e Internet" no lugar de "Depois da luz e da internet"; barra de abas visível na conferência; "Descartar todos" mantido; frase fixa sobre investimentos mantida em Seu dinheiro.
+- **Arquivos e testes:** core: `reconciliation/check-document.ts`, `dedup/repeated-lines.ts`. Web: `use-cases/{get-money,get-reserve}.ts`, `use-cases/documents/{batch-items,batch-view,get-review}.ts`, `use-cases/spending/change-discrepancy.ts`, `spreadsheet/*`, `adapters/db/discrepancies-repository-drizzle.ts`, `components/documents/{document-review,batch-review,review-*}`, `components/spending/discrepancy-list.tsx`, `components/money-screen/*`, `components/page-header.tsx`. Um teste de mesmo nome por arquivo com lógica; páginas e rotas só ligam as peças (e2e). Saíram a pirâmide da reserva e "Onde seu dinheiro está".
+- **Decisões:** a pendência guardada é calculada no servidor, nunca vem do navegador. O fim do mês só cita o que falta pagar quando isso sozinho explica o valor.
+- **SOLID / Clean Architecture:** o core compara; os casos de uso guardam e juntam; a planilha produz a mesma `Extraction` da IA, então o resto do caminho é um só.
+- **Aberto:** nenhuma fatura ou planilha real foi testada.
+
 ## Redesenho, etapa 6: Conversa (branch `feat/redesign-chat`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-chat.md`. Sem migração.

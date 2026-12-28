@@ -143,7 +143,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
         {pending ? (
           <>
             <div className="flex gap-2.5">
-              <button type="button" className={`${BUTTON_CONTORNO} min-h-12 flex-1 bg-white disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>Deixar pendente</button>
+              <button type="button" className={`${BUTTON_CONTORNO} min-h-12 flex-1 bg-white !px-2 disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>Deixar pendente</button>
               <Button className="min-h-12 flex-1 px-2" disabled={busy} onClick={checkNow}>Conferir agora</Button>
             </div>
             <p className="m-0 text-[15px] leading-[1.4] text-muted">
