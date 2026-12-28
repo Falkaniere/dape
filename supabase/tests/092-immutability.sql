@@ -23,6 +23,13 @@ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaa
 
 select is(test.try('update app.transactions set amount_cents = 1'), '42501', 'transactions.amount_cents is immutable (permission denied for column)');
 select is(test.try('update app.transactions set undone_at = now()'), 'ok', 'transactions.undone_at can be filled in (undo)');
+select is(test.try($$update app.transactions set category = 'mercado'$$), 'ok', 'transactions.category can be changed in place');
+select is(test.try('update app.transactions set date = date'), '42501', 'transactions.date is immutable');
+select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 100)$$), 'ok', 'the user creates a ceiling');
+select is(test.try('update app.category_ceilings set amount_cents = null'), 'ok', 'category_ceilings.amount_cents is editable, also to remove it');
+select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 200)$$), '23505', 'one ceiling per category');
+select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('lazer', 0)$$), '23514', 'a ceiling is above zero');
+select is(test.try($$insert into app.category_ceilings (category) values (' x ')$$), '23514', 'a category name has no spaces around it');
 select is(test.try('update app.accounts set name = name'), 'ok', 'accounts.name is editable');
 select is(test.try('update app.accounts set type = type'), '42501', 'accounts.type is immutable');
 select is(test.try('update app.preferences set monthly_ai_limit_microusd = 1'), '42501', 'the user does not raise their own AI limit');

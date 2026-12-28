@@ -50,7 +50,7 @@ describe('project: what happened in the current month before the reported balanc
 
   it('a receivable already in the balance is shown too', () => {
     const s = registeredLateInTheMonth();
-    s.receivables.push({ id: 'ar', amount: R(5000), combinedDate: d('2026-12-20'), paidOffAt: null });
+    s.receivables.push({ id: 'ar', transactionId: 'purchase', amount: R(5000), combinedDate: d('2026-12-20'), paidOffAt: null });
     expect(december(s)).toMatchObject({ settledInflows: 5000, monthEndCash: 750000 });
   });
 

@@ -46,7 +46,7 @@ async function confirm(data: unknown, s = snapshot()) {
       markConfirmed: async () => undefined, discard: async () => undefined, siblingReceivables: async () => [], insert: async () => undefined,
     },
     transactions: {
-      insert: async (_t, l, p) => void inserted.push({ l, p }), undo: async () => 'undone',
+      insert: async (_t, l, p) => void inserted.push({ l, p }), changeCategory: async () => true, undo: async () => 'undone',
       findOrCreateCounterpart: async () => 'x', insertReceivable: async () => undefined,
     },
     snapshot: { load: async () => ({ snapshot: s, dataVersion: 1 }) }, clock, ids: () => `id-${++n}`,

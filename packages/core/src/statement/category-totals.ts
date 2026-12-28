@@ -18,7 +18,7 @@ function compare(a: CategoryTotal, b: CategoryTotal): number {
 }
 
 /** Spending of the statement by category against each ceiling: over the ceiling first. Installments and third parties never enter. */
-export function categoryTotals(lines: readonly StatementLine[], ceilings: ReadonlyMap<string, Cents>): CategoryTotal[] {
+export function categoryTotals(lines: readonly Pick<StatementLine, 'kind' | 'category' | 'amount'>[], ceilings: ReadonlyMap<string, Cents>): CategoryTotal[] {
   const spent = new Map<string | null, number>([...ceilings.keys()].map((category) => [category, 0]));
   for (const l of lines) {
     if (l.kind === 'spending') spent.set(l.category, (spent.get(l.category) ?? 0) + l.amount);

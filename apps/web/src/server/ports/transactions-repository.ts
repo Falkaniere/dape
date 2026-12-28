@@ -16,6 +16,8 @@ export interface NewTransaction {
   debtId: string | null;
   billId: string | null;
   incomeId: string | null;
+  /** Someone else's debt that this income pays back. */
+  receivableId: string | null;
   referenceMonth: ReferenceMonth | null;
   reversedId: string | null;
   installments: number;
@@ -50,6 +52,8 @@ export type ResultUndo = 'undone' | 'already_undone' | 'not_found';
 export interface TransactionsRepository {
   /** Inserts the transaction and ALL its installments in the same call (the sum is checked at commit). */
   insert(tx: Tx, transaction: NewTransaction, installments: NewInstallment[], newStatements: NewStatement[]): Promise<void>;
+  /** Only of an expense that was not undone; false when there is none. Amount and date never change in place. */
+  changeCategory(tx: Tx, id: string, category: string): Promise<boolean>;
   undo(tx: Tx, id: string, when: Date): Promise<ResultUndo>;
   findOrCreateCounterpart(tx: Tx, nickname: string, newId: string): Promise<string>;
   insertReceivable(tx: Tx, a: { id: string; counterpartId: string; transactionId: string; amount: Cents | null }): Promise<void>;

@@ -79,7 +79,7 @@ describe('balanceOutlook', () => {
     expect(steps(s).slice(0, 2).map((x) => [x.parts.cardSpending, x.parts.thirdParties])).toEqual([[200, 200], [0, 600]]);
   });
   it('promised money never enters, not even with a date', () => {
-    expect(steps(base({ receivables: [{ id: 'r', amount: R(9999), combinedDate: d('2027-02-10'), paidOffAt: null }] }))[1]).toMatchObject({ inflows: 0, endBalance: 1000 });
+    expect(steps(base({ receivables: [{ id: 'r', transactionId: 'purchase', amount: R(9999), combinedDate: d('2027-02-10'), paidOffAt: null }] }))[1]).toMatchObject({ inflows: 0, endBalance: 1000 });
   });
   it('the surplus is not used on a debt; only the planned payment leaves', () => {
     const s = base({

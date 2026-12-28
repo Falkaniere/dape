@@ -40,6 +40,7 @@ insert into auth.users (id, email) values
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'b@test.dev');
 
 -- A's data in ALL tables ------------------------------------------------------------------------------------------
+insert into app.category_ceilings (user_id, category, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'mercado', 100);
 insert into app.consents (user_id, terms_version) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'v1');
 insert into app.accounts (id, user_id, name, type) values ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Conta de A', 'checking');
 insert into app.reported_balances (user_id, account_id, date, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1000000-0000-0000-0000-000000000001', '2027-01-01', 100);
@@ -67,6 +68,7 @@ create table test.inserts (table_name text primary key, with_user_a text not nul
 insert into test.inserts values
   ('profiles', $$insert into app.profiles (user_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$, null),
   ('preferences', $$insert into app.preferences (user_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$, null),
+  ('category_ceilings', $$insert into app.category_ceilings (user_id, category, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'lazer', 1)$$, null),
   ('consents', $$insert into app.consents (user_id, terms_version) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'v1')$$, null),
   ('accounts', $$insert into app.accounts (user_id, name, type) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'checking')$$, null),
   ('reported_balances', $$insert into app.reported_balances (user_id, account_id, date, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1000000-0000-0000-0000-000000000001', '2027-02-01', 1)$$,

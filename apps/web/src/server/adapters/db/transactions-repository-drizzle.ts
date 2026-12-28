@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewStatement, NewInstallment, NewTransaction, TransactionsRepository, ResultUndo } from '../../ports/transactions-repository';
 import { drizzleOf } from './with-user-db-transaction';
@@ -15,7 +15,7 @@ export class TransactionsRepositoryDrizzle implements TransactionsRepository {
     await db.insert(t.transactions).values({
       id: l.id, type: l.type as never, amountCents: BigInt(l.amount), totalAmountCents: BigInt(l.totalAmount), date: l.date,
       description: l.description, category: l.category, accountId: l.accountId, cardId: l.cardId, destinationAccountId: l.destinationAccountId,
-      statementId: l.statementId, debtId: l.debtId, billId: l.billId, incomeId: l.incomeId,
+      statementId: l.statementId, debtId: l.debtId, billId: l.billId, incomeId: l.incomeId, receivableId: l.receivableId,
       referenceMonth: l.referenceMonth === null ? null : `${l.referenceMonth}-01`, reversedId: l.reversedId, installments: l.installments,
       interestPpm: l.interestPpm, source: l.source as never, proposalId: l.proposalId, documentId: l.documentId, duplicateOfId: l.duplicateOfId,
     } as never);
@@ -28,6 +28,12 @@ export class TransactionsRepositoryDrizzle implements TransactionsRepository {
         })) as never,
       );
     }
+  }
+
+  async changeCategory(tx: Tx, id: string, category: string): Promise<boolean> {
+    const changed = await drizzleOf(tx).update(t.transactions).set({ category })
+      .where(and(eq(t.transactions.id, id), eq(t.transactions.type, 'expense'), isNull(t.transactions.undoneAt))).returning({ id: t.transactions.id });
+    return changed.length > 0;
   }
 
   async undo(tx: Tx, id: string, when: Date): Promise<ResultUndo> {

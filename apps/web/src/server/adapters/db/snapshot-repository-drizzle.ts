@@ -70,7 +70,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
         referenceMonth: toReferenceMonthOrNull(r.referenceMonth), start: toDate(r.start), end: toDateOrNull(r.end),
       })),
       receivables: receivables.map((a) => ({
-        id: a.id, amount: toCentsOrNull(a.amountCents), combinedDate: toDateOrNull(a.combinedDate), paidOffAt: toDateOrNull(a.paidOffAt),
+        id: a.id, transactionId: a.transactionId, amount: toCentsOrNull(a.amountCents), combinedDate: toDateOrNull(a.combinedDate), paidOffAt: toDateOrNull(a.paidOffAt),
       })),
       debts: debts.map((d) => ({
         id: d.id, description: d.creditor, rate: toPpmOrNull(d.monthlyRatePpm), plannedPayment: toCentsOrNull(d.plannedPaymentCents),

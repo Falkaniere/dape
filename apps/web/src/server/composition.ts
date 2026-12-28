@@ -11,6 +11,8 @@ import { PreferencesRepositoryDrizzle } from './adapters/db/preferences-reposito
 import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
 import type { ConsentDependencies } from './use-cases/ai/handle-consent';
 import type { PreferencesDependencies } from './use-cases/save-map-preferences';
+import type { CategoryCeilingDependencies } from './use-cases/spending/save-category-ceiling';
+import { CategoryCeilingsRepositoryDrizzle } from './adapters/db/category-ceilings-repository-drizzle';
 import type { MapHandlerDependencies } from './use-cases/map-handler';
 import { SnapshotRepositoryDrizzle } from './adapters/db/snapshot-repository-drizzle';
 import { newId } from './infra/ids';
@@ -62,6 +64,11 @@ export function mapDependencies(): MapHandlerDependencies {
 export function preferencesDependencies(): PreferencesDependencies {
   const base = handlerDependencies();
   return { executor: base.executor, verifier: base.verifier, operation: base.operation, preferences: mapDependencies().preferences };
+}
+
+export function categoryCeilingDependencies(): CategoryCeilingDependencies {
+  const base = handlerDependencies();
+  return { executor: base.executor, verifier: base.verifier, operation: base.operation, ids: base.ids, ceilings: new CategoryCeilingsRepositoryDrizzle() };
 }
 
 export function consentDependencies(): ConsentDependencies {

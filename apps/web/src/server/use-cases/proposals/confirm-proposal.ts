@@ -102,6 +102,7 @@ function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Sn
     debtId: d.linkType === 'debt' ? d.linkId : null,
     billId: d.linkType === 'bill' ? d.linkId : null,
     incomeId: d.linkType === 'income' ? d.linkId : null,
+    receivableId: d.linkType === 'receivables' ? d.linkId : null,
     referenceMonth: comp, reversedId: d.reversedId, installments: d.installments, interestPpm: d.interestPpm, source: d.source, proposalId,
     documentId: null, duplicateOfId,
   };
