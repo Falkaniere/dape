@@ -453,3 +453,12 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Decisões:** sem migração: o que já estava no saldo vira um lançamento ligado à conta ou à renda, com data até o dia do saldo, então o saldo não muda. O início de uma conta vale pelo mês, como o da renda. Com saldos informados em dias diferentes, a pergunta dá lugar ao pedido dos saldos de hoje: a mesma resposta seria certa para uma conta e errada para outra.
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar; fatura de cartão vencida antes do saldo continua contada como paga.
+
+## Lista "Mês a mês" com 6 meses (branch `feat/month-list-six-months`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal).
+- **Comportamento:** a lista do Mapa mostra 6 meses com Entra, Sai e Sobra (antes, 24 meses com Entra, Contas, Caixa e Posição). "Sai" soma contas, faturas, outras saídas e o gasto por dia. Um mês que não fecha aparece em vermelho e com sinal de menos. No celular o mês é abreviado, para caber sem rolar para o lado.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e; tela conferida em 360, 390 e 1280 de largura; um gasto na conta, uma compra no cartão e uma compra parcelada mudam o mês certo (`month-totals.test.ts`).
+- **Arquivos e testes:** `month-totals.ts` (`month-totals.test.ts`), `months-table.tsx` (`alerts-and-table.test.tsx`, `map-panel.test.tsx`), `month-settlement.spec.ts`.
+- **Decisões:** o cálculo fica no core. O mês corrente aparece inteiro, então a sobra dele não é `Step.surplus`. O pagamento das dívidas fica fora do "Sai", porque sai da sobra.
+- **Aberto:** no mês corrente, o que já foi gasto sem ser anotado não aparece no "Sai"; a tela avisa que o gasto por dia conta só de hoje em diante.

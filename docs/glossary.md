@@ -25,6 +25,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 | data (lançamento) | date | column `date`; payload JSON of a proposal is `data` (old `dados`) |
 | sobra / estratégia da sobra | surplus / `surplus_strategy` | `avalanche`, `manual_order` |
 | mês de saída | exit month | `exitMonth` |
+| sobra do mês (tabela "Mês a mês") | leftover | `MonthTotals.leftover`: whole month, before debt payments; not `surplus` |
 | degrau | step | `Step` |
 | piso / "o chão" | floor | UI keeps "o chão" |
 | estorno | reversal | |

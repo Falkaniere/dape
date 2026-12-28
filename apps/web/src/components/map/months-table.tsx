@@ -1,32 +1,45 @@
-import { cents, formatBrl, monthInWords } from '@dape/core';
+import { formatBrl, monthInWords, monthTotals } from '@dape/core';
 import type { Step } from '@dape/core';
+import { shortMonth } from '../months';
 
-const CELULA = 'border-t border-line px-2 py-2.5 text-right whitespace-nowrap';
+const MONTHS_SHOWN = 6;
+const CELL = 'border-t border-line py-2.5 pl-2 text-right whitespace-nowrap';
 
-/** Month-by-month table (docs/screens/desktop.dc.html), with the whole month even when part of it is already in the balance: right-aligned numbers; on a narrow screen it scrolls inside the box. */
+function MonthRow({ step }: { step: Step }) {
+  const { inflows, outflows, leftover } = monthTotals(step);
+  const short = leftover < 0;
+  return (
+    <tr>
+      <th scope="row" className="border-t border-line py-2.5 font-normal whitespace-nowrap">
+        <span aria-hidden="true" className="sm:hidden">{shortMonth(step.referenceMonth)}</span>
+        <span className="max-sm:sr-only">{monthInWords(step.referenceMonth)}</span>
+      </th>
+      <td className={CELL}>{formatBrl(inflows)}</td>
+      <td className={CELL}>{formatBrl(outflows)}</td>
+      <td data-short={short || undefined} className={`${CELL} font-bold ${short ? 'text-alert' : ''}`}>{formatBrl(leftover)}</td>
+    </tr>
+  );
+}
+
+/** Whether each of the next months closes: what comes in, what goes out and what is left. The chart above answers when the user gets out. */
 export function MonthsTable({ steps }: { steps: readonly Step[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] border-separate border-spacing-0 text-left text-[15px] tabular-nums">
-        <caption className="sr-only">Mês a mês</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="pr-2 pb-2.5 font-bold">Mês</th>
-            {['Entra', 'Contas', 'Caixa', 'Posição'].map((t) => <th key={t} scope="col" className="px-2 pb-2.5 text-right font-bold">{t}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {steps.slice(0, 24).map((d) => (
-            <tr key={d.referenceMonth}>
-              <th scope="row" className="border-t border-line py-2.5 pr-2 font-normal whitespace-nowrap">{monthInWords(d.referenceMonth)}</th>
-              <td className={CELULA}>{formatBrl(cents(d.inflows + d.settledInflows))}</td>
-              <td className={CELULA}>{formatBrl(cents(d.bills + d.paidStatements + d.otherOutflows + d.settledOutflows))}</td>
-              <td className={CELULA}>{formatBrl(d.monthEndCash)}</td>
-              <td className={`${CELULA} font-bold`}>{formatBrl(d.monthEndPosition)}</td>
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0 text-left text-[13px] tabular-nums min-[390px]:text-[15px]">
+          <caption className="sr-only">Mês a mês</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="pb-2.5 font-bold">Mês</th>
+              {['Entra', 'Sai', 'Sobra'].map((t) => <th key={t} scope="col" className="pb-2.5 pl-2 text-right font-bold">{t}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>{steps.slice(0, MONTHS_SHOWN).map((s) => <MonthRow key={s.referenceMonth} step={s} />)}</tbody>
+        </table>
+      </div>
+      <p className="m-0 text-[15px] leading-[1.4] text-muted">
+        A sobra vai para as dívidas ou fica guardada. Neste mês, o gasto por dia conta só de hoje em diante.
+      </p>
     </div>
   );
 }

@@ -42,17 +42,34 @@ describe('AlertasMes', () => {
   });
 });
 
-describe('TabelaMeses', () => {
-  it('shows cash and position for each month, formatted by the core', () => {
+describe('MonthsTable', () => {
+  const [first] = steps as [Step];
+  const zeroed: Step = { ...first, inflows: cents(0), bills: cents(0), paidStatements: cents(0), otherOutflows: cents(0), totalDailySpending: cents(0), settledInflows: cents(0), settledOutflows: cents(0) };
+  const cells = () => screen.getAllByRole('cell').map((x) => x.textContent);
+
+  it('says what comes in, what goes out and what is left', () => {
     render(<MonthsTable steps={steps} />);
-    expect(screen.getByRole('row', { name: /janeiro de 2027/ })).toHaveTextContent('R$ 1.390,00');
-    expect(screen.getByRole('row', { name: /janeiro de 2027/ })).toHaveTextContent('−R$ 1.090,00');
-    expect(screen.getByRole('row', { name: /fevereiro de 2027/ })).toHaveTextContent('R$ 260,00');
+    expect(screen.getAllByRole('columnheader').map((x) => x.textContent)).toEqual(['Mês', 'Entra', 'Sai', 'Sobra']);
   });
-  it('shows the whole month: what the balance already had plus what is still to come', () => {
-    const [first] = steps as [Step];
-    render(<MonthsTable steps={[{ ...first, inflows: cents(100), settledInflows: cents(850000), bills: cents(20000), paidStatements: cents(0), otherOutflows: cents(0), settledOutflows: cents(397000) }]} />);
-    const cells = screen.getAllByRole('cell').map((x) => x.textContent);
-    expect(cells.slice(0, 2)).toEqual(['R$ 8.501,00', 'R$ 4.170,00']);
+  it('shows the next 6 months, even when the projection goes further', () => {
+    const long = project(g1.snapshot, g1.today, { dailySpending: cents(5000), surplusStrategy: 'avalanche', horizonMonths: 12 });
+    render(<MonthsTable steps={long.type === 'complete' ? long.steps : []} />);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(6);
+    expect(screen.getByRole('row', { name: /junho de 2027/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /julho de 2027/ })).not.toBeInTheDocument();
+  });
+  it('shows the whole month, with the daily spending in what goes out', () => {
+    render(<MonthsTable steps={[{ ...zeroed, inflows: cents(100), settledInflows: cents(850000), bills: cents(20000), settledOutflows: cents(397000), totalDailySpending: cents(150000) }]} />);
+    expect(cells()).toEqual(['R$ 8.501,00', 'R$ 5.670,00', 'R$ 2.831,00']);
+  });
+  it('marks a month that does not close', () => {
+    render(<MonthsTable steps={[{ ...zeroed, inflows: cents(100000), bills: cents(150000) }]} />);
+    const [, , leftover] = screen.getAllByRole('cell');
+    expect(leftover).toHaveTextContent('−R$ 500,00');
+    expect(leftover).toHaveAttribute('data-short');
+  });
+  it('explains what is left and how the current month counts', () => {
+    render(<MonthsTable steps={steps} />);
+    expect(screen.getByText(/A sobra vai para as dívidas ou fica guardada/)).toHaveTextContent('Neste mês, o gasto por dia conta só de hoje em diante.');
   });
 });

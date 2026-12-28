@@ -53,6 +53,14 @@ describe('MapPanel', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('moving the slider changes what goes out in the table', () => {
+    panel();
+    const february = () => screen.getByRole('row', { name: /fevereiro de 2027/ }).textContent;
+    const before = february();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '60' } });
+    expect(february()).not.toBe(before);
+  });
+
   it('growing debt: right header and no exit month', () => {
     const g = { ...g2, snapshot: { ...g2.snapshot, incomes: [] } };
     panel(g, 3000);

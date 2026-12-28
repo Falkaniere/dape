@@ -19,21 +19,26 @@ test('the Map takes the overdue bill from the cash until the user says the balan
   await signInAsNewUser(context, USER);
   await page.goto('/map');
   const january = page.getByRole('row', { name: /janeiro de 2027/ });
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 8.900,00');
+  // The row is the whole month and stays the same; the position on the chart is what the answer changes.
+  const position = page.locator('[data-step="2027-01"] title');
+  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 5.900,00');
+  await expect(position).toContainText('R$ 8.900,00');
 
   await page.getByRole('checkbox', { name: /Aluguel, dia 4/ }).check();
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 11.500,00');
+  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 5.900,00');
+  await expect(position).toContainText('R$ 11.500,00');
 
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(january).toContainText('R$ 8.900,00');
+  await expect(position).toContainText('R$ 8.900,00');
 
   // The salary came early: it was already in the balance too.
   await page.getByRole('checkbox', { name: /Aluguel/ }).check();
   await page.getByRole('checkbox', { name: /Renda/ }).check();
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 3.000,00');
+  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 5.900,00');
+  await expect(position).toContainText('R$ 3.000,00');
   await page.reload();
-  await expect(january).toContainText('R$ 3.000,00');
+  await expect(position).toContainText('R$ 3.000,00');
   await expect(page.getByText('O que já passou pelo seu saldo?')).toHaveCount(0);
 });
