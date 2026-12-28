@@ -11,10 +11,13 @@ import type { SettlementItem } from './get-month-settlement';
 
 const schema = z.strictObject({ idempotency_key: z.uuid(), ids: z.array(z.uuid()).min(1).max(500) });
 
-async function record(dep: ProposalsHandlerDependencies, tx: Tx, accountId: string, item: SettlementItem): Promise<string> {
+/** Paying a statement is not a new expense: the purchases already are. */
+const RECORDED_AS = { bill: 'expense', statement: 'statement_payment', income: 'income' } as const;
+
+async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: SettlementItem): Promise<string> {
   const r = await recordManualTransaction(dep, tx, {
-    type: item.type === 'bill' ? 'expense' : 'income', amount_text: formatBrl(item.amount), description: item.description,
-    date_text: formatBrDate(item.settledOn), payment_method_id: accountId, destination_id: null, installments_text: null, interest_text: null,
+    type: RECORDED_AS[item.type], amount_text: formatBrl(item.amount), description: item.description,
+    date_text: formatBrDate(item.settledOn), payment_method_id: item.accountId, destination_id: null, installments_text: null, interest_text: null,
     category: null, reversed_transaction_id: null, link_id: item.id, nickname_counterpart: null,
   }, { confirmAnyway: true });
   // Throwing rolls the whole request back: either every chosen item is recorded or none is.
@@ -23,7 +26,7 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, accountId: stri
   return r.transactionId;
 }
 
-/** POST /api/map/settlement: the chosen bills and incomes of the month were already in the reported balance. */
+/** POST /api/map/settlement: the chosen bills, statements and incomes of the month were already in the reported balance. */
 export async function handleSettleMonth(
   dep: ProposalsHandlerDependencies,
   req: { body: unknown; credentials: RequestCredentials },
@@ -45,7 +48,7 @@ export async function handleSettleMonth(
         return { status: 409, body: { error: { field: 'ids', message: 'Essa lista mudou. Recarregue a página e marque de novo.' } } };
       }
       const transactionIds: string[] = [];
-      for (const item of chosen) transactionIds.push(await record(dep, tx, settlement.accountId, item));
+      for (const item of chosen) transactionIds.push(await record(dep, tx, item));
       await dep.operation.recordIdempotency(tx, key, '/api/map/settlement', 200, null);
       return { status: 200, body: { transaction_ids: transactionIds } };
     },

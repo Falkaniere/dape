@@ -30,6 +30,7 @@ export * from './projection/balance-outlook';
 export * from './projection/outlook-marks';
 export * from './statement/statement-lines';
 export * from './statement/statement-departures';
+export * from './statement/unpaid-statements';
 export * from './statement/statement-breakdown';
 export * from './statement/category-totals';
 export * from './statement/open-statement';

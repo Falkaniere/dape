@@ -61,7 +61,7 @@ describe('without a connection, every writer says so and can be tried again', ()
   it('month settlement keeps what was checked', async () => {
     const user = userEvent.setup();
     const day = civilDate('2027-01-05');
-    const settlement = { balanceDate: day, accountId: 'c1', needsAnswer: true, outdatedBalances: [], items: [{ id: 'b', type: 'bill' as const, description: 'Luz', amount: cents(100), date: day, settledOn: day }] };
+    const settlement = { balanceDate: day, accountId: 'c1', needsAnswer: true, outdatedBalances: [], items: [{ id: 'b', type: 'bill' as const, description: 'Luz', amount: cents(100), date: day, settledOn: day, accountId: 'cc' }] };
     render(<MonthSettlementCard settlement={settlement} send={offline} onChange={vi.fn()} />);
     await user.click(screen.getByRole('checkbox', { name: /Luz/ }));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));

@@ -8,6 +8,7 @@ import { billPayments, incomeReceipts } from '../projection/project';
 import type { HolidaysByYear, Snapshot } from '../projection/snapshot';
 import { cents } from '../types/brands';
 import type { Cents, CivilDate } from '../types/brands';
+import { overdueStatements } from './unpaid-statements';
 
 export interface DueDate {
   /** Day the statement leaves the account. */
@@ -45,6 +46,9 @@ export function dueDateBalance(s: Snapshot, today: CivilDate, due: DueDate, holi
   const movements = cashMovements(s, from, due.dueAt, holidaysByYear)
     .filter((m) => cash.includes(m.accountId))
     .reduce((total, m) => total + m.amount, 0);
+  const overdue = overdueStatements(s, today, holidaysByYear)
+    .filter((f) => referenceMonthOf(f.dueAt) === month)
+    .reduce((total, f) => total + f.owed, 0);
   const day = Number(due.dueAt.slice(8, 10));
   const paidThisMonth = (debtId: string): number => s.transactions
     .filter((t) => t.type === 'debt_payment' && t.debtId === debtId && referenceMonthOf(t.date) === month)
@@ -53,5 +57,5 @@ export function dueDateBalance(s: Snapshot, today: CivilDate, due: DueDate, holi
     .filter((d) => d.paidOffAt === null && d.dueDay !== null && d.dueDay <= day)
     .reduce((total, d) => total + Math.max(0, (d.plannedPayment ?? 0) - paidThisMonth(d.id)), 0);
 
-  return cents(due.monthStart + incomes + movements - bills - Math.min(planned, due.debtPayments) - due.statementEstimate);
+  return cents(due.monthStart + incomes + movements - bills - overdue - Math.min(planned, due.debtPayments) - due.statementEstimate);
 }

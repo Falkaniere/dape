@@ -9,10 +9,10 @@ import { fakeSend } from '../first-run/support';
 
 const day = civilDate('2026-12-27');
 const settlement: MonthSettlement = {
-  balanceDate: day, accountId: 'cc', needsAnswer: true, outdatedBalances: [],
+  balanceDate: day, needsAnswer: true, outdatedBalances: [],
   items: [
-    { id: 'rent', type: 'bill', description: 'Aluguel', amount: cents(260000), date: civilDate('2026-12-10'), settledOn: civilDate('2026-12-10') },
-    { id: 'salary', type: 'income', description: 'Renda', amount: cents(850000), date: civilDate('2026-12-30'), settledOn: day },
+    { id: 'rent', type: 'bill', description: 'Aluguel', amount: cents(260000), date: civilDate('2026-12-10'), settledOn: civilDate('2026-12-10'), accountId: 'cc' },
+    { id: 'salary', type: 'income', description: 'Renda', amount: cents(850000), date: civilDate('2026-12-30'), settledOn: day, accountId: 'cc' },
   ],
 };
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));

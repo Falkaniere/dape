@@ -3,6 +3,7 @@ import { nationalBankHolidays } from '../calendar/holidays';
 import type { SpendingEstimates } from '../statement/spending-pace';
 import { statementDepartures } from '../statement/statement-departures';
 import { statementBreakdown } from '../statement/statement-breakdown';
+import { overdueStatements } from '../statement/unpaid-statements';
 import { ZERO, add, cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { anchorDate } from './balances';
@@ -71,24 +72,25 @@ function cardOutflows(s: Snapshot, today: CivilDate, estimates: SpendingEstimate
     return anchor !== undefined && anchor !== null && date > anchor;
   };
 
+  const overdue = new Set(overdueStatements(s, today, holidaysByYear).map((f) => f.statementId));
   const known = calculatedStatements(s, holidaysByYear).flatMap((statement) => {
     const { cardId, referenceMonth, statementId, total, lines } = statement;
     const leaves = departure(cardId, referenceMonth);
     if (leaves === null) return [];
     const payments = s.transactions
       .filter((t) => t.type === 'statement_payment' && statementId !== null && t.statementId === statementId)
-      .map((t) => ({ date: t.date, accountId: t.accountId, amount: t.totalAmount as number }))
+      .map((t) => ({ date: t.date, accountId: t.accountId, amount: t.totalAmount as number, overdue: false }))
       .sort((a, b) => (a.date < b.date ? -1 : 1));
-    const rest = leaves.paid === null ? [{ date: leaves.date, accountId: accountOf.get(cardId) ?? null, amount: Math.max(0, total - leaves.advance) }] : [];
+    const rest = leaves.paid === null ? [{ date: leaves.date, accountId: accountOf.get(cardId) ?? null, amount: Math.max(0, total - leaves.advance), overdue: overdue.has(statementId) }] : [];
 
     const breakdown = statementBreakdown(lines);
     const remaining: Remaining = { spending: breakdown.spending, installments: breakdown.installments, thirdParties: breakdown.thirdPartyTotal };
-    return [...payments, ...rest].flatMap(({ date, accountId, amount }) => {
+    return [...payments, ...rest].flatMap(({ date, accountId, amount, overdue: stillLeaves }) => {
       const taken = takeFrom(remaining, amount);
       remaining.spending -= taken.spending;
       remaining.installments -= taken.installments;
       remaining.thirdParties -= taken.thirdParties;
-      return leavesCash(accountId, date) ? [{ month: referenceMonthOf(date), taken }] : [];
+      return stillLeaves || leavesCash(accountId, date) ? [{ month: referenceMonthOf(date), taken }] : [];
     });
   });
   return {

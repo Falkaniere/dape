@@ -35,14 +35,14 @@ function OutdatedBalances({ settlement, onChange, send }: { settlement: MonthSet
     <details open={settlement.needsAnswer}>
       <summary className="min-h-11 cursor-pointer content-center"><h3 className={`${TITLE_SECAO} inline`}>Atualize seus saldos</h3></summary>
       <p className="m-0 pb-3 text-[15px] leading-[1.4]">
-        Seus saldos foram informados em dias diferentes. Informe os de hoje para o mapa saber o que já foi pago e recebido neste mês.
+        Seus saldos foram informados em dias diferentes. Informe os de hoje para o app saber o que já foi pago e recebido neste mês.
       </p>
       {settlement.outdatedBalances.map((a) => <ReportBalance key={a.id} accountId={a.id} accountName={a.name} send={send} onChange={onChange} />)}
     </details>
   );
 }
 
-/** Asks which bills and incomes of the month the reported balance already had; the rest the Map counts as still to come. */
+/** Asks which bills and incomes of the month the reported balance already had; the rest the projection counts as still to come. */
 export function MonthSettlementCard({ settlement, onChange, send }: Props) {
   const key = useRef<string | null>(null);
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
@@ -110,7 +110,7 @@ export function MonthSettlementCard({ settlement, onChange, send }: Props) {
           <summary className="min-h-11 cursor-pointer content-center"><h3 className={`${TITLE_SECAO} inline`}>{TITLE}</h3></summary>
           <form onSubmit={(e) => void save(e)} className="flex flex-col gap-3">
             <p className="m-0 text-[15px] leading-[1.4]">
-              Marque o que já tinha sido pago ou recebido quando você informou o saldo, em {formatBrDate(settlement.balanceDate)}. O que ficar sem marcar, o mapa conta que ainda vai sair ou entrar.
+              Marque o que já tinha sido pago ou recebido quando você informou o saldo, em {formatBrDate(settlement.balanceDate)}. O que ficar sem marcar, a projeção conta que ainda vai sair ou entrar.
             </p>
             <div>
               {settlement.items.map((i) => <ItemOption key={i.id} item={i} checked={checked.has(i.id)} onToggle={() => toggle(i.id)} />)}
