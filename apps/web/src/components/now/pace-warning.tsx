@@ -12,14 +12,14 @@ function basis(cycles: number): string {
 export function PaceWarning({ highlight: { pace, referenceMonth, cardsWithoutPace } }: { highlight: StatementHighlight }) {
   if (pace === null) return null;
   return (
-    <div className="flex gap-3 rounded-2xl border border-line bg-white p-4">
+    <div className="flex gap-3 rounded-2xl border border-line bg-white px-4 pt-3">
       <span className="text-alert"><WarningIcon /></span>
       <div className="flex flex-col">
-        <p className="m-0 text-[17px] leading-[1.4]">
-          No ritmo atual, a fatura passa {shortBrl(pace.excess)} do teto e {monthName(referenceMonth)} termina em{' '}
+        <p className="m-0 text-base leading-[1.35]">
+          No ritmo atual, a fatura passa <span className="whitespace-nowrap">{shortBrl(pace.excess)}</span> do teto e {monthName(referenceMonth)} termina em{' '}
           <strong className="whitespace-nowrap text-alert">{shortBrl(pace.monthEnd)}</strong>.
         </p>
-        <p className="m-0 pt-1.5 text-[14px] leading-[1.4] text-muted">
+        <p className="m-0 pt-1 text-[14px] leading-[1.35] text-muted">
           Estimativa: gastos até hoje e {basis(pace.cycles)}.{cardsWithoutPace.length > 0 && ` Sem histórico, ${cardsWithoutPace.join(' e ')} fica de fora.`}
         </p>
         <Link href="/map" className="flex min-h-11 items-center self-start text-[15px] text-plum underline underline-offset-[3px]">Ver a projeção</Link>

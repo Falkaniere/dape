@@ -28,16 +28,17 @@ export default defineConfig({
     trace: 'off',
     launchOptions: existsSync(chromium) ? { executablePath: chromium } : {},
   },
-  webServer: {
-    command: `pnpm exec next start -p ${port}`,
-    port: port,
+  // The second server has the clock of docs/redesign/brief.md, to check the screens against the approved numbers.
+  webServer: [[port, '2027-01-05T15:00:00Z'], [3101, '2027-01-13T15:00:00Z']].map(([serverPort, clock]) => ({
+    command: `pnpm exec next start -p ${serverPort}`,
+    port: Number(serverPort),
     reuseExistingServer: false,
     env: {
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'chave-publica-de-teste',
       NEXT_PUBLIC_SUPABASE_URL: process.env['E2E_SUPABASE_URL'] as string,
       SUPABASE_JWT_SECRET: process.env['E2E_JWT_SECRET'] as string,
       DATABASE_URL: process.env['E2E_DATABASE_URL'] as string,
-      DAPE_RELOGIO_FIXO: '2027-01-05T15:00:00Z',
+      DAPE_RELOGIO_FIXO: String(clock),
     },
-  },
+  })),
 });

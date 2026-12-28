@@ -14,13 +14,13 @@ export function BalanceAndDue({ balance, nextDue }: { balance: Cents | null; nex
       {balance !== null && (
         <Link href="/reserve" className={TILE}>
           <span className={TILE_LABEL}>Saldo hoje</span>{' '}
-          <strong className={`text-[17px] ${balance < 0 ? 'text-alert' : ''}`}>{shortBrl(balance)}</strong>
+          <strong className={`text-base ${balance < 0 ? 'text-alert' : ''}`}>{shortBrl(balance)}</strong>
         </Link>
       )}
       {nextDue !== null && (
         <Link href="/accounts" className={TILE}>
           <span className={TILE_LABEL}>{nextDue.daysLeft < 0 ? 'Conta vencida' : 'Próxima conta'}, {weekdayAndDay(nextDue.due, 'short')}</span>{' '}
-          <strong className="text-[17px] break-words">{nextDue.description} <span className="whitespace-nowrap">{shortBrl(nextDue.amount)}</span></strong>
+          <strong className="text-base break-words">{nextDue.description} <span className="whitespace-nowrap">{shortBrl(nextDue.amount)}</span></strong>
         </Link>
       )}
     </div>

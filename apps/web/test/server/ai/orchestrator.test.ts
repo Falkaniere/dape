@@ -103,7 +103,7 @@ describe('converse', () => {
     expect(r).toMatchObject({ type: 'response' });
     if (r.type !== 'response') return;
     expect(r.text).not.toContain('1.300');
-    expect(r.text).toMatch(/Mapa/);
+    expect(r.text).toMatch(/Projeção/);
     expect(m.saved.at(-1)?.text).toBe(r.text);
   });
 

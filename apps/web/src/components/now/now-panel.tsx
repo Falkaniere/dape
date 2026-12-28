@@ -45,11 +45,11 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
   const isStatement = highlight.type === 'statement';
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 lg:pt-6">
       {isStatement && (highlight.left < 0 ? <AboveCeiling highlight={highlight} /> : <WithinCeiling highlight={highlight} />)}
       {highlight.type === 'missing' && <MissingData highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'incomplete' && <IncompleteData questions={highlight.questions} />}
-      <div className="flex flex-col gap-5 px-5 pb-5">
+      <div className="flex flex-col gap-3 px-5 pb-3">
         <MonthSettlementCard settlement={settlement?.needsAnswer ? settlement : null} send={send} onChange={update} />
         {isStatement && <StatementDates highlight={highlight} />}
         {highlight.type !== 'missing' && <BalanceAndDue balance={balance} nextDue={nextDue} />}

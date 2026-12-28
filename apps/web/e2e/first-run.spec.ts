@@ -52,7 +52,7 @@ test('a new user goes through the guided steps and gets the Map', async ({ page,
 
   await page.getByRole('link', { name: 'Ver como estou agora' }).click();
   await expect(page).toHaveURL(/\/now$/);
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('Você sai do buraco em');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Falta o seu cartão para saber quanto cabe');
 
   const sql = db();
   const [{ n }] = (await sql`select count(*)::int as n from app.installments where user_id = ${USER} and due_at >= '2027-01-10'`) as unknown as [{ n: number }];

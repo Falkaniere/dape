@@ -11,7 +11,7 @@ function datesOf({ closesAt, dueAt, paidWith }: StatementHighlight['statements']
 export function StatementDates({ highlight: { statements, closedStatements, dueDateShortfall } }: { highlight: StatementHighlight }) {
   const several = statements.length + closedStatements.length > 1;
   return (
-    <div className="flex flex-col gap-1.5 text-[15px] leading-[1.45] text-muted">
+    <div className="flex flex-col gap-1.5 text-[15px] leading-[1.35] text-muted">
       {statements.map((x) => <p key={`${x.cardName}-${x.closesAt}`} className="m-0">{several ? `${x.cardName}: f${datesOf(x)}` : `F${datesOf(x)}`}</p>)}
       {closedStatements.map((x) => <p key={`${x.cardName}-${x.dueAt}`} className="m-0">{x.cardName}: já fechou em {shortBrl(x.amount)}. Vence {dayAndMonth(x.dueAt)}.</p>)}
       {dueDateShortfall > 0 && (

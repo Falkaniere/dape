@@ -13,11 +13,11 @@ export function StatementBar({ highlight: { parts, left } }: { highlight: Statem
     { label: 'Ainda cabe', amount: left, style: 'bg-green-soft' },
   ].filter((s) => s.amount !== 0);
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div aria-hidden="true" className="flex h-5 overflow-hidden rounded-md bg-green-soft">
         {segments.map((s) => <div key={s.label} className={s.style} style={{ flex: `${Math.max(0, s.amount)} 0 0` }} />)}
       </div>
-      <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-1.5 p-0 text-[15px]">
+      <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-0.5 p-0 text-[15px]">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center gap-2">
             <span aria-hidden="true" className={`size-3 flex-none rounded-[3px] border border-plum ${s.style}`} />

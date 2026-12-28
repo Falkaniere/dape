@@ -8,7 +8,7 @@ describe('templates', () => {
 
   it('when the verifier fails, offers the calculation by the app and does not repeat the AI\'s number', () => {
     const text = templateForNumberWithoutSource();
-    expect(text).toMatch(/Mapa|calcul/i);
+    expect(text).toMatch(/Projeção|calcul/i);
     expect(text).not.toMatch(/\d/);
   });
 

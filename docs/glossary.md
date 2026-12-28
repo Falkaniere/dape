@@ -82,6 +82,10 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `dueDateShortfall` (falta no vencimento): what is missing on the due date when the income only arrives later in the month.
 - `spending pace` (ritmo atual): median per day of the last 3 complete closed cycles; `upcoming` is what is still to be spent until the closing, `perCycle` a whole future cycle.
 - `balance outlook` (projeção de saldo): 12 months of running balance; `outlook marks` (marcos): `runsOut` (acaba), `lowest` (fundo), `recovers` (volta).
+- `unpaid statement` (fatura a pagar): a statement with something `owed` and no payment that settles it; `overdue statement` (fatura vencida sem confirmação) was due this month up to the reported balance and still leaves the cash until the user answers the month settlement.
+- `cashToday` / `accountToday` (saldo hoje): last reported balance plus what was recorded since; an unconfirmed statement payment never lowers it.
+- `now` (Agora): the first screen (`/now`, `getNow`); its `highlight` is the open statement against the ceiling, or what is `missing` / `incomplete` to know it. `nextDue` (próxima conta) is the nearest unpaid bill or closed statement. `excess` is how much passes the ceiling.
+- `sheet` (painel que sobe): bottom dialog over the screen.
 - `installment plan` drops (alívio): months in which less leaves in installments than in the month before.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
