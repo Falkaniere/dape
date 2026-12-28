@@ -14,7 +14,7 @@ describe('PaceWarning', () => {
     render(<PaceWarning highlight={highlight} />);
     expect(screen.getByText(/No ritmo atual/)).toHaveTextContent('No ritmo atual, a fatura passa R$ 1.000 do teto e fevereiro termina em −R$ 1.000.');
     expect(screen.getByText('Estimativa: gastos até hoje e a mediana das suas últimas 3 faturas.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver a projeção' })).toHaveAttribute('href', '/map');
+    expect(screen.getByRole('link', { name: 'Ver a projeção' })).toHaveAttribute('href', '/outlook');
   });
   it('with a single statement of history, does not speak of a median', () => {
     render(<PaceWarning highlight={{ ...highlight, pace: { cycles: 1, excess: reais(1), monthEnd: reais(-1) }, cardsWithoutPace: ['Nubank'] }} />);

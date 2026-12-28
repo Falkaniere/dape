@@ -14,26 +14,26 @@ test.beforeAll(async () => {
   await sql.end();
 });
 
-test('the Map takes the overdue bill from the cash until the user says the balance already had it', async ({ page, context }) => {
+test('the outlook takes the overdue bill from the cash until the user says the balance already had it', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInAsNewUser(context, USER);
-  await page.goto('/map');
-  const january = page.getByRole('row', { name: /janeiro de 2027/ });
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 8.900,00');
+  await page.goto('/outlook');
+  const january = page.getByRole('row', { name: /^Janeiro/ });
+  await expect(january).toContainText('8.5002.6008.900');
 
   await page.getByRole('checkbox', { name: /Aluguel, dia 4/ }).check();
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 11.500,00');
+  await expect(january).toContainText('8.5002.60011.500');
 
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(january).toContainText('R$ 8.900,00');
+  await expect(january).toContainText('8.900');
 
   // The salary came early: it was already in the balance too.
   await page.getByRole('checkbox', { name: /Aluguel/ }).check();
   await page.getByRole('checkbox', { name: /Renda/ }).check();
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(january).toContainText('R$ 8.500,00R$ 2.600,00R$ 3.000,00');
+  await expect(january).toContainText('8.5002.6003.000');
   await page.reload();
-  await expect(january).toContainText('R$ 3.000,00');
+  await expect(january).toContainText('3.000');
   await expect(page.getByText('O que já passou pelo seu saldo?')).toHaveCount(0);
 });

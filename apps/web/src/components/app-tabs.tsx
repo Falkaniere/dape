@@ -20,7 +20,7 @@ export const TABS_APP: readonly AppTab[] = [
   { href: '/now', label: 'Agora', icon: icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2') },
   { href: '/spending', label: 'Gastos', icon: icon('M4 6h16M4 12h11M4 18h7') },
   { href: CHAT_HREF, label: 'Conversa', icon: icon('M4 5h16v11H10l-5 4v-4H4z') },
-  { href: '/map', label: 'Projeção', icon: icon('M3 19h4v-4h4v-4h4V7h6') },
+  { href: '/outlook', label: 'Projeção', icon: icon('M3 19h4v-4h4v-4h4V7h6') },
   { href: '/accounts', label: 'Contas', icon: icon('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6') },
 ];
 

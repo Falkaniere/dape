@@ -23,7 +23,7 @@ export function PaceWarning({ highlight }: { highlight: StatementHighlight }) {
         <p className="m-0 pt-1 text-[14px] leading-[1.35] text-muted">
           Estimativa: gastos até hoje e {basis(pace.cycles)}.{cardsWithoutPace.length > 0 && ` Sem histórico, ${cardsWithoutPace.join(' e ')} fica de fora.`}
         </p>
-        <Link href="/map" className="flex min-h-11 items-center self-start text-[15px] text-plum underline underline-offset-[3px]">Ver a projeção</Link>
+        <Link href="/outlook" className="flex min-h-11 items-center self-start text-[15px] text-plum underline underline-offset-[3px]">Ver a projeção</Link>
       </div>
     </div>
   );

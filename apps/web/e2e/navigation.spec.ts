@@ -15,7 +15,7 @@ test('"Já tenho conta" opens the sign-in screen for a returning person', async 
 });
 
 test('without a session, an app page redirects to /sign-in', async ({ page }) => {
-  await page.goto('/map');
+  await page.goto('/outlook');
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 

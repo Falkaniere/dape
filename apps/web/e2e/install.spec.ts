@@ -26,7 +26,7 @@ test.describe('on an iPhone', () => {
 
   test('the steps show up after sign-in and do not come back once dismissed with Esc', async ({ page, context }) => {
     await signInAsNewUser(context, USER);
-    await page.goto('/map');
+    await page.goto('/outlook');
     const dialog = page.getByRole('dialog', { name: TITLE });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Adicionar à Tela de Início')).toBeVisible();
@@ -44,7 +44,7 @@ test.describe('on Android', () => {
 
   test('the button opens the native installation prompt', async ({ page, context }) => {
     await signInAsNewUser(context, USER);
-    await page.goto('/map');
+    await page.goto('/outlook');
     await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active));
     await expect(page.getByRole('dialog')).toBeHidden();
     await offerInstallation(page);
