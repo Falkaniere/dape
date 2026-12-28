@@ -8,7 +8,7 @@ import { Brand } from './brand';
 const STYLE_LINK = 'flex min-h-11 min-w-11 items-center px-1 text-[17px] text-plum no-underline';
 const STYLE_CURRENT = 'font-bold shadow-[inset_0_-4px_0_var(--color-accent)]';
 /** Screens still with the sky at the top: the header continues their color. The others start on mist. */
-const SKY_SCREENS = ['/map', '/chat', '/reserve'];
+const SKY_SCREENS = ['/chat', '/reserve'];
 
 /** Brand and settings on every screen; on wide ones, also the tabs, underlined in yellow. */
 export function AppHeader() {

@@ -501,3 +501,16 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID / Clean Architecture:** o core separa as linhas, `get-spending.ts` monta a visão sem textos, os componentes escrevem e desenham; o repositório de tetos fica atrás de uma porta própria.
 - **Revisão antes do merge (superpowers):** a soma fechou com a fatura em 4.000 cenários aleatórios. Corrigidos: compra com estorno ou pagamento anotado não pode mais ser desfeita sozinha (vale também na Conversa); estorno abate o que a pessoa deve; a dívida continua em Gastos depois que a fatura fecha; em "Fora do cartão", o que é de outra pessoa fica em linha própria; uma repetição de "Salvar" não diz mais "Corrigido" quando a mudança não entrou; o servidor recusa corrigir parcelada e pagamento de fatura; classificar inclui a compra antiga cujo estorno aparece aqui; o foco volta ao botão depois de salvar.
 - **Aberto:** corrigir uma compra ligada a uma conta que já foi removida perde essa ligação; compra parcelada só se corrige desfazendo e lançando de novo; um lançamento importado, depois de corrigido, passa a ser manual; fatura fechada e não paga do mesmo mês entra no total de Agora, mas não em Gastos.
+
+## Redesenho, etapa 4: tela Projeção (branch `feat/redesign-projection`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-projection.md`. Sem migração.
+- **Comportamento:**
+  - Aba Projeção (`/outlook`): o título diz quando o dinheiro acaba e quando volta ao azul; o mês mais fundo em destaque, com setas; a escada de 12 meses com os três marcos e a linha tracejada "se parar no teto"; a tabela Entra, Sai e Saldo; o que compõe a saída do mês, com fato ou estimativa em cada linha.
+  - O Mapa antigo saiu: `/map` leva para a Projeção. Com ele saem o gasto por dia, "Para onde vai a sobra?" e o "mês de saída" (decisão 2).
+  - Sem histórico de gastos, a tela avisa que o saldo real deve ficar menor. Sem renda ou saldo, diz o que falta e não mostra número.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e (`outlook.spec.ts` confere 390 px sem rolagem lateral, também com valores de seis dígitos e centavos). Tela desenhada com os dados do brief e comparada com o PNG 04: os 12 meses e os marcos são iguais.
+- **Diferenças para o PNG:** linha da reserva no fim, que só o PNG 13 traz; com centavos, os números da tabela ficam um pouco menores para caber; texto da estimativa quebra em mais uma linha.
+- **Arquivos e testes:** `use-cases/get-outlook.ts`, `components/outlook/{outlook-layout,wording}.ts` e `{outlook-chart,month-stepper,outlook-table,month-outflows,outlook-panel}.tsx`, com um teste de mesmo nome para cada um (o do desenho inclui propriedades: marcos nunca se cobrem nem ficam sobre o terreno). As páginas só compõem peças testadas e são cobertas pelo e2e.
+- **SOLID / Clean Architecture:** o core já dava todos os números; `get-outlook.ts` escolhe e junta; `outlook-layout.ts` é geometria pura, sem React.
+- **Aberto:** a Conversa ainda responde pelo cálculo antigo (gasto por dia, sobra em dívidas) até a etapa 6, então pode dar um número diferente da Projeção; por isso `/api/map` e as preferências continuam no servidor, sem tela.

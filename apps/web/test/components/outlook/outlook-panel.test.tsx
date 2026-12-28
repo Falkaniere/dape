@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+
+import { OutlookPanel } from '@/components/outlook/outlook-panel';
+import type { Outlook } from '@/server/use-cases/get-outlook';
+import { noMarks, outlookView as view } from '../../fixtures/outlook-view';
+
+const scrolled = vi.fn();
+beforeAll(() => { Element.prototype.scrollIntoView = scrolled; });
+const show = (outlook: Outlook) => render(<OutlookPanel outlook={outlook} settlement={null} send={vi.fn() as never} />);
+
+describe('OutlookPanel', () => {
+  it('opens on the lowest month, with the answer in the title', () => {
+    show(view);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O dinheiro acaba em fevereiro e volta ao azul em julho');
+    expect(screen.getByText('Abril, fundo do poço')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
+    expect(screen.getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    expect(screen.getByText('A reserva de R$ 3.000 fica fora desta conta.')).toBeInTheDocument();
+  });
+  it('the arrows and the table move the same month', async () => {
+    show(view);
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Maio: saem R$ 8.308');
+    await userEvent.click(screen.getByRole('button', { name: /^Dezembro/ }));
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
+    expect(screen.getByText('Dezembro', { selector: 'span' })).toBeInTheDocument();
+    expect(scrolled).toHaveBeenCalled();
+  });
+  it('without a hole it opens on the current month', () => {
+    show({ ...view, marks: noMarks, atCeiling: null, reserve: null });
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro: saem');
+    expect(screen.queryByText(/Se parar no teto|reserva/)).toBeNull();
+  });
+  it('without history it does not call it the current pace, and says what is missing', () => {
+    show({ ...view, estimate: { cycles: 0, cardsWithoutPace: ['Visa'], outsideCard: false } });
+    expect(screen.getByText(/Faltam aqui os gastos do dia a dia/)).toBeInTheDocument();
+    expect(screen.queryByText('No ritmo atual')).toBeNull();
+  });
+  it('without enough data shows no number, only what is missing', () => {
+    show({ type: 'incomplete', missing: ['income', 'balance'], questions: ['Qual é a taxa da dívida?'] });
+    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Quanto você recebe e em que dia', 'O saldo de hoje das suas contas', 'Qual é a taxa da dívida?']);
+    expect(screen.getByRole('link', { name: 'Completar meus dados' })).toHaveAttribute('href', '/first-run');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+});

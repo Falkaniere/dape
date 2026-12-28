@@ -33,7 +33,7 @@ describe('BottomNavigation', () => {
     for (const l of screen.getAllByRole('link')) expect(l.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
   it('the current tab has a mark besides the color, and only it', () => {
-    path.current = '/map';
+    path.current = '/outlook';
     render(<BottomNavigation />);
     expect(screen.getByText('Projeção').className).toMatch(/shadow-\[inset.*accent.*font-bold|font-bold.*shadow-\[inset.*accent/);
     expect(screen.getByText('Agora').className).not.toMatch(/font-bold|shadow/);

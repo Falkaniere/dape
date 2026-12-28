@@ -12,11 +12,9 @@ import { ProposalCard } from '@/components/chat/proposal-card';
 import { BatchReview } from '@/components/documents/batch-review';
 import { DocumentSubmission } from '@/components/documents/document-upload';
 import { FileSelector } from '@/components/documents/file-selector';
-import { MapPanel } from '@/components/map/map-panel';
 import { MonthSettlementCard } from '@/components/settlement/month-settlement-card';
 import { ReportBalance } from '@/components/reserve/report-balance';
 import { DeleteProfile } from '@/components/settings/delete-profile';
-import { loadGolden } from './map/golden';
 
 const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as never;
 const paymentMethods = [{ id: 'c1', name: 'Conta Itaú', type: 'account' as const }];
@@ -68,14 +66,6 @@ describe('without a connection, every writer says so and can be tried again', ()
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
     expect(screen.getByRole('checkbox', { name: /Luz/ })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
-  });
-
-  it('map preferences', async () => {
-    const g = loadGolden('01-loan-bank-slip.json');
-    const user = userEvent.setup();
-    render(<MapPanel snapshot={g.snapshot} today={g.today} initialDailySpending={cents(5000)} initialStrategy="avalanche" send={offline} />);
-    await user.click(screen.getByRole('button', { name: 'Guardar este ritmo' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(MESSAGE);
   });
 
   it('proposal card, confirming and undoing', async () => {
