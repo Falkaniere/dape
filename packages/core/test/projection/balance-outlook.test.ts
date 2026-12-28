@@ -7,7 +7,7 @@ import type { SpendingEstimates } from '../../src/statement/spending-pace';
 import { R, c, checkingAccount, creditCard, d, installment, snapshotEmpty, tx } from './helpers';
 
 const today = d('2027-01-13');
-const NONE: SpendingEstimates = { cycles: 0, cardSpending: [], accountSpending: [] };
+const NONE: SpendingEstimates = { cycles: 0, cardsWithoutPace: [], cardSpending: [], accountSpending: [] };
 const base = (over: Partial<Snapshot> = {}): Snapshot => ({
   ...snapshotEmpty(),
   accounts: [checkingAccount()],
@@ -45,15 +45,38 @@ describe('balanceOutlook', () => {
     expect(mar?.parts).toMatchObject({ cardSpending: 0, installments: 200, thirdParties: 0 });
   });
   it('the estimate leaves in the month of the due date, apart from what is known', () => {
-    const r = steps(base(), { cycles: 3, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-02'), amount: R(600) }], accountSpending: [{ referenceMonth: c('2027-01'), amount: R(50) }] });
+    const r = steps(base(), { ...NONE, cycles: 3, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-02'), amount: R(600) }], accountSpending: [{ referenceMonth: c('2027-01'), amount: R(50) }] });
     expect(r.map((x) => [x.parts.cardEstimate, x.parts.accountEstimate, x.outflows, x.endBalance])).toEqual([[0, 50, 50, 950], [600, 0, 600, 350], [0, 0, 0, 350]]);
   });
   it('does not estimate a statement that was already paid', () => {
     const s = base({
-      statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-25'), dueAt: d('2027-02-05'), reportedTotal: null }],
+      statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-11'), dueAt: d('2027-02-05'), reportedTotal: null }],
       transactions: [tx('pay', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d('2027-01-12'), amount: R(100) })],
     });
     expect(steps(s, { ...NONE, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-02'), amount: R(600) }] })[1]).toMatchObject({ outflows: 0 });
+  });
+  it('an advance on the open statement leaves the rest for the due date, and it takes the own spending first', () => {
+    const s = base({
+      statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-25'), dueAt: d('2027-02-05'), reportedTotal: null }],
+      transactions: [
+        tx('a', { cardId: 'card', date: d('2027-01-10'), amount: R(700) }), tx('t', { cardId: 'card', date: d('2027-01-10'), amount: R(300), counterpart: 'Irmão' }),
+        tx('pay', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d('2027-01-12'), amount: R(800) }),
+      ],
+    });
+    const [jan, feb] = steps(s, { ...NONE, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-02'), amount: R(60) }] });
+    expect(jan).toMatchObject({ outflows: 800, parts: { settled: 800 } });
+    expect(feb).toMatchObject({ outflows: 260, parts: { cardSpending: 0, thirdParties: 200, cardEstimate: 60 } });
+  });
+  it('a statement paid in two months never gives a negative part', () => {
+    const s = base({
+      statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-11'), dueAt: d('2027-02-05'), reportedTotal: null }],
+      transactions: [
+        tx('a', { cardId: 'card', date: d('2027-01-10'), amount: R(200) }), tx('t', { cardId: 'card', date: d('2027-01-10'), amount: R(800), counterpart: 'Irmão' }),
+        tx('p1', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d('2027-01-20'), amount: R(400) }),
+        tx('p2', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d('2027-02-02'), amount: R(600) }),
+      ],
+    });
+    expect(steps(s).slice(0, 2).map((x) => [x.parts.cardSpending, x.parts.thirdParties])).toEqual([[200, 200], [0, 600]]);
   });
   it('promised money never enters, not even with a date', () => {
     expect(steps(base({ receivables: [{ id: 'r', amount: R(9999), combinedDate: d('2027-02-10'), paidOffAt: null }] }))[1]).toMatchObject({ inflows: 0, endBalance: 1000 });
@@ -68,7 +91,7 @@ describe('balanceOutlook', () => {
   });
   it('the parts always add up to what leaves, and each balance follows from the previous one', () => {
     const s = base({ incomes: [salary], bills: [bill], transactions: [tx('a', { cardId: 'card', date: d('2027-01-10'), amount: R(700) }), tx('o', { accountId: 'cc', date: d('2027-02-02'), amount: R(33) })] });
-    const r = steps(s, { cycles: 1, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-03'), amount: R(41) }], accountSpending: [] });
+    const r = steps(s, { ...NONE, cycles: 1, cardSpending: [{ cardId: 'card', referenceMonth: c('2027-03'), amount: R(41) }] });
     for (const [i, x] of r.entries()) {
       expect(Object.values(x.parts).reduce((t, v) => t + v, 0)).toBe(x.outflows);
       const previous = r[i - 1];

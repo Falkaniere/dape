@@ -64,6 +64,7 @@ const FUTURE_SPENDING: [ReferenceMonth, number][] = [
 ];
 export const briefEstimates: SpendingEstimates = {
   cycles: 3,
+  cardsWithoutPace: [],
   cardSpending: FUTURE_SPENDING.map(([referenceMonth, amount]) => ({ cardId: 'card', referenceMonth, amount: reais(amount) })),
   accountSpending: [],
 };

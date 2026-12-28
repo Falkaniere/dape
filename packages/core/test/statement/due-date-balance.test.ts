@@ -27,6 +27,20 @@ describe('dueDateBalance', () => {
     expect(february(debt(9))).toBe(1000);
     expect(february(debt(null))).toBe(1000);
   });
+  it('a debt already paid this month is in the balance of today and does not leave again', () => {
+    const s = base({
+      debts: [{ id: 'x', description: 'x', rate: ppm(0), plannedPayment: R(500), dueDay: 5, priority: 1, paidOffAt: null }],
+      transactions: [tx('p', { type: 'debt_payment', accountId: 'cc', debtId: 'x', date: d('2027-01-05'), amount: R(500) })],
+    });
+    expect(dueDateBalance(s, today, { dueAt: d('2027-01-25'), monthStart: R(1000), statementEstimate: R(0), debtPayments: R(500) })).toBe(1000);
+  });
+  it('a debt payment already scheduled up to that day leaves once', () => {
+    const s = base({
+      debts: [{ id: 'x', description: 'x', rate: ppm(0), plannedPayment: R(500), dueDay: 5, priority: 1, paidOffAt: null }],
+      transactions: [tx('p', { type: 'debt_payment', accountId: 'cc', debtId: 'x', date: d('2027-01-20'), amount: R(500) })],
+    });
+    expect(dueDateBalance(s, today, { dueAt: d('2027-01-25'), monthStart: R(1000), statementEstimate: R(0), debtPayments: R(500) })).toBe(500);
+  });
   it('in the current month, what is before the reported balance is already in it', () => {
     const s = base({ incomes: [income(5)], bills: [bill('late', 10, 200)], transactions: [tx('old', { accountId: 'cc', date: d('2027-01-12'), amount: R(7) })] });
     expect(dueDateBalance(s, today, { dueAt: d('2027-01-25'), monthStart: R(1000), statementEstimate: R(0), debtPayments: R(0) })).toBe(800);

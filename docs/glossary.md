@@ -77,7 +77,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `month settlement` (acerto do mês): the question about which bills and incomes of the current month the reported balance already had (`/api/map/settlement`, `use-cases/settlement`); `settledInflows` / `settledOutflows` are what the balance already contains of the month.
 - `open statement` (fatura aberta): the statement a purchase made today enters; `statement cycle` (ciclo) goes from the day after the previous closing to this one.
 - `statement line` (lançamento da fatura): one charge or credit of a statement, of a `kind`: `spending` (gasto à vista), `installment` (parcela) or `third_party` (terceiros). `counterpart` on a purchase is the nickname of who it belongs to.
-- `statement departure` (saída da fatura): the day a statement leaves the account, and what was paid when the user confirmed it.
+- `statement departure` (saída da fatura): the day a statement leaves the account, and what was paid when the user confirmed it; `advance` (adiantamento) is what was paid while it was still open.
 - `ceiling` (teto da fatura): how large the statements due in a month can be without the balance ending below zero; `category ceiling` (teto da categoria) is chosen by the user. `left` (ainda cabem), `perDay` (por dia), `projected` (estimativa de fechamento), `atCeiling` (se parar no teto).
 - `dueDateShortfall` (falta no vencimento): what is missing on the due date when the income only arrives later in the month.
 - `spending pace` (ritmo atual): median per day of the last 3 complete closed cycles; `upcoming` is what is still to be spent until the closing, `perCycle` a whole future cycle.

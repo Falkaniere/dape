@@ -16,7 +16,7 @@ describe('installmentPlans', () => {
   it('an installment on a statement already paid is settled', () => {
     const r = installmentPlans(base({
       statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-12'), dueAt: d('2027-02-05'), reportedTotal: null }],
-      transactions: [tx('p', { cardId: 'card', nInstallments: 3 }), tx('pay', { type: 'statement_payment', statementId: 'f', accountId: 'cc' })], installments: three('p'),
+      transactions: [tx('p', { cardId: 'card', nInstallments: 3 }), tx('pay', { type: 'statement_payment', statementId: 'f', accountId: 'cc', date: d('2027-01-13') })], installments: three('p'),
     }), today);
     expect(r.plans[0]).toMatchObject({ nextNumber: 3, remaining: 1 });
   });

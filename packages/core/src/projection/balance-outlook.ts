@@ -3,11 +3,10 @@ import { nationalBankHolidays } from '../calendar/holidays';
 import type { SpendingEstimates } from '../statement/spending-pace';
 import { statementDepartures } from '../statement/statement-departures';
 import { statementBreakdown } from '../statement/statement-breakdown';
-import { statementLines } from '../statement/statement-lines';
-import type { StatementLine } from '../statement/statement-lines';
 import { ZERO, add, cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { anchorDate } from './balances';
+import { calculatedStatements } from './effects';
 import { project } from './project';
 import type { PendingItem, Step } from './project';
 import type { HolidaysByYear, Snapshot } from './snapshot';
@@ -48,35 +47,57 @@ function totalsByMonth(entries: readonly { month: ReferenceMonth; amount: Cents 
   return totals;
 }
 
-/** Statement lines and card estimates in the month they leave the account, without what the reported balance already has. */
+/** Takes `amount` out of a statement: the user's own spending first, then the installments, then what belongs to others. */
+function takeFrom(statement: Remaining, amount: number): Remaining {
+  const spending = Math.min(amount, Math.max(0, statement.spending));
+  const installments = Math.min(amount - spending, Math.max(0, statement.installments));
+  const thirdParties = Math.min(amount - spending - installments, Math.max(0, statement.thirdParties));
+  return { spending, installments, thirdParties };
+}
+
+interface Remaining {
+  spending: number;
+  installments: number;
+  thirdParties: number;
+}
+
+/** Installments, third parties and estimates in the month they leave the cash, without what the reported balance already has. */
 function cardOutflows(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, holidaysByYear: HolidaysByYear) {
   const departure = statementDepartures(s, holidaysByYear);
-  const cash = new Set(s.accounts.filter((a) => a.inCash).map((a) => a.id));
-  const anchorOfCard = new Map(s.cards.filter((c) => cash.has(c.paymentAccountId)).map((c) => [c.id, anchorDate(s, c.paymentAccountId, today)]));
-  const leaving = (cardId: string, month: ReferenceMonth) => {
-    const anchor = anchorOfCard.get(cardId) ?? null;
-    const leaves = departure(cardId, month);
-    return anchor === null || leaves === null || leaves.date <= anchor ? null : { month: referenceMonthOf(leaves.date), paid: leaves.paid };
+  const anchorOf = new Map(s.accounts.filter((a) => a.inCash).map((a) => [a.id, anchorDate(s, a.id, today)]));
+  const accountOf = new Map(s.cards.map((c) => [c.id, c.paymentAccountId]));
+  const leavesCash = (accountId: string | null | undefined, date: CivilDate): boolean => {
+    const anchor = accountId ? anchorOf.get(accountId) : undefined;
+    return anchor !== undefined && anchor !== null && date > anchor;
   };
 
-  const statements = new Map<string, StatementLine[]>();
-  for (const l of statementLines(s, holidaysByYear)) {
-    const key = `${l.cardId}|${l.referenceMonth}`;
-    statements.set(key, [...(statements.get(key) ?? []), l]);
-  }
-  const known = [...statements.values()].flatMap((lines) => {
-    const [first] = lines;
-    const leaves = first ? leaving(first.cardId, first.referenceMonth) : null;
+  const known = calculatedStatements(s, holidaysByYear).flatMap((statement) => {
+    const { cardId, referenceMonth, statementId, total, lines } = statement;
+    const leaves = departure(cardId, referenceMonth);
+    if (leaves === null) return [];
+    const payments = s.transactions
+      .filter((t) => t.type === 'statement_payment' && statementId !== null && t.statementId === statementId)
+      .map((t) => ({ date: t.date, accountId: t.accountId, amount: t.totalAmount as number }))
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
+    const rest = leaves.paid === null ? [{ date: leaves.date, accountId: accountOf.get(cardId) ?? null, amount: Math.max(0, total - leaves.advance) }] : [];
+
     const breakdown = statementBreakdown(lines);
-    // A payment that differs from the statement cannot be split by line: it stays whole in the card spending.
-    return leaves === null || (leaves.paid !== null && leaves.paid !== breakdown.total) ? [] : [{ month: leaves.month, breakdown }];
+    const remaining: Remaining = { spending: breakdown.spending, installments: breakdown.installments, thirdParties: breakdown.thirdPartyTotal };
+    return [...payments, ...rest].flatMap(({ date, accountId, amount }) => {
+      const taken = takeFrom(remaining, amount);
+      remaining.spending -= taken.spending;
+      remaining.installments -= taken.installments;
+      remaining.thirdParties -= taken.thirdParties;
+      return leavesCash(accountId, date) ? [{ month: referenceMonthOf(date), taken }] : [];
+    });
   });
   return {
-    installments: totalsByMonth(known.map((k) => ({ month: k.month, amount: k.breakdown.installments }))),
-    thirdParties: totalsByMonth(known.map((k) => ({ month: k.month, amount: k.breakdown.thirdPartyTotal }))),
+    installments: totalsByMonth(known.map((k) => ({ month: k.month, amount: cents(k.taken.installments) }))),
+    thirdParties: totalsByMonth(known.map((k) => ({ month: k.month, amount: cents(k.taken.thirdParties) }))),
     estimates: totalsByMonth(estimates.cardSpending.flatMap((e) => {
-      const leaves = leaving(e.cardId, e.referenceMonth);
-      return leaves === null || leaves.paid !== null ? [] : [{ month: leaves.month, amount: e.amount }];
+      const leaves = departure(e.cardId, e.referenceMonth);
+      const counts = leaves !== null && leaves.paid === null && leavesCash(accountOf.get(e.cardId), leaves.date);
+      return counts ? [{ month: referenceMonthOf(leaves.date), amount: e.amount }] : [];
     })),
   };
 }

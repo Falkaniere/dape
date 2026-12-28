@@ -1,7 +1,8 @@
 import { statementDates } from '../calendar/purchase-statement';
 import { statementDepartures } from '../statement/statement-departures';
 import { statementLines } from '../statement/statement-lines';
-import { cents } from '../types/brands';
+import type { StatementLine } from '../statement/statement-lines';
+import { add, cents } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
 import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
 
@@ -13,7 +14,8 @@ import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
  * - Expense on an account, in installments (bank slip or booklet): −installment on each `dueAt` (category `account_installment`).
  * - Expense on the card: no direct effect. The statement (sum of the reference month's installments, minus reversal
  *   credits) leaves the `paymentAccountId` on the adjusted `dueAt` — UNLESS a `statement_payment` already exists
- *   for that statement: then the real payment counts (category `statement`).
+ *   for that statement, made after the closing: then the real payment counts (category `statement`). A payment made
+ *   while the statement is open is an advance: only the rest leaves on the due date.
  * - Income: +totalAmount on the `date`.
  * - Transfer: −at the source, +at the destination (same date).
  * - Statement payment: −on the account and settles the statement. It is NOT a new expense.
@@ -44,6 +46,7 @@ export interface CalculatedStatement {
   dueAt: CivilDate;
   /** Sum of charges minus credits; may be negative. */
   total: Cents;
+  lines: StatementLine[];
 }
 
 function key(cardId: string, referenceMonth: ReferenceMonth): string {
@@ -53,20 +56,21 @@ function key(cardId: string, referenceMonth: ReferenceMonth): string {
 /** Charges per statement (card × due-date reference month), with the known or default dates. */
 export function calculatedStatements(s: Snapshot, holidaysByYear: HolidaysByYear): CalculatedStatement[] {
   const cards = new Map(s.cards.map((c) => [c.id, c]));
-  const totals = new Map<string, { cardId: string; referenceMonth: ReferenceMonth; total: number }>();
-  for (const { cardId, referenceMonth, amount } of statementLines(s, holidaysByYear)) {
+  const totals = new Map<string, { cardId: string; referenceMonth: ReferenceMonth; lines: StatementLine[] }>();
+  for (const line of statementLines(s, holidaysByYear)) {
+    const { cardId, referenceMonth } = line;
     const k = key(cardId, referenceMonth);
-    const current = totals.get(k) ?? { cardId, referenceMonth, total: 0 };
-    current.total += amount;
+    const current = totals.get(k) ?? { cardId, referenceMonth, lines: [] };
+    current.lines.push(line);
     totals.set(k, current);
   }
 
   const result: CalculatedStatement[] = [];
-  for (const { cardId, referenceMonth, total } of totals.values()) {
+  for (const { cardId, referenceMonth, lines } of totals.values()) {
     const card = cards.get(cardId);
     if (!card) continue;
     const known = s.statements.filter((f) => f.cardId === cardId);
-    result.push({ cardId, referenceMonth, ...statementDates(referenceMonth, card, known, holidaysByYear), total: cents(total) });
+    result.push({ cardId, referenceMonth, ...statementDates(referenceMonth, card, known, holidaysByYear), total: add(...lines.map((l) => l.amount)), lines });
   }
   return result.sort((a, b) => (a.dueAt < b.dueAt ? -1 : a.dueAt > b.dueAt ? 1 : a.cardId < b.cardId ? -1 : 1));
 }
@@ -117,8 +121,10 @@ export function cashMovements(
   for (const f of calculatedStatements(s, holidaysByYear)) {
     const accountId = cardAccount.get(f.cardId);
     const leaves = departure(f.cardId, f.referenceMonth);
-    if (accountId === undefined || f.total === 0 || leaves === null || leaves.paid !== null) continue;
-    all.push({ date: leaves.date, accountId, amount: cents(-f.total), category: 'statement' });
+    if (accountId === undefined || leaves === null || leaves.paid !== null) continue;
+    // An advance larger than the statement is not money coming back: the bank keeps it as credit.
+    const owed = leaves.advance > 0 ? Math.max(0, f.total - leaves.advance) : f.total;
+    if (owed !== 0) all.push({ date: leaves.date, accountId, amount: cents(-owed), category: 'statement' });
   }
 
   return all

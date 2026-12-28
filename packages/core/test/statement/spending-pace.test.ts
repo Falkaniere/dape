@@ -40,10 +40,30 @@ describe('cardPace', () => {
     });
     expect(pace(s)).toEqual({ cycles: 1, perCycle: 0, upcoming: 0 });
   });
+  it('a bill paid with the card is not a habit: it already leaves as a bill', () => {
+    const s = snap([first, buy('z', '2026-12-01', 3000), buy('bill', '2026-12-02', 900, { billId: 'b' }), tx('r', { type: 'reversal', reversedId: 'bill', date: d('2026-12-03'), amount: R(100) })]);
+    expect(pace(s)).toMatchObject({ perCycle: 3000 });
+  });
+  it('a cycle without spending counts as zero when the app was in use, so one purchase is not a habit', () => {
+    const used = ['2026-10-05', '2026-11-05', '2026-12-05'].map((date, i) => pay(`p${i}`, date, 10));
+    expect(pace(snap([first, buy('once', '2026-09-10', 300000), ...used]))).toEqual({ cycles: 3, perCycle: 0, upcoming: 0 });
+  });
+  it('a card that was never used has no pace', () => {
+    expect(pace(snap([pay('a', '2026-08-01', 10), pay('b', '2026-12-05', 10)]))).toBeNull();
+  });
+  it('ignores a cycle without days, from two statements with the same closing', () => {
+    const known = ['2026-12', '2027-01'].map((m) => ({ id: m, cardId: 'card', referenceMonth: c(m), closesAt: d('2026-12-25'), dueAt: d('2027-01-05'), reportedTotal: null }));
+    const s = snap([buy('x', '2026-12-01', 500, { nInstallments: 1, source: 'pdf' })], { statements: known, installments: [installment('x', 1, 1, 500, c('2027-01'))] });
+    expect(pace(s)).toBeNull();
+  });
   it('without history there is no pace', () => expect(pace(snap([buy('now', '2027-01-10', 70000)]))).toBeNull());
 });
 
 describe('accountPace', () => {
+  it('a month without spending counts as zero when the app was in use', () => {
+    const cards = ['2026-10-05', '2026-11-05', '2026-12-05'].map((date, i) => buy(`c${i}`, date, 10));
+    expect(accountPace(snap([pay('first', '2026-08-02', 1), pay('once', '2026-09-10', 500000), ...cards]), today)).toEqual({ cycles: 3, perCycle: 0, upcoming: 0 });
+  });
   it('median per month of what leaves the account without being a bill', () => {
     const s = snap([
       pay('first', '2026-08-02', 1), pay('o', '2026-10-05', 31000), pay('n', '2026-11-05', 30000), pay('z', '2026-12-05', 62000),
@@ -72,11 +92,11 @@ describe('paceEstimates', () => {
     expect(r.accountSpending).toEqual([{ referenceMonth: '2027-01', amount: 18000 }, { referenceMonth: '2027-02', amount: 31000 }]);
   });
   it('without history nothing is invented', () => {
-    expect(paceEstimates(snap([]), today, 12)).toEqual({ cycles: 0, cardSpending: [], accountSpending: [] });
+    expect(paceEstimates(snap([]), today, 12)).toEqual({ cycles: 0, cardsWithoutPace: ['card'], cardSpending: [], accountSpending: [] });
   });
   it('with two cards, the shorter history is the one reported', () => {
     const s = snap([first, buy('z', '2026-12-01', 3000)], { cards: [creditCard(), creditCard('other')] });
-    expect(paceEstimates(s, today, 1).cycles).toBe(1);
+    expect(paceEstimates(s, today, 1)).toMatchObject({ cycles: 1, cardsWithoutPace: ['other'] });
     expect(paceEstimates({ ...s, cards: [creditCard('card', { archived: true })] }, today, 1).cardSpending).toEqual([]);
   });
 });

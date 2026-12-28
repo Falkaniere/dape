@@ -3,9 +3,9 @@ import { nationalBankHolidays } from '../calendar/holidays';
 import { accountBalance } from '../projection/balances';
 import { OUTLOOK_MONTHS, balanceOutlook } from '../projection/balance-outlook';
 import type { OutlookStep } from '../projection/balance-outlook';
-import { cashMovements } from '../projection/effects';
+import { calculatedStatements, cashMovements } from '../projection/effects';
 import type { PendingItem } from '../projection/project';
-import type { HolidaysByYear, Snapshot } from '../projection/snapshot';
+import type { CardSnapshot, HolidaysByYear, Snapshot } from '../projection/snapshot';
 import { ZERO, add, cents, civilDate } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { dueDateBalance } from './due-date-balance';
@@ -13,9 +13,8 @@ import { openStatement, payingIncome } from './open-statement';
 import type { OpenStatement } from './open-statement';
 import type { SpendingEstimates } from './spending-pace';
 import { statementDepartures } from './statement-departures';
-import { statementLines } from './statement-lines';
 
-export type MissingData = 'card' | 'income' | 'balance';
+export type MissingData = 'card' | 'card_account' | 'income' | 'balance';
 
 export interface StatementOutlook {
   type: 'complete';
@@ -26,7 +25,7 @@ export interface StatementOutlook {
   /** How large the statements of the month can be without the balance ending below zero: ceiling = income + previous balance − other outflows. */
   ceiling: Cents;
   ceilingParts: { income: Cents; previousBalance: Cents; otherOutflows: Cents };
-  /** What the statements due in the month already have, third parties included: the bank charges everything. */
+  /** What the statements due in the month already have (minus advances), third parties included: the bank charges everything. */
   current: Cents;
   /** Ceiling minus current; negative when it is above the ceiling. */
   left: Cents;
@@ -34,7 +33,7 @@ export interface StatementOutlook {
   daysToClose: number;
   /** `left` split by the days until the closing, rounded DOWN; 0 above the ceiling. */
   perDay: Cents;
-  /** Estimate of how the statements close; null without history to estimate from. */
+  /** Estimate of how the open statements close (cards without a pace are in `cardsWithoutPace`); null without history to estimate from. */
   projected: Cents | null;
   /** What is missing on the due date even when the month ends well (income after the due date); 0 if nothing is. */
   dueDateShortfall: Cents;
@@ -48,12 +47,18 @@ export type StatementOutlookResult =
   | { type: 'missing'; missing: MissingData[] }
   | { type: 'incomplete'; pendingItems: PendingItem[] };
 
-/** First month in which an open statement is due, with every open statement due in it. Null without an active card. */
+/** Active cards whose statement leaves the cash. A card paid from money outside it (a reserve) does not weigh on the balance. */
+function cashCards(s: Snapshot): CardSnapshot[] {
+  const cash = new Set(s.accounts.filter((a) => a.inCash).map((a) => a.id));
+  return s.cards.filter((c) => !c.archived && cash.has(c.paymentAccountId));
+}
+
+/** First month in which an open statement is due, with every open statement due in it. Null without such a card. */
 function dueNext(s: Snapshot, today: CivilDate, holidaysByYear: HolidaysByYear): { month: ReferenceMonth; statements: OpenStatement[] } | null {
   const departure = statementDepartures(s, holidaysByYear);
-  const open = s.cards.filter((c) => !c.archived).map((card) => {
+  const open = cashCards(s).map((card) => {
     const statement = openStatement(s, card, today, holidaysByYear);
-    return { statement, month: referenceMonthOf(departure(card.id, statement.referenceMonth)?.date ?? statement.dueAt) };
+    return { statement, month: referenceMonthOf(departure(card.id, statement.referenceMonth)?.dueAt ?? statement.dueAt) };
   });
   const [month] = open.map((o) => o.month).sort();
   return month === undefined ? null : { month, statements: open.filter((o) => o.month === month).map((o) => o.statement) };
@@ -63,7 +68,10 @@ function missingData(s: Snapshot, today: CivilDate, statements: readonly OpenSta
   const lastDue = statements?.map((o) => o.dueAt).sort().at(-1) ?? today;
   const cash = s.accounts.filter((a) => a.inCash);
   const missing: MissingData[] = [];
-  if (statements === undefined) missing.push('card');
+  const active = s.cards.filter((c) => !c.archived);
+  const orphan = active.some((c) => !s.accounts.some((a) => a.id === c.paymentAccountId));
+  if (active.length === 0) missing.push('card');
+  else if (orphan || statements === undefined) missing.push('card_account');
   if (payingIncome(s, lastDue) === null) missing.push('income');
   if (cash.length === 0 || cash.some((a) => !accountBalance(s, a.id, today, []).ok)) missing.push('balance');
   return missing;
@@ -104,26 +112,32 @@ export function statementOutlook(
   const daysToClose = Math.max(...next.statements.map((o) => o.daysToClose));
   const stopped = Math.max(current, Math.min(closing, ceiling));
 
-  const lines = statementLines(s, holidaysByYear);
+  const isOpen = (cardId: string, month: ReferenceMonth): boolean => next.statements.some((o) => o.cardId === cardId && o.referenceMonth === month);
+  const openEstimate = add(...estimates.cardSpending.filter((e) => isOpen(e.cardId, e.referenceMonth)).map((e) => e.amount));
   const previousBalance = cents(ceiling - income + otherOutflows);
   const monthStart = steps[index - 1]?.endBalance ?? balanceToday(s, today, holidaysByYear);
   return {
     type: 'complete',
     referenceMonth: next.month,
-    statements: next.statements.map((o) => ({
-      ...o, current: add(...lines.filter((l) => l.cardId === o.cardId && l.referenceMonth === o.referenceMonth).map((l) => l.amount)),
-    })),
+    statements: next.statements.map((o) => ({ ...o, current: owedNow(s, o, holidaysByYear) })),
     ceiling,
     ceilingParts: { income, previousBalance, otherOutflows },
     current,
     left,
     daysToClose,
     perDay: left > 0 ? cents(Math.floor(left / Math.max(1, daysToClose))) : ZERO,
-    projected: estimates.cycles === 0 ? null : closing,
+    projected: estimates.cycles === 0 ? null : add(current, openEstimate),
     dueDateShortfall: dueDateShortfall(s, today, next.month, estimates, { monthStart, debtPayments: parts.debtPayments }, holidaysByYear),
     steps,
     atCeiling: stopped === closing ? steps : withLessOutflow(steps, next.month, closing - stopped),
   };
+}
+
+/** What the statement has so far, without what was paid in advance. */
+function owedNow(s: Snapshot, open: OpenStatement, holidaysByYear: HolidaysByYear): Cents {
+  const total = calculatedStatements(s, holidaysByYear).find((f) => f.cardId === open.cardId && f.referenceMonth === open.referenceMonth)?.total ?? ZERO;
+  const advance = statementDepartures(s, holidaysByYear)(open.cardId, open.referenceMonth)?.advance ?? ZERO;
+  return advance > 0 ? cents(Math.max(0, total - advance)) : total;
 }
 
 function balanceToday(s: Snapshot, today: CivilDate, holidaysByYear: HolidaysByYear): Cents {
@@ -140,7 +154,9 @@ function dueDateShortfall(
   known: { monthStart: Cents; debtPayments: Cents }, holidaysByYear: HolidaysByYear,
 ): Cents {
   const departure = statementDepartures(s, holidaysByYear);
-  const leaving = [...estimates.cardSpending, ...statementLines(s, holidaysByYear).map((l) => ({ cardId: l.cardId, referenceMonth: l.referenceMonth, amount: ZERO }))]
+  const cards = new Set(cashCards(s).map((c) => c.id));
+  const leaving = [...estimates.cardSpending, ...calculatedStatements(s, holidaysByYear).map((f) => ({ cardId: f.cardId, referenceMonth: f.referenceMonth, amount: ZERO }))]
+    .filter((e) => cards.has(e.cardId))
     .flatMap((e) => {
       const leaves = departure(e.cardId, e.referenceMonth);
       return leaves !== null && leaves.paid === null && leaves.date > today && referenceMonthOf(leaves.date) === month ? [{ date: leaves.date, amount: e.amount }] : [];
