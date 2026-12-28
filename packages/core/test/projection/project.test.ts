@@ -36,7 +36,7 @@ describe('project: alerts and pending items', () => {
   it('improving position with negative cash warns in the right month', () => {
     const s = snapshotEmpty();
     s.accounts.push(checkingAccount('cc'));
-    s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+    s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
     s.reportedBalances.push({ accountId: 'cc', debtId: null, date: d('2026-12-31'), amount: R(0) });
     s.incomes.push({ id: 'r', type: 'fixed', amount: R(100000), floor: null, day: 5, referenceMonth: null, start: d('2027-01-01'), end: null });
     s.transactions.push(tx('tv', { type: 'expense', amount: R(150000), cardId: 'cart', date: d('2026-12-20') }));

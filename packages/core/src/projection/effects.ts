@@ -1,7 +1,8 @@
-import { adjustForBusinessDay } from '../calendar/business-day';
-import { statementDefaultDates, purchaseStatement } from '../calendar/purchase-statement';
-import type { KnownStatement } from '../calendar/purchase-statement';
-import { cents } from '../types/brands';
+import { statementDates } from '../calendar/purchase-statement';
+import { statementDepartures } from '../statement/statement-departures';
+import { statementLines } from '../statement/statement-lines';
+import type { StatementLine } from '../statement/statement-lines';
+import { add, cents } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
 import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
 
@@ -13,7 +14,8 @@ import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
  * - Expense on an account, in installments (bank slip or booklet): −installment on each `dueAt` (category `account_installment`).
  * - Expense on the card: no direct effect. The statement (sum of the reference month's installments, minus reversal
  *   credits) leaves the `paymentAccountId` on the adjusted `dueAt` — UNLESS a `statement_payment` already exists
- *   for that statement: then the real payment counts (category `statement`).
+ *   for that statement, made after the closing: then the real payment counts (category `statement`). A payment made
+ *   while the statement is open is an advance: only the rest leaves on the due date.
  * - Income: +totalAmount on the `date`.
  * - Transfer: −at the source, +at the destination (same date).
  * - Statement payment: −on the account and settles the statement. It is NOT a new expense.
@@ -44,63 +46,31 @@ export interface CalculatedStatement {
   dueAt: CivilDate;
   /** Sum of charges minus credits; may be negative. */
   total: Cents;
+  lines: StatementLine[];
 }
 
 function key(cardId: string, referenceMonth: ReferenceMonth): string {
   return `${cardId}|${referenceMonth}`;
 }
 
-function cardKnownStatements(s: Snapshot, cardId: string): KnownStatement[] {
-  return s.statements.filter((f) => f.cardId === cardId);
-}
-
 /** Charges per statement (card × due-date reference month), with the known or default dates. */
 export function calculatedStatements(s: Snapshot, holidaysByYear: HolidaysByYear): CalculatedStatement[] {
   const cards = new Map(s.cards.map((c) => [c.id, c]));
-  const byId = new Map(s.transactions.map((l) => [l.id, l]));
-  const totals = new Map<string, { cardId: string; referenceMonth: ReferenceMonth; total: number }>();
-
-  const add = (cardId: string, referenceMonth: ReferenceMonth, amount: number): void => {
+  const totals = new Map<string, { cardId: string; referenceMonth: ReferenceMonth; lines: StatementLine[] }>();
+  for (const line of statementLines(s, holidaysByYear)) {
+    const { cardId, referenceMonth } = line;
     const k = key(cardId, referenceMonth);
-    const current = totals.get(k) ?? { cardId, referenceMonth, total: 0 };
-    current.total += amount;
+    const current = totals.get(k) ?? { cardId, referenceMonth, lines: [] };
+    current.lines.push(line);
     totals.set(k, current);
-  };
-
-  const purchaseReferenceMonth = (cardId: string, date: CivilDate): ReferenceMonth | null => {
-    const card = cards.get(cardId);
-    return card ? purchaseStatement(date, card, cardKnownStatements(s, cardId), holidaysByYear).referenceMonth : null;
-  };
-
-  for (const l of s.transactions) {
-    if (l.type === 'expense' && l.cardId !== null) {
-      const installments = s.installments.filter((p) => p.transactionId === l.id);
-      if (installments.length > 0) {
-        for (const p of installments) add(l.cardId, p.referenceMonth, p.amount);
-      } else {
-        const comp = purchaseReferenceMonth(l.cardId, l.date);
-        if (comp !== null) add(l.cardId, comp, l.totalAmount);
-      }
-    } else if (l.type === 'reversal' && l.reversedId !== null) {
-      const original = byId.get(l.reversedId);
-      if (original?.type === 'expense' && original.cardId !== null) {
-        const comp = purchaseReferenceMonth(original.cardId, l.date);
-        if (comp !== null) add(original.cardId, comp, -l.totalAmount);
-      }
-    }
   }
 
   const result: CalculatedStatement[] = [];
-  for (const { cardId, referenceMonth, total } of totals.values()) {
+  for (const { cardId, referenceMonth, lines } of totals.values()) {
     const card = cards.get(cardId);
     if (!card) continue;
-    const knownItem = cardKnownStatements(s, cardId).find((f) => f.referenceMonth === referenceMonth);
-    const dates =
-      knownItem ?? statementDefaultDates(referenceMonth, card, holidaysByYear(Number(referenceMonth.slice(0, 4))));
-    result.push({
-      cardId, referenceMonth, statementId: knownItem?.id ?? null,
-      closesAt: dates.closesAt, dueAt: dates.dueAt, total: cents(total),
-    });
+    const known = s.statements.filter((f) => f.cardId === cardId);
+    result.push({ cardId, referenceMonth, ...statementDates(referenceMonth, card, known, holidaysByYear), total: add(...lines.map((l) => l.amount)), lines });
   }
   return result.sort((a, b) => (a.dueAt < b.dueAt ? -1 : a.dueAt > b.dueAt ? 1 : a.cardId < b.cardId ? -1 : 1));
 }
@@ -146,16 +116,15 @@ export function cashMovements(
   const byId = new Map(s.transactions.map((l) => [l.id, l]));
   const all: Movement[] = s.transactions.flatMap((l) => transactionMovements(l, s, byId));
 
-  const paidStatements = new Set<string>();
-  for (const l of s.transactions) {
-    const f = l.type === 'statement_payment' && l.statementId !== null ? s.statements.find((x) => x.id === l.statementId) : undefined;
-    if (f) paidStatements.add(key(f.cardId, f.referenceMonth));
-  }
+  const departure = statementDepartures(s, holidaysByYear);
   const cardAccount = new Map(s.cards.map((c) => [c.id, c.paymentAccountId]));
   for (const f of calculatedStatements(s, holidaysByYear)) {
     const accountId = cardAccount.get(f.cardId);
-    if (accountId === undefined || f.total === 0 || paidStatements.has(key(f.cardId, f.referenceMonth))) continue;
-    all.push({ date: adjustForBusinessDay(f.dueAt, holidaysByYear(Number(f.dueAt.slice(0, 4)))), accountId, amount: cents(-f.total), category: 'statement' });
+    const leaves = departure(f.cardId, f.referenceMonth);
+    if (accountId === undefined || leaves === null || leaves.paid !== null) continue;
+    // An advance larger than the statement is not money coming back: the bank keeps it as credit.
+    const owed = leaves.advance > 0 ? Math.max(0, f.total - leaves.advance) : f.total;
+    if (owed !== 0) all.push({ date: leaves.date, accountId, amount: cents(-owed), category: 'statement' });
   }
 
   return all

@@ -100,4 +100,20 @@ describe('SnapshotRepositoryDrizzle (integration)', () => {
     expect((await load(A)).snapshot.accounts).toEqual([]);
     await admin`update app.accounts set archived_at = null where id = ${CC}`;
   });
+
+  it('brings the category, the person a purchase belongs to and the archived cards', async () => {
+    const [card, purchase, own, person] = ['d2222222-0000-0000-0000-000000000001', 'f2222222-0000-0000-0000-000000000002', 'f2222222-0000-0000-0000-000000000003', 'e2222222-0000-0000-0000-000000000001'];
+    await admin`insert into app.cards (id, user_id, name, closing_day, due_day, payment_account_id, archived_at) values (${card}, ${A}, 'Visa', 25, 5, ${CC}, now())`;
+    await admin`insert into app.counterparts (id, user_id, nickname) values (${person}, ${A}, 'Irmão')`;
+    for (const [id, category] of [[purchase, 'mercado'], [own, null]] as const) {
+      await admin`insert into app.transactions (id, user_id, type, amount_cents, total_amount_cents, date, card_id, category) values (${id}, ${A}, 'expense', 24000, 24000, '2027-01-06', ${card}, ${category})`;
+    }
+    await admin`insert into app.receivables (user_id, counterpart_id, transaction_id) values (${A}, ${person}, ${purchase})`;
+
+    const { snapshot } = await load(A);
+    const read = (id: string) => snapshot.transactions.find((t) => t.id === id);
+    expect(read(purchase)).toMatchObject({ category: 'mercado', counterpart: 'Irmão' });
+    expect(read(own)).toMatchObject({ category: null, counterpart: null });
+    expect(snapshot.cards).toMatchObject([{ id: card, archived: true }]);
+  });
 });

@@ -11,7 +11,7 @@ const today = d('2027-01-01');
 
 function golden01WithCard(): Snapshot {
   const s = golden01();
-  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
   return s;
 }
 const tv = { amount: R(180000), nInstallments: 10, rate: null, paymentMethod: { cardId: 'cart' }, date: d('2027-01-20') };

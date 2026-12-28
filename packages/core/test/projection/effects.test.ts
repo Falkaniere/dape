@@ -10,7 +10,7 @@ const mov = (s: ReturnType<typeof snapshotEmpty>) => cashMovements(s, period[0],
 function withCard() {
   const s = snapshotEmpty();
   s.accounts.push(checkingAccount('cc'));
-  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
   return s;
 }
 

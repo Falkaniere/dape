@@ -4,7 +4,7 @@ import type { ReferenceMonth } from '@dape/core';
 import { duplicateAmount, currentStatementMonth } from '@/server/use-cases/proposals/statement-plan';
 import type { ProposalData } from '@/server/validation/transaction-input';
 
-const card = { id: 'c', name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a' };
+const card = { id: 'c', name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a', archived: false };
 
 describe('statement plan', () => {
   it('puts the printed installment on the statement it was read from', () => {

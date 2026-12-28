@@ -20,7 +20,7 @@ const baseData = {
 function snapshot(extra: Partial<Snapshot> = {}): Snapshot {
   return {
     accounts: [{ id: ACCOUNT, name: 'Conta Itaú', type: 'checking', inCash: true, inPosition: true }],
-    cards: [{ id: CARD, name: 'Itaú Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT }],
+    cards: [{ id: CARD, name: 'Itaú Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT, archived: false }],
     reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [], ...extra,
   };
 }
@@ -95,7 +95,7 @@ describe('confirmProposal', () => {
       transactions: [{
         id: 'antigo', type: 'expense', amount: cents(8490), totalAmount: cents(8490), date: civilDate('2027-01-04'), accountId: ACCOUNT,
         cardId: null, destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null,
-        receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'Mercado',
+        receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, category: null, counterpart: null, description: 'Mercado',
       }],
     });
     const locked = build({ p1: {} }, s);

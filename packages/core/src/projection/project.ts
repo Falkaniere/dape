@@ -9,9 +9,10 @@ import { applyMonthInterest } from '../interest/apply-month-interest';
 import { cents, civilDate } from '../types/brands';
 import type { Cents, ReferenceMonth, CivilDate, Ppm } from '../types/brands';
 import { allocateSurplus } from './allocate-surplus';
+import type { SurplusStrategy } from './allocate-surplus';
 import { cashMovements } from './effects';
 import type { Movement } from './effects';
-import { accountBalance, debtBalance } from './balances';
+import { accountBalance, anchorDate, debtBalance } from './balances';
 import type { HolidaysByYear, Snapshot } from './snapshot';
 
 /**
@@ -33,7 +34,8 @@ import type { HolidaysByYear, Snapshot } from './snapshot';
 
 export interface ProjectionParameters {
   dailySpending: Cents;
-  surplusStrategy: 'avalanche' | 'manual_order';
+  /** `keep`: the surplus stays in the balance; debts only get their planned payment. */
+  surplusStrategy: SurplusStrategy | 'keep';
   horizonMonths?: number;
 }
 
@@ -86,14 +88,6 @@ function holidaysOfYearAndNext(holidaysByYear: HolidaysByYear, comp: ReferenceMo
   return new Set<CivilDate>([...holidaysByYear(year), ...holidaysByYear(year + 1)]);
 }
 
-function latestAnchorUntil(s: Snapshot, accountId: string, until: CivilDate): CivilDate | null {
-  let best: CivilDate | null = null;
-  for (const a of s.reportedBalances) {
-    if (a.accountId === accountId && a.date <= until && (best === null || a.date > best)) best = a.date;
-  }
-  return best;
-}
-
 function activeDebt(d: Snapshot['debts'][number], today: CivilDate): boolean {
   return d.paidOffAt === null || d.paidOffAt > today;
 }
@@ -102,7 +96,7 @@ function collectPendingItems(s: Snapshot, today: CivilDate): PendingItem[] {
   const pendingItems: PendingItem[] = [];
   for (const account of s.accounts) {
     if (!account.inCash && !account.inPosition) continue;
-    if (latestAnchorUntil(s, account.id, today) === null) {
+    if (anchorDate(s, account.id, today) === null) {
       pendingItems.push({ type: 'account_without_balance', id: account.id, description: `Qual é o saldo de ${account.name}?` });
     }
   }
@@ -201,7 +195,7 @@ export function project(
   const cashAccounts = s.accounts.filter((c) => c.inCash);
   const positionAccounts = s.accounts.filter((c) => c.inPosition);
   const accountAnchor = new Map(
-    s.accounts.map((c) => [c.id, latestAnchorUntil(s, c.id, today)] as const),
+    s.accounts.map((c) => [c.id, anchorDate(s, c.id, today)] as const),
   );
   const cashAnchorDates = cashAccounts.flatMap((c) => accountAnchor.get(c.id) ?? []);
   const baseDate: CivilDate = cashAnchorDates.length > 0 ? cashAnchorDates.reduce((a, b) => (a < b ? a : b)) : today;
@@ -314,7 +308,7 @@ export function project(
     const cashBeforeAllocation = cashAccountBalances + accumulatedFlow;
     const debtsTotal = debts.reduce((t, x) => t + x.balance, 0);
     const available = Math.min(surplus, cashBeforeAllocation, debtsTotal);
-    const allocations = available > 0
+    const allocations = available > 0 && p.surplusStrategy !== 'keep'
       ? allocateSurplus(cents(available), debts.map((x) => ({ id: x.id, balance: cents(x.balance), rate: x.rate, priority: x.priority })), p.surplusStrategy)
       : [];
     let allocated = 0;

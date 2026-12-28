@@ -17,7 +17,7 @@ const comp = (n: number): ReferenceMonth => addMonths(referenceMonth('2027-01'),
 export const transactionBase: TransactionSnapshot = {
   id: 'base', type: 'expense', amount: cents(1), totalAmount: cents(1), date: ANCHOR, accountId: null, cardId: null,
   destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null,
-  receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'base',
+  receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'base', category: null, counterpart: null,
 };
 const txBase = (id: string): TransactionSnapshot => ({ ...transactionBase, id, description: id });
 
@@ -79,7 +79,7 @@ export function buildSnapshot(e: Specification): Snapshot {
   const s: Snapshot = {
     accounts: [{ id: 'cc', name: 'Conta Itaú', type: 'checking', inCash: true, inPosition: true }],
     reportedBalances: [{ accountId: 'cc', debtId: null, date: ANCHOR, amount: cents(e.balanceCC) }],
-    cards: [{ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' }],
+    cards: [{ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false }],
     statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [],
   };
   if (e.withReserve) {

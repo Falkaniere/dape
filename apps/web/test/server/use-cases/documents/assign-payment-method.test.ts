@@ -19,7 +19,7 @@ const data: ProposalData = {
 };
 const line: BatchProposal = { id: 'p1', status: 'pending', missingFields: ['paymentMethod'], hasDuplicateSuspicion: false, data };
 
-function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a' }], transactions: unknown[] = []) {
+function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: 'a', archived: false }], transactions: unknown[] = []) {
   const updates: { id: string; data: ProposalData; missing: string[]; duplicateOf: string | null }[] = [];
   const dep = {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,

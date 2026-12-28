@@ -17,7 +17,7 @@ const clock = { today: () => civilDate('2027-01-05'), now: () => new Date('2027-
 function snapshot(extra: Partial<Snapshot> = {}): Snapshot {
   return {
     accounts: [{ id: ACCOUNT, name: 'Conta', type: 'checking', inCash: true, inPosition: true }],
-    cards: [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT }],
+    cards: [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT, archived: false }],
     reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [], ...extra,
   };
 }

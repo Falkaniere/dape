@@ -37,6 +37,8 @@ export interface CardSnapshot {
   closingDay: number;
   dueDay: number;
   paymentAccountId: string;
+  /** An archived card keeps its past statements but receives no new purchases. */
+  archived: boolean;
 }
 
 export type StatementSnapshot = KnownStatement & { cardId: string; reportedTotal: Cents | null };
@@ -61,6 +63,9 @@ export interface TransactionSnapshot {
   source: string;
   externalId: string | null;
   description: string;
+  category: string | null;
+  /** Nickname of who the purchase belongs to; null when it is the user's own. */
+  counterpart: string | null;
 }
 
 export interface InstallmentSnapshot {

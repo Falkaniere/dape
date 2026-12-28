@@ -5,7 +5,7 @@ import { c, checkingAccount, d, tx, R, snapshotEmpty } from '../projection/helpe
 function withStatement(reportedTotal: number | null) {
   const s = snapshotEmpty();
   s.accounts.push(checkingAccount('cc'));
-  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc' });
+  s.cards.push({ id: 'cart', name: 'Itaú', closingDay: 3, dueDay: 10, paymentAccountId: 'cc', archived: false });
   s.statements.push({ id: 'f-mar', cardId: 'cart', referenceMonth: c('2027-03'), closesAt: d('2027-03-03'), dueAt: d('2027-03-10'), reportedTotal: reportedTotal === null ? null : R(reportedTotal) });
   s.transactions.push(tx('a', { type: 'expense', amount: R(30000), cardId: 'cart', date: d('2027-02-10') }));
   s.transactions.push(tx('b', { type: 'expense', amount: R(18000), cardId: 'cart', date: d('2027-02-15') }));

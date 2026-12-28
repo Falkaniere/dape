@@ -19,7 +19,7 @@ function snapshot(extra: Partial<Snapshot> = {}): Snapshot {
 const tx = (id: string, description: string, amount: number, n: number) => ({
   id, type: 'expense' as const, amount: cents(amount), totalAmount: cents(amount), date: d('2026-10-05'), accountId: 'cc', cardId: null,
   destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null, receivableId: null,
-  reversedId: null, nInstallments: n, source: 'manual', externalId: null, description,
+  reversedId: null, nInstallments: n, source: 'manual', externalId: null, category: null, counterpart: null, description,
 });
 const installments = (id: string, amount: number, de: string, n: number) =>
   Array.from({ length: n }, (_, i) => {

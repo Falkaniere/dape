@@ -420,7 +420,7 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 
 - `ultimoDiaValido(ano, mes, dia)`: dia 30 em fevereiro vira 28/02 (29/02 em 2028).
 - `ajustarParaDiaUtil(data, feriados)`: sábado e domingo vão para segunda; feriados entram como dado versionado. Caso obrigatório: 31/05 num sábado vai para 02/06 e muda o mês do caixa.
-- `faturaDaCompra(dataCompra, cartao, faturas)`: com fechamento em 10/03, compra em 09/03 cai na fatura que fecha em 10/03, e compra em 10/03 cai na próxima 🔶.
+- `faturaDaCompra(dataCompra, cartao, faturas)`: com fechamento em 10/03, compra em 09/03 cai na fatura que fecha em 10/03, e compra em 10/03 também; compra em 11/03 cai na próxima (decidido em 2026-12-28).
 
 ### Ocorrências
 
@@ -721,7 +721,7 @@ Na ordem do autor, com a Reserva mínima antes do Mapa e Supabase Pro + SMTP ant
 | Versão do Postgres no Supabase (`uuidv7` nativo) | M2 |
 | Configuração de "exposed schemas" e validade da URL de upload assinada | M2 / M5b |
 | Maturidade do `pgPolicy` do Drizzle | M2 |
-| Fechamento no próprio dia vai para a próxima fatura; distribuição do arredondamento de parcelas; truncar × arredondar na Price | M1 (golden real) |
+| Distribuição do arredondamento de parcelas; truncar × arredondar na Price | M1 (golden real) |
 | Login OTP e armazenamento do PWA no iOS; Share Target só no Android | M2 / M6 |
 | PDF do Itaú com senha | M5b |
 | Mínimo cacheável de 512 tokens; `maxLength`/`pattern` no modo strict | M5a |

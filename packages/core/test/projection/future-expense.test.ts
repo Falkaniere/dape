@@ -9,7 +9,7 @@ const snapshot: Snapshot = {
   transactions: [{
     id: 't', type: 'expense', amount: cents(500000), totalAmount: cents(500000), date: civilDate('2027-02-10'), accountId: 'cc', cardId: null,
     destinationAccountId: null, statementId: null, debtId: null, billId: null, referenceMonth: null, incomeId: null, receivableId: null,
-    reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'Última parcela',
+    reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'Última parcela', category: null, counterpart: null,
   }],
 };
 

@@ -48,7 +48,7 @@ export function applySimulatedPurchase(s: Snapshot, c: SimulatedPurchase): Snaps
   const base = {
     id: ID_SIMULATED_PURCHASE, type: 'expense' as const, date: c.date, destinationAccountId: null, statementId: null, debtId: null,
     billId: null, referenceMonth: null, incomeId: null, receivableId: null, reversedId: null, nInstallments: c.nInstallments,
-    source: 'simulation', externalId: null, description: 'Compra simulada',
+    source: 'simulation', externalId: null, description: 'Compra simulada', category: null, counterpart: null,
   };
 
   if ('cardId' in c.paymentMethod) {

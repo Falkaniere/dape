@@ -34,12 +34,17 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
     const incomes = await db.select().from(t.incomes).where(isNull(t.incomes.archivedAt));
     const receivables = await db.select().from(t.receivables);
     const debts = await db.select().from(t.debts);
+    const owners = await db
+      .select({ transactionId: t.receivables.transactionId, nickname: t.counterparts.nickname })
+      .from(t.receivables)
+      .innerJoin(t.counterparts, and(eq(t.receivables.userId, t.counterparts.userId), eq(t.receivables.counterpartId, t.counterparts.id)));
+    const counterpartOf = new Map(owners.map((o) => [o.transactionId, o.nickname]));
 
     const snapshot: Snapshot = {
       accounts: accounts.map((c) => ({ id: c.id, name: c.name, type: c.type, inCash: c.inCash, inPosition: c.inPosition })),
       reportedBalances: balances.map((s) => ({ accountId: s.accountId, debtId: s.debtId, date: toDate(s.date), amount: toCents(s.amountCents) })),
       cards: cards.map((c) => ({
-        id: c.id, name: c.name, closingDay: c.closingDay, dueDay: c.dueDay, paymentAccountId: c.paymentAccountId,
+        id: c.id, name: c.name, closingDay: c.closingDay, dueDay: c.dueDay, paymentAccountId: c.paymentAccountId, archived: c.archivedAt !== null,
       })),
       statements: statements.map((f) => ({
         id: f.id, cardId: f.cardId, referenceMonth: toReferenceMonth(f.referenceMonth), closesAt: toDate(f.closesAt),
@@ -50,7 +55,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
         date: toDate(l.date), accountId: l.accountId, cardId: l.cardId, destinationAccountId: l.destinationAccountId, statementId: l.statementId,
         debtId: l.debtId, billId: l.billId, referenceMonth: toReferenceMonthOrNull(l.referenceMonth), incomeId: l.incomeId,
         receivableId: l.receivableId, reversedId: l.reversedId, nInstallments: l.installments, source: l.source, externalId: l.externalId,
-        description: l.description,
+        description: l.description, category: l.category, counterpart: counterpartOf.get(l.id) ?? null,
       })),
       installments: installments.map(({ p }) => ({
         transactionId: p.transactionId, number: p.number, total: p.total, amount: toCents(p.amountCents), statementId: p.statementId,

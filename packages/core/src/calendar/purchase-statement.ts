@@ -33,9 +33,21 @@ export function statementDefaultDates(
   return { closesAt: lastValidDay(closingMonth, card.closingDay), dueAt };
 }
 
+/** Dates of a statement: the ones the bank reported (it may close early), or the default ones of the card. */
+export function statementDates(
+  referenceMonth: ReferenceMonth,
+  card: CardDays,
+  known: readonly KnownStatement[],
+  holidaysByYear: HolidaysByYear,
+): { closesAt: CivilDate; dueAt: CivilDate; statementId: string | null } {
+  const knownItem = known.find((f) => f.referenceMonth === referenceMonth);
+  const { closesAt, dueAt } = knownItem ?? statementDefaultDates(referenceMonth, card, holidaysByYear(Number(referenceMonth.slice(0, 4))));
+  return { closesAt, dueAt, statementId: knownItem?.id ?? null };
+}
+
 /**
- * A purchase falls on the first statement with `purchaseDate < closesAt`: a purchase ON the closing day goes to the
- * next one (🔶 to be confirmed on the real golden). Uses the dates in `known` when the reference month exists there.
+ * A purchase falls on the first statement with `purchaseDate <= closesAt`: a purchase ON the closing day still belongs
+ * to the statement that is closing. Uses the dates in `known` when the reference month exists there.
  */
 export function purchaseStatement(
   purchaseDate: CivilDate,
@@ -45,10 +57,8 @@ export function purchaseStatement(
 ): { referenceMonth: ReferenceMonth; closesAt: CivilDate; dueAt: CivilDate; statementId: string | null } {
   let referenceMonth = referenceMonthOf(purchaseDate);
   for (let i = 0; i < SEARCH_LIMIT; i++, referenceMonth = addMonths(referenceMonth, 1)) {
-    const knownItem = known.find((f) => f.referenceMonth === referenceMonth);
-    const { closesAt, dueAt } =
-      knownItem ?? statementDefaultDates(referenceMonth, card, holidaysByYear(Number(referenceMonth.slice(0, 4))));
-    if (purchaseDate < closesAt) return { referenceMonth, closesAt, dueAt, statementId: knownItem?.id ?? null };
+    const dates = statementDates(referenceMonth, card, known, holidaysByYear);
+    if (purchaseDate <= dates.closesAt) return { referenceMonth, ...dates };
   }
   throw new Error('No statement found for the purchase (inconsistent statement dates)');
 }
