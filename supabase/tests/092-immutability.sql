@@ -30,6 +30,14 @@ select is(test.try('update app.category_ceilings set amount_cents = null'), 'ok'
 select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 200)$$), '23505', 'one ceiling per category');
 select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('lazer', 0)$$), '23514', 'a ceiling is above zero');
 select is(test.try($$insert into app.category_ceilings (category) values (' x ')$$), '23514', 'a category name has no spaces around it');
+select is(test.try($$insert into app.documents (id, path, mime, bytes, sha256) values ('c7000000-0000-0000-0000-000000000001', 'a/1', 'text/csv', 1, repeat('a', 64))$$), 'ok', 'the user stores a document');
+select is(test.try($$insert into app.batches (id, document_id, source, document_total_cents, warnings) values ('c8000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-000000000001', 'spreadsheet', 438520, array['x'])$$), 'ok', 'a batch may come from a spreadsheet and keeps the total');
+select is(test.try('update app.batches set document_total_cents = 1'), '42501', 'the total of the document is immutable');
+select is(test.try($$insert into app.discrepancies (batch_id, amount_cents) values ('c8000000-0000-0000-0000-000000000001', 0)$$), '23514', 'a discrepancy of zero does not exist');
+select is(test.try($$insert into app.discrepancies (batch_id, amount_cents) values ('c8000000-0000-0000-0000-000000000001', 4700)$$), 'ok', 'the user keeps a discrepancy');
+select is(test.try($$insert into app.discrepancies (batch_id, amount_cents) values ('c8000000-0000-0000-0000-000000000001', 1)$$), '23505', 'one discrepancy per batch');
+select is(test.try('update app.discrepancies set amount_cents = 1'), '42501', 'the amount of a discrepancy is immutable');
+select is(test.try($$update app.discrepancies set status = 'resolved'$$), 'ok', 'the user solves a discrepancy');
 select is(test.try('update app.accounts set name = name'), 'ok', 'accounts.name is editable');
 select is(test.try('update app.accounts set type = type'), '42501', 'accounts.type is immutable');
 select is(test.try('update app.preferences set monthly_ai_limit_microusd = 1'), '42501', 'the user does not raise their own AI limit');

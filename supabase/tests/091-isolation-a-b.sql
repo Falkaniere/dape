@@ -57,6 +57,7 @@ insert into app.conversations (id, user_id) values ('c6000000-0000-0000-0000-000
 insert into app.messages (user_id, conversation_id, role, text) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c6000000-0000-0000-0000-000000000001', 'user', 'oi');
 insert into app.documents (id, user_id, path, mime, bytes, sha256) values ('c7000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a/1', 'application/pdf', 1, repeat('a', 64));
 insert into app.batches (id, user_id, document_id, source) values ('c8000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c7000000-0000-0000-0000-000000000001', 'pdf');
+insert into app.discrepancies (user_id, batch_id, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c8000000-0000-0000-0000-000000000001', 4700);
 insert into app.proposals (user_id, data) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '{}');
 insert into app.ai_usage (user_id, route, model) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'chat', 'x');
 insert into app.ai_usage_monthly (user_id, month) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-01-01');
@@ -95,6 +96,8 @@ insert into test.inserts values
   ('documents', $$insert into app.documents (user_id, path, mime, bytes, sha256) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a/2', 'application/pdf', 1, repeat('b', 64))$$, null),
   ('batches', $$insert into app.batches (user_id, document_id, source) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c7000000-0000-0000-0000-000000000001', 'pdf')$$,
      $$insert into app.batches (user_id, document_id, source) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c7000000-0000-0000-0000-000000000001', 'pdf')$$),
+  ('discrepancies', $$insert into app.discrepancies (user_id, batch_id, amount_cents) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c8000000-0000-0000-0000-000000000001', 1)$$,
+     $$insert into app.discrepancies (user_id, batch_id, amount_cents) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c8000000-0000-0000-0000-000000000001', 1)$$),
   ('proposals', $$insert into app.proposals (user_id, data) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '{}')$$,
      $$insert into app.proposals (user_id, data, batch_id) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '{}', 'c8000000-0000-0000-0000-000000000001')$$),
   ('ai_usage', $$insert into app.ai_usage (user_id, route, model) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 'x')$$, null),
