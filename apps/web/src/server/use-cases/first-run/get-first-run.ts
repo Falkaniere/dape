@@ -1,4 +1,4 @@
-import { cashMovements, accountBalance, civilDate, debtBalance, formatBrl, nationalBankHolidays } from '@dape/core';
+import { accountToday, debtBalance, formatBrl } from '@dape/core';
 import type { Bill, Cents, CivilDate, Income, Snapshot } from '@dape/core';
 import { getAccountsPayable } from '../get-accounts-payable';
 import { getMonthSettlement } from '../settlement/get-month-settlement';
@@ -75,12 +75,8 @@ function firstEmptyStep(f: Omit<FirstRun, 'initialStep'>): FirstRunStep {
 
 /** What each guided step already has, and where to resume. Every number comes from the core. */
 export function getFirstRun(s: Snapshot, today: CivilDate): FirstRun {
-  const movements = cashMovements(s, civilDate('0001-01-01'), today, nationalBankHolidays);
   const data = {
-    accounts: s.accounts.map((c): FirstRunAccount => {
-      const balance = accountBalance(s, c.id, today, movements);
-      return { id: c.id, name: c.name, balance: balance.ok ? balance.value : null };
-    }),
+    accounts: s.accounts.map((c): FirstRunAccount => ({ id: c.id, name: c.name, balance: accountToday(s, c.id, today) })),
     incomes: s.incomes.map(describeIncome),
     debts: [...installmentPlans(s, today), ...growingDebts(s, today)],
     bills: s.bills.map(describeBill),

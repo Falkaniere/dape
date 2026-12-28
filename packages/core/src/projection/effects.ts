@@ -106,16 +106,20 @@ function transactionMovements(l: TransactionSnapshot, s: Snapshot, byId: Map<str
   }
 }
 
-/** All account movements (of any account) with `from ≤ date ≤ until`, sorted by date. */
+/** What the transactions moved in the accounts. A card statement only moves them once its payment is recorded. */
+export function recordedMovements(s: Snapshot): Movement[] {
+  const byId = new Map(s.transactions.map((l) => [l.id, l]));
+  return s.transactions.flatMap((l) => transactionMovements(l, s, byId));
+}
+
+/** All account movements (of any account) with `from ≤ date ≤ until`, sorted by date, with each unpaid statement leaving on its due date. */
 export function cashMovements(
   s: Snapshot,
   de: CivilDate,
   until: CivilDate,
   holidaysByYear: HolidaysByYear,
 ): Movement[] {
-  const byId = new Map(s.transactions.map((l) => [l.id, l]));
-  const all: Movement[] = s.transactions.flatMap((l) => transactionMovements(l, s, byId));
-
+  const all = recordedMovements(s);
   const departure = statementDepartures(s, holidaysByYear);
   const cardAccount = new Map(s.cards.map((c) => [c.id, c.paymentAccountId]));
   for (const f of calculatedStatements(s, holidaysByYear)) {
