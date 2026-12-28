@@ -60,7 +60,8 @@ export function TransactionList({ spending: { basis, month, statements, transact
       {outsideCard !== null && outside.length > 0 && (
         <div className="pt-6">
           <h2 className="m-0 font-heading text-[23px] font-bold">Fora do cartão em {fullMonth(month).toLowerCase()}</h2>
-          <p className="m-0 pt-1 text-base leading-[1.4]">{shortBrl(outsideCard.total)} em Pix, débito ou dinheiro. Não entra na fatura nem nos tetos acima.</p>
+          <p className="m-0 pt-1 text-base leading-[1.4]">{shortBrl(outsideCard.spending)} em Pix, débito ou dinheiro. Não entra na fatura nem nos tetos acima.</p>
+          {outsideCard.thirdParties.map((p) => <p key={p.counterpart} className="m-0 pt-1 text-base leading-[1.4]">De {p.counterpart}: {shortBrl(p.amount)}. Não é gasto seu, por isso não está nessa soma.</p>)}
           <Group title="No mês" items={outside} row={row} />
         </div>
       )}

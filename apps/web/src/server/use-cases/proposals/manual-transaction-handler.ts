@@ -10,6 +10,7 @@ import type { ManualTransactionInput } from '../../validation/transaction-input'
 import { resolveCategory } from '@/categories';
 import { undoTransaction } from './undo-transaction';
 import type { ProposalsHandlerDependencies } from './proposals-handler';
+import { TIED_MESSAGE, tiedTo } from './tied-transactions';
 import { recordManualTransaction } from './record-manual-transaction';
 import type { ManualResult } from './record-manual-transaction';
 
@@ -55,13 +56,11 @@ const replaceRefusal = (message: string): Abort => new Abort({ status: 409, body
  */
 async function undoReplaced(dep: ProposalsHandlerDependencies, tx: Tx, id: string, input: ManualTransactionInput): Promise<ReferenceMonth | null> {
   const { snapshot: s } = await dep.snapshot.load(tx);
-  const paidBack = s.receivables.some((r) => r.transactionId === id && s.transactions.some((t) => t.receivableId === r.id));
-  if (paidBack || s.transactions.some((t) => t.type === 'reversal' && t.reversedId === id)) {
-    throw replaceRefusal('Essa compra já tem um estorno ou um pagamento anotado. Desfaça primeiro o estorno ou o pagamento.');
-  }
+  const old = s.transactions.find((t) => t.id === id);
+  if (old !== undefined && (old.type !== 'expense' || old.nInstallments > 1)) throw replaceRefusal('Esse lançamento não pode ser corrigido. Desfaça e lance de novo.');
+  if (tiedTo(s, id) !== null) throw replaceRefusal(TIED_MESSAGE);
   if ((await undoTransaction(dep, tx, id)) !== 'undone') throw replaceRefusal('Esse lançamento não existe mais. Recarregue a tela.');
   await dep.operation.recordEvent(tx, 'undo', 'transaction', id);
-  const old = s.transactions.find((t) => t.id === id);
   const date = parseDateText(input.date_text ?? '', dep.clock.today(), 'past');
   const same = old !== undefined && old.cardId === input.payment_method_id && date.ok && date.value === old.date;
   return same ? (s.installments.find((i) => i.transactionId === id)?.referenceMonth ?? null) : null;

@@ -115,6 +115,11 @@ describe('handleManualTransaction', () => {
       expect(await correct(m)).toMatchObject({ status: 409, body: { error: { field: 'replaces_transaction_id' } } });
       expect(m.total()).toBe(0);
     });
+    it.each([{ nInstallments: 3 }, { type: 'statement_payment' }])('what the screen does not offer to correct is refused here too: %o', async (over) => {
+      const m = build(null, { ...stored, transactions: [{ ...old, ...over }] });
+      expect(await correct(m)).toMatchObject({ status: 409, body: { error: { field: 'replaces_transaction_id' } } });
+      expect(m.undone).toEqual([]);
+    });
     it('one with a refund or already paid back → 409: the correction would lose it', async () => {
       const refund = build(null, { ...stored, transactions: [old, { ...old, id: 'r', type: 'reversal', reversedId: OLD }] });
       expect((await correct(refund)).status).toBe(409);

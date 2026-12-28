@@ -7,7 +7,14 @@ import { BUTTON_TEXT } from './styles';
 /** Bottom sheet over a native `<dialog>`, which already traps focus and closes with Esc or the Back gesture. */
 export function Sheet({ label, children, onDismiss }: { label: string; children: ReactNode; onDismiss: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => {
+    const opener = document.activeElement;
+    ref.current?.showModal();
+    // Saving unmounts the dialog without closing it, and the browser only gives the focus back on close.
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
   return (
     <dialog
       ref={ref} aria-label={label} onClose={onDismiss}

@@ -5,10 +5,10 @@ import userEvent from '@testing-library/user-event';
 import { TransactionRow } from '@/components/spending/transaction-row';
 import { itemOf, reply, spendingView } from '../../fixtures/spending-view';
 
-function show(id: string, response = reply(200)) {
+function show(id: string, response = reply(200), over: Partial<ReturnType<typeof itemOf>> = {}) {
   const send = vi.fn(async () => response);
   const on = { onCorrect: vi.fn(), onChanged: vi.fn(), onUndone: vi.fn() };
-  render(<ul><TransactionRow item={itemOf(id)} options={spendingView.categoryOptions} send={send as never} {...on} /></ul>);
+  render(<ul><TransactionRow item={{ ...itemOf(id), ...over }} options={spendingView.categoryOptions} send={send as never} {...on} /></ul>);
   return { send, ...on };
 }
 const open = () => userEvent.click(screen.getByRole('button', { expanded: false }));
@@ -53,6 +53,12 @@ describe('TransactionRow', () => {
     await open();
     expect(screen.queryByLabelText('Categoria')).toBeNull();
     expect(screen.getByRole('button', { name: 'Corrigir' })).toBeInTheDocument();
+  });
+  it.each([['payback', /desfaça primeiro o pagamento, em “De Irmão”/], ['refund', /desfaça primeiro o estorno/]] as const)('with a %s on it, says what to undo first and does not offer to undo', async (tied, text) => {
+    show('brother', reply(200), { tied, correction: null });
+    await open();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
   });
   it('shows why it was refused', async () => {
     const { onUndone } = show('groceries', reply(404, { error: { message: 'Não encontrei isso.' } }));

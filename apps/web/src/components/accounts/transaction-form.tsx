@@ -15,7 +15,8 @@ export interface PaymentMethodOption {
   type: 'account' | 'card';
 }
 
-const REPEATED = 'Já tinha sido salvo na primeira tentativa. Se você mudou algo depois, essa mudança não entrou.';
+/** A retry of a save whose reply was lost: the server kept the first version. */
+export const ALREADY_SAVED = 'Já tinha sido salvo na primeira tentativa. Se você mudou algo depois, essa mudança não entrou.';
 
 interface Props {
   paymentMethods: PaymentMethodOption[];
@@ -90,7 +91,7 @@ export function TransactionForm({
     setSending(false);
     if (r.status === 201 || r.status === 200) {
       // A retry of a request whose response was lost: the server kept the first version and sends no summary.
-      const summary = body.repeated ? REPEATED : `${body.summary ?? ''}`;
+      const summary = body.repeated ? ALREADY_SAVED : `${body.summary ?? ''}`;
       const saved = { transactionId: body.transaction_id ?? '', summary, effects: body.effects ?? [], repeated: body.repeated === true };
       setCreated(saved);
       setUndone(false);
@@ -125,7 +126,7 @@ export function TransactionForm({
         <input id={`${id}-description`} className={FIELD} name="description" defaultValue={initial.description} required />
         {categories !== undefined && type === 'expense' && counterpart === null && <CategoryField options={categories} value={category} onChange={setCategory} />}
         <label htmlFor={`${id}-paymentMethod`} className={LABEL}>Conta ou cartão</label>
-        <select id={`${id}-paymentMethod`} className={FIELD} name="paymentMethod" defaultValue={initial.paymentMethodId ?? ''}>
+        <select id={`${id}-paymentMethod`} className={FIELD} name="paymentMethod" defaultValue={paymentMethods.find((m) => m.id === initial.paymentMethodId)?.id ?? ''}>
           <option value="" disabled>Escolha…</option>
           {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>

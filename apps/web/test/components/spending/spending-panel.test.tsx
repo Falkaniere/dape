@@ -16,8 +16,8 @@ beforeAll(() => {
 beforeEach(() => router.refresh.mockClear());
 
 const paymentMethods = [{ id: 'card', name: 'Nubank', type: 'card' as const }, { id: 'cc', name: 'Conta', type: 'account' as const }];
-function show(view = spendingView) {
-  const send = vi.fn(async (url: string, init?: RequestInit) => (init === undefined ? reply(500) : reply(url === '/api/transactions' ? 201 : 200)));
+function show(view = spendingView, saved: unknown = {}) {
+  const send = vi.fn(async (url: string, init?: RequestInit) => (init === undefined ? reply(500) : reply(url === '/api/transactions' ? 201 : 200, saved)));
   render(<SpendingPanel spending={view} today={TODAY} paymentMethods={paymentMethods} send={send as never} />);
   return send;
 }
@@ -40,7 +40,7 @@ describe('SpendingPanel', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('"Sem categoria" opens the list to classify, which stays open to go on', async () => {
-    show({ ...spendingView, categories: [{ id: null, label: 'Sem categoria', spent: reais(9), ceiling: null, left: null }], transactions: spendingView.transactions.map((t) => (t.id === 'groceries' ? { ...t, category: null } : t)) });
+    show({ ...spendingView, categories: [{ id: null, label: 'Sem categoria', spent: reais(9), ceiling: null, left: null }], toClassify: [{ id: 'groceries', date: TODAY, description: 'groceries', amount: reais(9), category: null }] });
     await userEvent.click(screen.getByRole('button', { name: /Sem categoria/ }));
     const dialog = within(screen.getByRole('dialog', { name: 'Classificar gastos' }));
     expect(dialog.getAllByRole('combobox')).toHaveLength(1);
@@ -57,6 +57,14 @@ describe('SpendingPanel', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Salvar' }));
     expect(JSON.parse(send.mock.calls[0]?.[1]?.body as string)).toMatchObject({ replaces_transaction_id: 'groceries', amount_text: '1.180,00', category: 'mercado', payment_method_id: 'card' });
     expect(await screen.findByText('Corrigido: groceries.')).toBeInTheDocument();
+  });
+  it('a correction whose first attempt had already been saved does not claim the change entered', async () => {
+    show(spendingView, { repeated: true });
+    await userEvent.click(screen.getByRole('button', { name: /^groceries/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Corrigir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText(/essa mudança não entrou/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Corrigido/)).toBeNull();
   });
   it('records that someone paid, into an account and never a card', async () => {
     show();

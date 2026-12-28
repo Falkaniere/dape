@@ -17,4 +17,12 @@ describe('Sheet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+  it('gives the focus back to what opened it, also when it leaves without being closed', () => {
+    render(<button type="button">abrir</button>);
+    screen.getByRole('button', { name: 'abrir' }).focus();
+    const sheet = render(<Sheet label="Novo gasto" onDismiss={vi.fn()}><p>conteúdo</p></Sheet>);
+    screen.getByRole('button', { name: 'Fechar' }).focus();
+    sheet.unmount();
+    expect(screen.getByRole('button', { name: 'abrir' })).toHaveFocus();
+  });
 });

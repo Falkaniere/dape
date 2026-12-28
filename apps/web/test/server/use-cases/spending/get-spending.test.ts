@@ -67,7 +67,7 @@ describe('getSpending', () => {
     const paid = tx('paid', { type: 'income', accountId: 'cc', receivableId: 'debt', date: TODAY, amount: reais(100) });
     const [brother] = of({ ...withTx(paid), receivables: [debt] }).people;
     expect(brother).toEqual({
-      nickname: 'Irmão', amount: reais(240),
+      nickname: 'Irmão', amount: reais(240), left: reais(140),
       debts: [{ receivableId: 'debt', description: 'brother', date: '2027-01-06', left: reais(140) }],
       payments: [{ id: 'paid', date: TODAY, amount: reais(100) }],
     });
@@ -76,8 +76,42 @@ describe('getSpending', () => {
   it('spending outside the card is listed apart and does not enter the statement', () => {
     const view = of(withTx(tx('pix', { accountId: 'cc', date: TODAY, amount: reais(50), category: 'mercado' })));
     expect(view.basis).toBe('statement');
-    expect(view.outsideCard).toMatchObject({ total: reais(50), transactions: [{ id: 'pix', paymentMethodName: 'Conta Itaú', canClassify: true }] });
+    expect(view.outsideCard).toMatchObject({ spending: reais(50), thirdParties: [], transactions: [{ id: 'pix', paymentMethodName: 'Conta Itaú', canClassify: true }] });
     expect(view.categories.find((x) => x.id === 'mercado')?.spent).toBe(reais(1180));
+  });
+  it("someone else's Pix is never in the sum outside the card, and they can pay it back", () => {
+    const view = of({
+      ...withTx(tx('mine', { accountId: 'cc', date: TODAY, amount: reais(50) }), tx('theirs', { accountId: 'cc', date: TODAY, amount: reais(300), counterpart: 'Bia' })),
+      receivables: [{ ...debt, transactionId: 'theirs', amount: reais(300) }],
+    });
+    expect(view.outsideCard).toMatchObject({ spending: reais(50), thirdParties: [{ counterpart: 'Bia', amount: reais(300) }] });
+    expect(view.people.find((p) => p.nickname === 'Bia')).toMatchObject({ amount: null, left: reais(300) });
+    expect(view.totals.thirdParties).toBe(reais(240));
+  });
+  it('a refund lowers what they owe, down to nothing', () => {
+    const refund = (amount: number) => of({ ...withTx(tx('back', { type: 'reversal', reversedId: 'brother', date: TODAY, amount: reais(amount) })), receivables: [debt] }).people[0];
+    expect(refund(40)).toMatchObject({ amount: reais(200), left: reais(200) });
+    expect(refund(240)).toMatchObject({ amount: reais(0), left: 0, debts: [] });
+  });
+  it('the debt stays after the statement closed, until it is paid', () => {
+    const later = d('2027-01-26');
+    const paid = (amount: number) => ({ ...nowSnapshot, ...withTx(tx('paid', { type: 'income', accountId: 'cc', receivableId: 'debt', date: later, amount: reais(amount) })), receivables: [debt] });
+    expect(getSpending({ ...nowSnapshot, receivables: [debt] }, ceilings, later).people).toMatchObject([{ nickname: 'Irmão', amount: null, left: reais(240) }]);
+    expect(getSpending(paid(100), ceilings, later).people).toMatchObject([{ amount: null, left: reais(140), payments: [{ id: 'paid' }] }]);
+    expect(getSpending(paid(240), ceilings, later).people).toMatchObject([{ left: 0, payments: [{ id: 'paid' }] }]);
+    expect(getSpending(paid(240), ceilings, d('2027-03-01')).people).toEqual([]);
+  });
+  it('one marked as paid off is not asked again', () => {
+    expect(of({ receivables: [{ ...debt, paidOffAt: TODAY }] }).people[0]).toMatchObject({ left: 0, debts: [] });
+  });
+  it('to classify: also the old purchase whose refund is what shows here', () => {
+    const view = of(withTx(tx('?', { cardId: 'card', date: TODAY, amount: reais(9) }), tx('old', { cardId: 'card', date: d('2026-12-01'), amount: reais(90) }), tx('back', { type: 'reversal', reversedId: 'old', date: TODAY, amount: reais(90) })));
+    expect(view.toClassify.map((t) => [t.id, t.amount]).sort()).toEqual([['?', reais(9)], ['old', reais(90)]]);
+  });
+  it('says what holds a purchase that cannot leave', () => {
+    const view = of({ ...withTx(tx('paid', { type: 'income', accountId: 'cc', receivableId: 'debt', date: TODAY, amount: reais(100) })), receivables: [debt] });
+    expect(view.transactions.find((t) => t.id === 'brother')?.tied).toBe('payback');
+    expect(view.transactions.find((t) => t.id === 'groceries')?.tied).toBeNull();
   });
   it('without a card, the month of the accounts is what there is to classify', () => {
     const view = of({ cards: [], installments: [], transactions: [tx('pix', { accountId: 'cc', date: TODAY, amount: reais(50), category: 'mercado' })] });

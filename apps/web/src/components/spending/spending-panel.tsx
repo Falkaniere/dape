@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { CivilDate } from '@dape/core';
 import type { Spending, SpendingCategory, SpendingItem, SpendingPerson } from '@/server/use-cases/spending/get-spending';
-import { TransactionForm } from '../accounts/transaction-form';
+import { ALREADY_SAVED, TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { FormError } from '../first-run/form-field';
 import { Sheet } from '../sheet';
@@ -62,7 +62,7 @@ export function SpendingPanel({ spending, today, paymentMethods, send = (...a) =
         {categories.some((c) => c.ceiling !== null) && <p className="m-0 text-[15px] text-muted">Toque em uma categoria para mudar o teto.</p>}
         <button type="button" className={BUTTON_TEXT} onClick={() => setOpen({ type: 'ceiling', category: null })}>Nova categoria</button>
       </div>
-      {people.map((p) => <PersonSection key={p.nickname} person={p} onPayback={() => setOpen({ type: 'payback', person: p })} onUndoPayment={(id) => void undoPayment.post(`/api/transactions/${id}/undo`)} />)}
+      {people.map((p) => <PersonSection key={p.nickname} person={p} basis={spending.basis} onPayback={() => setOpen({ type: 'payback', person: p })} onUndoPayment={(id) => void undoPayment.post(`/api/transactions/${id}/undo`)} />)}
       <FormError message={undoPayment.error} />
       <p className="m-0 border-t border-line-light pt-3.5 text-base leading-[1.55] text-muted">{totalInWords(spending)}</p>
       <TransactionList
@@ -76,15 +76,15 @@ export function SpendingPanel({ spending, today, paymentMethods, send = (...a) =
       />
       {open !== null && (
         <Sheet label={SHEET_LABELS[open.type]} onDismiss={() => setOpen(null)}>
-          {open.type === 'ceiling' && <CeilingForm category={open.category} options={options} period={spending.basis === 'month' ? 'mês' : 'fatura'} send={send} onSaved={() => finish(null)} />}
+          {open.type === 'ceiling' && <CeilingForm category={open.category} options={options} period={spending.basis === 'month' ? 'mês' : 'fatura'} send={send} onSaved={() => finish(open.category === null ? 'Categoria salva. Ela aparece aqui quando tiver gasto ou teto.' : null)} />}
           {open.type === 'classify' && (
-            <ClassifyList items={[...spending.transactions].filter((t) => t.canClassify && t.category === null)} options={options} send={send} onSaved={() => router.refresh()} />
+            <ClassifyList items={spending.toClassify} options={options} send={send} onSaved={() => router.refresh()} />
           )}
-          {open.type === 'payback' && <PaybackForm person={open.person} accounts={accounts} send={send} onSaved={() => finish(`Anotado: ${open.person.nickname} pagou.`)} />}
+          {open.type === 'payback' && <PaybackForm person={open.person} accounts={accounts} send={send} onSaved={(repeated) => finish(repeated ? ALREADY_SAVED : `Anotado: ${open.person.nickname} pagou.`)} />}
           {open.type === 'correct' && open.item.correction !== null && (
             <TransactionForm
               title="Corrigir lançamento" paymentMethods={paymentMethods} categories={options} initial={open.item.correction} replacesTransactionId={open.item.id} send={send}
-              onSaved={() => finish(`Corrigido: ${open.item.description}.`)}
+              onSaved={({ repeated }) => finish(repeated ? ALREADY_SAVED : `Corrigido: ${open.item.description}.`)}
             />
           )}
         </Sheet>

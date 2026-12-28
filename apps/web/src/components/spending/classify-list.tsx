@@ -1,7 +1,7 @@
 'use client';
 
 import type { CategoryOption } from '@/categories';
-import type { SpendingItem } from '@/server/use-cases/spending/get-spending';
+import type { Spending } from '@/server/use-cases/spending/get-spending';
 import { CategoryField } from '../category-field';
 import { dayAndMonth } from '../day-wording';
 import { FormError } from '../first-run/form-field';
@@ -10,7 +10,7 @@ import { TITLE_SECAO } from '../styles';
 import { usePost } from './use-post';
 
 /** What has no category yet. The user says what each one was; the app does not guess. */
-export function ClassifyList({ items, options, onSaved, send }: { items: readonly SpendingItem[]; options: readonly CategoryOption[]; onSaved: () => void; send: typeof fetch }) {
+export function ClassifyList({ items, options, onSaved, send }: { items: Spending['toClassify']; options: readonly CategoryOption[]; onSaved: () => void; send: typeof fetch }) {
   const { sending, error, post } = usePost(send, onSaved);
   return (
     <div className="flex flex-col gap-4">

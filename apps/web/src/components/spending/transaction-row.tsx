@@ -24,12 +24,20 @@ function undoWarning({ installment }: SpendingItem): string {
   return 'Desfazer? O lançamento sai das contas, mas não é apagado.';
 }
 
+/** Why it cannot be corrected here, and what to do instead. */
+function blockedHint({ tied, counterpart, correction }: SpendingItem): string | null {
+  if (tied === 'refund') return 'Essa compra já tem um estorno. Para mudar ou desfazer, desfaça primeiro o estorno.';
+  if (tied === 'payback') return `Essa compra já tem um pagamento anotado. Para mudar ou desfazer, desfaça primeiro o pagamento, em “De ${counterpart ?? 'terceiros'}”.`;
+  return correction === null ? 'Para corrigir o valor ou a data, desfaça e lance de novo.' : null;
+}
+
 /** Tapping the row opens what can be done with it. Undoing asks first, because there is no way back on the screen. */
 export function TransactionRow({ item, options, onCorrect, onChanged, onUndone, send }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const category = usePost(send, onChanged);
   const undo = usePost(send, onUndone);
+  const hint = blockedHint(item);
   return (
     <li className="border-t border-line-light">
       <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setConfirming(false); }} className="flex min-h-14 w-full items-center justify-between gap-3 border-0 bg-transparent px-0 py-2.5 text-left text-plum">
@@ -47,11 +55,11 @@ export function TransactionRow({ item, options, onCorrect, onChanged, onUndone, 
           {confirming && <p className="m-0 text-base leading-[1.4]">{undoWarning(item)}</p>}
           <div className="flex gap-2.5">
             {!confirming && item.correction !== null && <button type="button" className={`${BUTTON_CONTORNO} flex-1`} onClick={onCorrect}>Corrigir</button>}
-            {!confirming && <button type="button" className={`${BUTTON_CONTORNO} flex-1`} onClick={() => setConfirming(true)}>Desfazer</button>}
+            {!confirming && item.tied === null && <button type="button" className={`${BUTTON_CONTORNO} flex-1`} onClick={() => setConfirming(true)}>Desfazer</button>}
             {confirming && <button type="button" className={`${BUTTON_CONTORNO} flex-1`} onClick={() => setConfirming(false)}>Manter</button>}
             {confirming && <button type="button" disabled={undo.sending} className={`${BUTTON_CONTORNO} flex-1 font-bold`} onClick={() => void undo.post(`/api/transactions/${item.id}/undo`)}>Sim, desfazer</button>}
           </div>
-          {!confirming && item.correction === null && <p className="m-0 text-[15px] leading-[1.4] text-muted">Para corrigir o valor ou a data, desfaça e lance de novo.</p>}
+          {!confirming && hint !== null && <p className="m-0 text-[15px] leading-[1.4] text-muted">{hint}</p>}
           <FormError message={category.error ?? undo.error} />
         </div>
       )}

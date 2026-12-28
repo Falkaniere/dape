@@ -29,9 +29,10 @@ export function headline({ categories }: Spending): string {
 
 /** "Gastos R$ 2.512 + parcelas R$ 1.128 + de Irmão R$ 240 = fatura de R$ 3.880 até hoje" */
 export function totalInWords({ basis, statements, totals, people }: Spending): string {
+  const shown = people.filter((p) => p.amount !== null);
   const parts: [string, Cents][] = [
     ['parcelas', totals.installments],
-    [people.length === 1 ? `de ${people[0]?.nickname}` : 'de terceiros', totals.thirdParties],
+    [shown.length === 1 ? `de ${shown[0]?.nickname}` : 'de terceiros', totals.thirdParties],
   ];
   const added = parts.filter(([, amount]) => amount !== 0).map(([label, amount]) => ` + ${label} ${shortBrl(amount)}`).join('');
   const advance = totals.advance > 0 ? ` − já pago ${shortBrl(totals.advance)}` : '';

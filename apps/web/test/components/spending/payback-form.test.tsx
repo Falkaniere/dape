@@ -22,7 +22,20 @@ describe('PaybackForm', () => {
     expect(screen.queryByLabelText('De qual compra')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
     expect(sent()).toMatchObject([{ type: 'income', amount_text: '240,00', description: 'Irmão pagou', payment_method_id: 'cc', link_id: 'debt', date_text: null, confirm_anyway: false }]);
-    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledWith(false);
+  });
+  it('a retry that had already been saved says so', async () => {
+    const { onSaved } = show([reply(200, { repeated: true })]);
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+    expect(onSaved).toHaveBeenCalledWith(true);
+  });
+  it('changing something after the warning checks again', async () => {
+    const { sent } = show([reply(409, { suspicions: ['x'] }), reply(201)]);
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+    await screen.findByRole('button', { name: 'Anotar mesmo assim' });
+    await userEvent.type(screen.getByLabelText('Quando (opcional)'), 'ontem');
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+    expect(sent()[1]).toMatchObject({ confirm_anyway: false });
   });
   it('with more than one purchase, asks which', async () => {
     const other = { receivableId: 'other', description: 'Livro', date: TODAY, left: reais(30) };

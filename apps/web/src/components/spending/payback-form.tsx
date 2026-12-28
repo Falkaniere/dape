@@ -15,7 +15,8 @@ import { TITLE_SECAO } from '../styles';
 interface Props {
   person: SpendingPerson;
   accounts: readonly PaymentMethodOption[];
-  onSaved: () => void;
+  /** `repeated`: an earlier attempt had already been saved, so later changes did not enter. */
+  onSaved: (repeated: boolean) => void;
   send: typeof fetch;
 }
 
@@ -31,7 +32,7 @@ export function PaybackForm({ person, accounts, onSaved, send }: Props) {
     if (state.sending) return;
     const f = new FormData(e.currentTarget);
     setState({ ...state, sending: true, error: null });
-    const r = await requestJson<{ suspicions: string[] }>(send, '/api/transactions', {
+    const r = await requestJson<{ suspicions: string[]; repeated?: boolean }>(send, '/api/transactions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         idempotency_key: key.current, confirm_anyway: state.repeated, type: 'income', amount_text: String(f.get('payback-amount') ?? ''), description: `${person.nickname} pagou`,
@@ -41,11 +42,11 @@ export function PaybackForm({ person, accounts, onSaved, send }: Props) {
     });
     const repeated = r.status === 409 && r.body.suspicions !== undefined;
     setState({ sending: false, repeated, error: r.ok || repeated ? null : (r.body.error?.message ?? 'Não deu para salvar agora. Tente de novo.') });
-    if (r.ok) onSaved();
+    if (r.ok) onSaved(r.body.repeated === true);
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-3">
+    <form onSubmit={(e) => void save(e)} onChange={() => setState({ ...state, repeated: false })} className="flex flex-col gap-3">
       <h2 className={TITLE_SECAO}>{person.nickname} pagou?</h2>
       <p className="m-0 text-[15px] leading-[1.4]">Anote só o que já entrou na sua conta.</p>
       {person.debts.length > 1 && (

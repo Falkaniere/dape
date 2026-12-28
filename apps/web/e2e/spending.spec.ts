@@ -57,5 +57,10 @@ test('Gastos shows what weighs, and a purchase can be corrected, classified and 
   await page.getByLabel('Quanto entrou').fill('100');
   await page.getByRole('button', { name: 'Anotar pagamento' }).click();
   await expect(page.getByText('Pagou R$ 100 em 13 de janeiro.')).toBeVisible();
+  await expect(page.getByText('Ainda falta devolver R$ 140.')).toBeVisible();
+  await page.getByRole('searchbox').fill('eletrônicos');
+  await page.getByRole('button', { name: /^Loja de eletrônicos/ }).click();
+  await expect(page.getByText(/desfaça primeiro o pagamento, em “De Irmão”/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0);
   await expect(page.getByText(/= fatura de R\$ 3\.440 até hoje/)).toBeVisible();
 });

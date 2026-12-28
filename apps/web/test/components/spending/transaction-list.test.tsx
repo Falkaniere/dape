@@ -33,9 +33,10 @@ describe('TransactionList', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Nada encontrado com “saúdezzz”.');
   });
   it('spending outside the card is apart, with its sum', () => {
-    show({ outsideCard: { total: reais(50), transactions: [{ ...itemOf('groceries'), id: 'pix', description: 'Feira' }] } });
+    show({ outsideCard: { spending: reais(50), thirdParties: [{ counterpart: 'Bia', amount: reais(300) }], transactions: [{ ...itemOf('groceries'), id: 'pix', description: 'Feira' }] } });
     expect(screen.getByRole('heading', { name: 'Fora do cartão em janeiro' })).toBeInTheDocument();
     expect(screen.getByText(/R\$ 50 em Pix.*Não entra na fatura/)).toBeInTheDocument();
+    expect(screen.getByText('De Bia: R$ 300. Não é gasto seu, por isso não está nessa soma.')).toBeInTheDocument();
     expect(rows().at(-1)).toBe('Feira');
   });
   it('without anything, says so instead of offering a search', () => {
