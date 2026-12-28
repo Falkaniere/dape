@@ -72,7 +72,7 @@ When the user requests autonomous / continuous execution of the main plan:
 
 # dápé — regras de domínio
 
-App de controle financeiro pessoal. Idioma do produto e do código de domínio: **pt-BR**.
+App de controle financeiro pessoal. Idioma do produto: **pt-BR**. Código em inglês, conforme `docs/glossary.md`.
 Valores sempre em centavos (inteiro), nunca float. Formatar só na borda da UI.
 
 ## Vocabulário
