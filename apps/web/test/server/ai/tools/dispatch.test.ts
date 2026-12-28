@@ -3,8 +3,8 @@ import { dispatchTool } from '@/server/ai/tools/dispatch';
 import { TX, readOnlyDependencies, golden01 } from './support';
 
 describe('dispatchTool', () => {
-  const { dep: map } = readOnlyDependencies(golden01.snapshot, golden01.today);
-  const dep = { map, proposals: { repo: { insert: async () => undefined }, snapshot: map.snapshot, clock: map.clock, ids: () => 'p1' } };
+  const { dep: numbers } = readOnlyDependencies(golden01.snapshot, golden01.today);
+  const dep = { numbers, proposals: { repo: { insert: async () => undefined }, snapshot: numbers.snapshot, clock: numbers.clock, ids: () => 'p1' } };
 
   it('roteia pelo nome', async () => {
     const r = await dispatchTool(dep, TX, 'list_accounts', { type: 'accounts' });

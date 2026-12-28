@@ -50,8 +50,8 @@ describe('evaluateTransaction', () => {
 
 describe('evaluateQuestion', () => {
   it('confere tool e argumentos', () => {
-    expect(evaluateQuestion({ tool: 'query_map', question: 'output_month' }, use('query_map', { question: 'output_month' })).ok).toBe(true);
-    expect(evaluateQuestion({ tool: 'query_map', question: 'output_month' }, use('query_map', { question: 'summary' })).ok).toBe(false);
+    expect(evaluateQuestion({ tool: 'query_numbers', question: 'outlook' }, use('query_numbers', { question: 'outlook' })).ok).toBe(true);
+    expect(evaluateQuestion({ tool: 'query_numbers', question: 'outlook' }, use('query_numbers', { question: 'month' })).ok).toBe(false);
     expect(evaluateQuestion({ tool: 'simulate_purchase', cents: 180000, installments: 10 }, use('simulate_purchase', { amount_text: '1.800', installments_text: '10x' })).ok).toBe(true);
     expect(evaluateQuestion({ tool: 'simulate_purchase', cents: 180000, installments: 10 }, use('simulate_purchase', { amount_text: '1.800', installments_text: '12x' })).ok).toBe(false);
     expect(evaluateQuestion({ tool: 'list_accounts', type: 'cards' }, use('list_accounts', { type: 'cards' })).ok).toBe(true);

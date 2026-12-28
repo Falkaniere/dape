@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cents, civilDate } from '@dape/core';
+import { civilDate } from '@dape/core';
 import { converse, TURN_MAX_COST_MICROUSD } from '@/server/ai/orchestrator';
 import type { ChatDependencies } from '@/server/ai/orchestrator';
 import { AiError } from '@/server/ports/ai-client';
@@ -64,11 +64,7 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
       },
     },
     tools: {
-      map: {
-        snapshot,
-        preferences: { load: async () => ({ surplusStrategy: 'avalanche' as const, dailySpending: cents(5000), targetDate: null }), save: async () => undefined },
-        clock,
-      },
+      numbers: { snapshot, ceilings: { load: async () => [] }, clock },
       proposals: { repo: { insert: async (_tx, p) => void proposals.push(p) }, snapshot, clock, ids: () => `prop-${++n}` },
     },
     ids: () => `id-${++n}`,
@@ -89,12 +85,21 @@ describe('converse', () => {
     expect(m.usage.settlements).toEqual([{ reserved: TURN_MAX_COST_MICROUSD, real: 10 }]);
   });
 
-  it('a simulated purchase comes back as data for the screen, tied to the answer', async () => {
+  it('a simulated purchase is answered by the code, in one AI call, with the data for the screen', async () => {
     const m = build([call('simulate_purchase', { amount_text: '1.200', installments_text: '6x', interest_text: null, payment_method_id: 'cart', date_text: null }), text('Dá para comprar, com calma.')]);
     const r = await converse(m.dep, CLAIMS, 'e se eu comprar uma TV de 1.200 em 6x?');
     if (r.type !== 'response') throw new Error('failure');
-    expect(r.simulation).not.toBeNull();
+    expect(r.simulations).toHaveLength(1);
+    expect(r.text).toContain('6x de R$ 200, agora');
+    expect(r.text).not.toContain('com calma');
+    expect(m.requests).toHaveLength(1);
     expect(m.saved.find((x) => x.role === 'assistant')?.id).toBe(r.messageId);
+  });
+
+  it('a month by name without a source is replaced, like a number', async () => {
+    const r = await converse(build([text('Seu saldo volta ao azul em julho.')]).dep, CLAIMS, 'quando volta?');
+    if (r.type !== 'response') throw new Error('failure');
+    expect(r.text).not.toContain('julho');
   });
 
   it('AI text with a derived number → the template replaces the text', async () => {

@@ -12,17 +12,13 @@ import { MonthOutflows } from './month-outflows';
 import { MonthStepper } from './month-stepper';
 import { OutlookChart } from './outlook-chart';
 import { OutlookTable } from './outlook-table';
-import { basisInWords, missingFromEstimate, outlookHeadline, scenarioInWords } from './wording';
-
-const MISSING: Record<MissingData, string> = {
-  card: 'O seu cartão', card_account: 'A conta que paga a fatura do seu cartão', income: 'Quanto você recebe e em que dia', balance: 'O saldo de hoje das suas contas',
-};
+import { MISSING_LABEL, basisInWords, missingFromEstimate, outlookHeadline, scenarioInWords } from './wording';
 
 function Missing({ missing, questions }: { missing: MissingData[]; questions: string[] }) {
   return (
     <div className="flex flex-col gap-3 px-5 pt-3">
       <h1 className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">Faltam alguns dados para projetar o seu saldo</h1>
-      <ul className="m-0 list-disc pl-5 text-base leading-[1.5]">{[...missing.map((m) => MISSING[m]), ...questions].map((q) => <li key={q}>{q}</li>)}</ul>
+      <ul className="m-0 list-disc pl-5 text-base leading-[1.5]">{[...missing.map((m) => MISSING_LABEL[m]), ...questions].map((q) => <li key={q}>{q}</li>)}</ul>
       <Link href="/first-run" className="flex min-h-13 items-center justify-center rounded-xl bg-accent px-6 text-[17px] font-bold text-plum no-underline">Completar meus dados</Link>
     </div>
   );

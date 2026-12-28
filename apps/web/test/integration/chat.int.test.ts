@@ -5,7 +5,7 @@ import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db
 import { ConversationsRepositorySql } from '@/server/adapters/db/conversations-repository-sql';
 import { TransactionsRepositoryDrizzle } from '@/server/adapters/db/transactions-repository-drizzle';
 import { OperationRepositorySql } from '@/server/adapters/db/operation-repository-sql';
-import { PreferencesRepositoryDrizzle } from '@/server/adapters/db/preferences-repository-drizzle';
+import { CategoryCeilingsRepositoryDrizzle } from '@/server/adapters/db/category-ceilings-repository-drizzle';
 import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
 import { AiUsageRepositorySql } from '@/server/adapters/db/ai-usage-repository-sql';
@@ -48,12 +48,11 @@ beforeAll(async () => {
   await admin`update app.preferences set monthly_ai_limit_microusd = 1000000 where user_id = ${A}`;
   const clock = new SaoPauloClock(() => new Date('2027-01-05T12:00:00Z'));
   const snapshot = new SnapshotRepositoryDrizzle();
-  const preferences = new PreferencesRepositoryDrizzle();
   const repoProposals = new ProposalsRepositoryDrizzle();
   const usage = new AiUsageRepositorySql();
   chat = {
     executor, ai: groceryAi(), conversations: new ConversationsRepositorySql(), usage: { usage, clock }, ids: newId,
-    tools: { map: { snapshot, preferences, clock }, proposals: { repo: repoProposals, snapshot, clock, ids: newId } },
+    tools: { numbers: { snapshot, ceilings: new CategoryCeilingsRepositoryDrizzle(), clock }, proposals: { repo: repoProposals, snapshot, clock, ids: newId } },
   };
   proposals = {
     executor, verifier: { verify: async () => CLAIMS }, operation: new OperationRepositorySql(), proposals: repoProposals,

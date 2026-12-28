@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import type { Snapshot } from '@dape/core';
+import { queryNumbers } from '@/server/ai/tools/query-numbers';
+import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais } from '../../../fixtures/now-snapshot';
+import { TX, readOnlyDependencies } from './support';
+
+const ask = async (question: string, month: string | null = null, snapshot: Snapshot = nowSnapshot) => {
+  const { dep } = readOnlyDependencies(snapshot, TODAY, [{ category: 'mercado', amount: reais(900) }]);
+  return queryNumbers(dep, TX, { question, reference_month_text: month });
+};
+const text = async (...a: Parameters<typeof ask>) => (await ask(...a)).content;
+
+describe('query_numbers', () => {
+  it('left_to_spend says the same as Agora, with the pace as an estimate', async () => {
+    const t = await text('left_to_spend');
+    expect(t).toContain('Ainda cabem R$ 323 no que vence no cartão em fevereiro.');
+    expect(t).toContain('Dá R$ 26,91 por dia até fechar, em 12 dias.');
+    expect(t).toContain('Estimativa: no ritmo atual, a fatura passa R$ 1.000 do teto');
+    expect(t).toContain('Saldo hoje: R$ 1.245.');
+  });
+  it('above the ceiling there is no amount per day', async () => {
+    const t = await text('left_to_spend', null, aboveCeilingSnapshot);
+    expect(t).toContain('O cartão passou R$ 407 do teto de fevereiro.');
+    expect(t).not.toContain('por dia até fechar');
+  });
+  it('outlook says when it runs out, the lowest point and that it is an estimate', async () => {
+    const t = await text('outlook');
+    expect(t).toContain('O dinheiro acaba em fevereiro');
+    expect(t).toContain('O fundo do poço é agosto, com −R$ 4.741.');
+    expect(t).toContain('É uma estimativa.');
+  });
+  it('month reads the month in several spellings and marks each line as fact or estimate', async () => {
+    const t = await text('month', '02/2027');
+    expect(t).toContain('Em fevereiro entram R$ 8.488, saem R$ 10.303 e o saldo no fim do mês é −R$ 1.000');
+    expect(t).toContain('(fato)');
+    expect(t).toContain('(estimativa)');
+    for (const spelling of ['2027-02', '2027-02-15', '2/2027']) expect(await text('month', spelling)).toBe(t);
+  });
+  it('without a readable month, or outside the period, it is an error with an instruction', async () => {
+    expect(await ask('month')).toMatchObject({ error: true, content: expect.stringContaining('Preciso do mês') });
+    expect(await ask('month', '02/2031')).toMatchObject({ error: true, content: expect.stringContaining('fora do período') });
+  });
+  it('spending keeps third parties and installments out of the categories', async () => {
+    const t = await text('spending');
+    expect(t).toContain('Mercado: R$ 1.180 de um teto de R$ 900, R$ 280 acima.');
+    expect(t).toContain('Parcelas, fora das categorias: R$ 1.128.');
+    expect(t).toContain('Compras de outras pessoas, que não são gasto seu: R$ 240.');
+  });
+  it('bills lists what is due and when the installments get lighter', async () => {
+    const t = await text('bills');
+    expect(t).toContain('Luz, 15 de janeiro: R$ 245.');
+    expect(t).toContain('falta pagar R$ 5.352.');
+  });
+  it('says what is missing instead of a number', async () => {
+    const empty: Snapshot = { ...nowSnapshot, reportedBalances: [] };
+    expect(await text('left_to_spend', null, empty)).toContain('O saldo de hoje das suas contas');
+    expect(await text('outlook', null, empty)).toContain('Falta informar no app para calcular');
+  });
+  it('an unknown question is refused', async () => {
+    expect((await ask('exit_month')).error).toBe(true);
+  });
+});

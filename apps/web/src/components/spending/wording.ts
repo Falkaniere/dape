@@ -1,11 +1,11 @@
 import type { Cents, CivilDate } from '@dape/core';
 import type { Spending, SpendingItem } from '@/server/use-cases/spending/get-spending';
+import { joined } from '../joined';
 import { dayAndMonth, weekdayAndDay, weekdayDayAndMonth } from '../day-wording';
 import { shortBrl } from '../money';
 import { fullMonth } from '../months';
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-const joined = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`);
 
 /** What the numbers are about: the closing of each card, or the month when there is no card. */
 export function periodInWords({ basis, month, statements }: Spending): string {

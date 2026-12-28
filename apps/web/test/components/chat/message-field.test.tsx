@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MessageField } from '@/components/chat/message-field';
+import type { MessageFieldHandle } from '@/components/chat/message-field';
 
 describe('CampoMensagem', () => {
   it('envia o texto aparado e limpa o campo', async () => {
@@ -47,26 +49,12 @@ describe('CampoMensagem', () => {
     expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('the shortcuts start the sentence, keep what was typed and focus the field', async () => {
-    const user = userEvent.setup();
-    render(<MessageField onSend={vi.fn()} />);
-    const field = screen.getByLabelText('Mensagem');
-    await user.click(screen.getByRole('button', { name: 'Gastei' }));
-    expect(field).toHaveValue('gastei ');
-    expect(field).toHaveFocus();
-    await user.type(field, '30 na padaria');
-    await user.click(screen.getByRole('button', { name: 'Recebi' }));
-    expect(field).toHaveValue('recebi 30 na padaria');
-    await user.click(screen.getByRole('button', { name: 'E se eu comprar…' }));
-    expect(field).toHaveValue('e se eu comprar 30 na padaria');
-  });
-
-  it('replaces the shortcut also when the phone capitalized the first letter', async () => {
-    const user = userEvent.setup();
-    render(<MessageField onSend={vi.fn()} />);
-    await user.type(screen.getByLabelText('Mensagem'), 'Gastei 30 na padaria');
-    await user.click(screen.getByRole('button', { name: 'Recebi' }));
-    expect(screen.getByLabelText('Mensagem')).toHaveValue('recebi 30 na padaria');
+  it('can be started from outside: puts the beginning of a message and focuses the field', () => {
+    const ref = createRef<MessageFieldHandle>();
+    render(<MessageField ref={ref} onSend={vi.fn()} />);
+    act(() => ref.current?.start('E se custar '));
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('E se custar ');
+    expect(screen.getByLabelText('Mensagem')).toHaveFocus();
   });
 
   it('without onAttach, there is no paperclip', () => {
@@ -74,7 +62,7 @@ describe('CampoMensagem', () => {
     expect(screen.queryByRole('button', { name: 'Enviar foto ou PDF' })).toBeNull();
   });
 
-  it('while waiting, field, send, shortcuts and paperclip are disabled, and the typed text is kept', async () => {
+  it('while waiting, field, send and paperclip are disabled, and the typed text is kept', async () => {
     const props = { onSend: vi.fn(), onAnexar: vi.fn() };
     const { rerender } = render(<MessageField {...props} />);
     await userEvent.setup().type(screen.getByLabelText('Mensagem'), 'mercado 10');
@@ -84,7 +72,6 @@ describe('CampoMensagem', () => {
     expect(screen.getByLabelText('Mensagem')).toHaveAttribute('placeholder', 'Lendo o documento…');
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Enviar foto ou PDF' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Gastei' })).toBeDisabled();
     rerender(<MessageField {...props} />);
     expect(screen.getByLabelText('Mensagem')).toBeEnabled();
   });

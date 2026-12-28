@@ -54,9 +54,9 @@ describe('handleConfirmation', () => {
   it('invalid idempotency key → 422', async () => {
     expect((await handleConfirmation(build().dep, { proposalId: ID, body: { idempotency_key: 'x' }, credentials: good })).status).toBe(422);
   });
-  it('an unknown category → 422 without touching the database', async () => {
+  it('something that is not the name of a category → 422 without touching the database', async () => {
     const m = build();
-    expect((await handleConfirmation(m.dep, { proposalId: ID, body: { category: 'inventada' }, credentials: good })).status).toBe(422);
+    for (const category of ['', 'x'.repeat(41), 7, null]) expect((await handleConfirmation(m.dep, { proposalId: ID, body: { category }, credentials: good })).status).toBe(422);
     expect(m.writes).toEqual([]);
   });
   it('proposta expirada → 409', async () => {

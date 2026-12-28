@@ -34,7 +34,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 
 ## Screens, routes and modules
 
-Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/{decide,reopen,payment-method,paid}`, `/api/documents`, `/api/map`, `/api/map/preferences`, `/api/map/settlement`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
+Mapa/Contas/Reserva/Conversa/Ajustes/Começo/Entrar → `map` / `accounts` / `reserve` / `chat` / `settings` / `onboarding` / `sign-in`; Primeiro acesso → `first-run`. Routes: `/api/transactions`, `/api/proposals/[id]/confirm`, `/api/batches/[id]/{decide,reopen,payment-method,paid}`, `/api/documents`, `/api/map/settlement`, `/api/registry/[type]`, `/api/profile/{delete,export}`, `/api/ai/consent`, `/api/tasks/purge` (cron).
 
 ## Database
 
@@ -92,6 +92,9 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `correction` (corrigir): undo and record again in one step; `replaces_transaction_id` is the transaction that leaves.
 - `sheet` (painel que sobe): bottom dialog over the screen.
 - `installment plan` drops (alívio): months in which less leaves in installments than in the month before.
+- `purchase comparison` (comparação de compra): what the balance does without the purchase (`without`) and with each `option`: `installments` (parcelado), `now` (à vista agora), `later` (à vista mais tarde, on the `chosen` date or the first month `found` in which it fits). `worsens` is making a month negative, or a negative one worse. `PurchaseSimulation` adds what the user `said`.
+- `expense preview` (prévia do gasto): what the proposal card says before confirming: the statement it goes to, what `fits` before and after, and the categories left `overCeiling`.
+- `query_numbers`: the AI tool that reads the sentences of the screens (`left_to_spend`, `outlook`, `month`, `spending`, `bills`).
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

@@ -1,7 +1,12 @@
-import type { BalanceTurns, Cents, OutflowParts, OutlookMarks, ReferenceMonth } from '@dape/core';
+import type { BalanceTurns, Cents, MissingData, OutflowParts, OutlookMarks, ReferenceMonth } from '@dape/core';
 import type { CeilingScenario, CompleteOutlook, OutlookEstimate } from '@/server/use-cases/get-outlook';
 import { shortBrl } from '../money';
 import { monthFrom } from '../months';
+
+/** What is missing to calculate, by what the user has to inform. */
+export const MISSING_LABEL: Record<MissingData, string> = {
+  card: 'O seu cartão', card_account: 'A conta que paga a fatura do seu cartão', income: 'Quanto você recebe e em que dia', balance: 'O saldo de hoje das suas contas',
+};
 
 /** ", volta em março e fica negativo de novo em dezembro": what happens after the balance goes below zero. */
 function comeback(first: ReferenceMonth, months: number, { recovers, runsOutAgain }: BalanceTurns): string {

@@ -3,16 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { SimulationComparison } from '@/server/ai/tools/definitions';
+import type { CategoryOption } from '@/categories';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { DocumentBusyContext } from '../documents/document-busy';
 import { MessageField } from './message-field';
+import type { MessageFieldHandle } from './message-field';
 import { MessageList } from './message-list';
 import type { ScreenMessage } from './message-list';
+import type { PurchaseSimulation } from './purchase-wording';
+import { SimulationChips } from './simulation-chips';
 
 type Result =
-  | { type: 'response'; messageId?: string; simulation?: SimulationComparison | null }
+  | { type: 'response'; messageId?: string; simulations?: PurchaseSimulation[] }
   | { type: 'failure'; text: string; form: { description: string } }
   | { error: { message: string } };
 
@@ -26,19 +29,21 @@ async function readLastLine(r: Response): Promise<Result> {
 interface Props {
   messages: ScreenMessage[];
   paymentMethods: PaymentMethodOption[];
+  categoryOptions?: readonly CategoryOption[];
   send?: typeof fetch;
   /** Painel aberto pelo clipe (foto ou PDF). */
   attachment?: ReactNode;
 }
 
-export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(...a), attachment }: Props) {
+export function ChatClient({ messages, paymentMethods, categoryOptions, send = (...a) => fetch(...a), attachment }: Props) {
   const router = useRouter();
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ text: string; description: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Only for this visit: the comparison is not stored, the answer text is.
-  const [simulations, setSimulations] = useState<Record<string, SimulationComparison>>({});
+  // Only for this visit: the table is not stored, the text that says the same is.
+  const [simulations, setSimulations] = useState<Record<string, PurchaseSimulation[]>>({});
+  const field = useRef<MessageFieldHandle>(null);
   const [attachmentAberto, setAttachmentAberto] = useState(false);
   const [documentBusy, setDocumentBusy] = useState(false);
 
@@ -59,8 +64,8 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
       if ('error' in result) setError(result.error.message);
       else if (result.type === 'failure') setFailure({ text: result.text, description: result.form.description });
       else {
-        const { messageId, simulation } = result;
-        if (messageId && simulation) setSimulations((s) => ({ ...s, [messageId]: simulation }));
+        const { messageId, simulations: compared = [] } = result;
+        if (messageId && compared.length > 0) setSimulations((s) => ({ ...s, [messageId]: compared }));
       }
       router.refresh();
     } catch {
@@ -71,10 +76,13 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
     }
   }
 
+  const latest = pending === null ? simulations[messages.at(-1)?.id ?? '']?.at(-1) : undefined;
+
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col justify-end gap-2.5 px-5 pt-2 pb-4">
-        <MessageList messages={messages} paymentMethods={paymentMethods} simulations={simulations} onChange={() => router.refresh()} />
+      <div className="flex flex-1 flex-col justify-end gap-2.5 px-4 pt-2 pb-4">
+        <MessageList messages={messages} paymentMethods={paymentMethods} simulations={simulations} {...(categoryOptions && { categoryOptions })} onChange={() => router.refresh()} />
+        {latest !== undefined && <SimulationChips simulation={latest} onSend={(t) => void onSend(t)} onStart={(t) => field.current?.start(t)} disabled={thinking} />}
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
         {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
@@ -93,6 +101,7 @@ export function ChatClient({ messages, paymentMethods, send = (...a) => fetch(..
           </div>
         )}
         <MessageField
+          ref={field}
           onSend={(t) => void onSend(t)} disabled={thinking} waiting={documentBusy ? 'Lendo o documento…' : null}
           {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
         />

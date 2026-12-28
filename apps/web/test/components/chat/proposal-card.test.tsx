@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+import { civilDate } from '@dape/core';
+import { reais } from '../../fixtures/now-snapshot';
 import { ProposalCard } from '@/components/chat/proposal-card';
 import type { ProposalCardInfo } from '@/components/chat/proposal-card';
 
@@ -12,7 +14,8 @@ const correction = {
   category: 'mercado' as const, linkId: 'b1', nicknameCounterpart: null, unread: [],
 };
 const card = (over: Partial<ProposalCardInfo> = {}): ProposalCardInfo => ({
-  id: 'p1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: '05/01/2027', paymentMethod: 'Conta Itaú', correction, ...over,
+  id: 'p1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: civilDate('2027-01-05'), isToday: false, paymentMethod: { name: 'Conta Itaú', type: 'account' },
+  category: 'mercado', counterpart: null, preview: null, correction, ...over,
 });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
@@ -21,9 +24,33 @@ beforeEach(() => {
 });
 
 describe('CartaoProposta', () => {
-  it('parcelado: o valor grande diz em quantas vezes', () => {
-    render(<ProposalCard card={card({ amount: 'R$ 1.800,00', installments: 10 })} />);
-    expect(screen.getByText('R$ 1.800,00 em 10x')).toBeInTheDocument();
+  const row = (label: string) => screen.queryByText(label, { selector: 'dt' })?.nextElementSibling ?? null;
+  const preview = { dueAt: civilDate('2027-02-05'), installment: reais(84.9), fits: { before: reais(323), after: reais(238.1) }, overCeiling: [{ category: 'mercado', amount: reais(164.9) }] };
+
+  it('the expense of the approved screen: statement, what fits afterwards and the category above its ceiling', async () => {
+    render(<ProposalCard card={card({ isToday: true, paymentMethod: { name: 'Cartão principal', type: 'card' }, preview })} />);
+    expect(screen.getByText('Ainda não anotado')).toBeInTheDocument();
+    expect(row('Cartão')).toHaveTextContent('Cartão principal');
+    expect(row('Fatura')).toHaveTextContent('Entra na que vence em 5 de fevereiro');
+    expect(row('Quando')).toBeNull();
+    expect(row('O que foi')).toBeNull();
+    expect(screen.getByText('Depois disso, cabem R$ 238,10')).toBeInTheDocument();
+    expect(screen.getByText('Mercado fica R$ 164,90 acima do teto.')).toBeInTheDocument();
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Lazer');
+    expect(screen.queryByText(/acima do teto/)).toBeNull();
+    expect(row('O que foi')).toHaveTextContent('Mercado');
+  });
+
+  it('in installments: the total is the big number and each installment has its row', () => {
+    render(<ProposalCard card={card({ amount: 'R$ 1.800,00', installments: 10, preview: { ...preview, installment: reais(180), overCeiling: [] } })} />);
+    expect(screen.getByText('R$ 1.800')).toBeInTheDocument();
+    expect(row('Parcelas')).toHaveTextContent('10x de R$ 180');
+    expect(row('Fatura')).toHaveTextContent('Começa na que vence em 5 de fevereiro');
+  });
+
+  it('a purchase for someone else says it is not the user\'s spending', () => {
+    render(<ProposalCard card={card({ counterpart: 'Bia' })} />);
+    expect(row('De quem é')).toHaveTextContent('Bia. Não entra nos seus gastos.');
   });
 
   it('without an amount: warns that the amount is missing and does not let it confirm', () => {
@@ -32,11 +59,12 @@ describe('CartaoProposta', () => {
     expect(screen.getByRole('button', { name: 'Está certo' })).toBeDisabled();
   });
 
-  it('shows description, amount, date and payment method with the three paths', () => {
+  it('shows amount, date and payment method with the two paths', () => {
     render(<ProposalCard card={card()} />);
-    expect(screen.getByText('Mercado', { selector: 'p' })).toBeInTheDocument();
+    expect(row('O que foi')).toBeNull();
     expect(screen.getByText('R$ 84,90')).toBeInTheDocument();
-    expect(screen.getByText('05/01/2027 · Conta Itaú')).toBeInTheDocument();
+    expect(row('Quando')).toHaveTextContent('5 de janeiro');
+    expect(row('Conta')).toHaveTextContent('Conta Itaú');
     expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Corrigir' })).toBeEnabled();
   });

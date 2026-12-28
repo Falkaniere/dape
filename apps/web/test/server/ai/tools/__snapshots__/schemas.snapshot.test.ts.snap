@@ -120,12 +120,11 @@ exports[`Tools JSON Schema > snapshot of the generated JSON Schema 1`] = `
       "properties": {
         "question": {
           "enum": [
-            "summary",
-            "output_month",
-            "daily_spending",
-            "month_cash",
-            "debts",
-            "spending_for_date",
+            "left_to_spend",
+            "outlook",
+            "month",
+            "spending",
+            "bills",
           ],
           "type": "string",
         },
@@ -135,21 +134,14 @@ exports[`Tools JSON Schema > snapshot of the generated JSON Schema 1`] = `
             "null",
           ],
         },
-        "target_date_text": {
-          "type": [
-            "string",
-            "null",
-          ],
-        },
       },
       "required": [
         "question",
         "reference_month_text",
-        "target_date_text",
       ],
       "type": "object",
     },
-    "name": "query_map",
+    "name": "query_numbers",
     "strict": true,
   },
   {

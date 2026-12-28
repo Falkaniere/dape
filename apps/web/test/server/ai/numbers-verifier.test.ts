@@ -29,6 +29,13 @@ describe('verifyNumbers', () => {
     expect(verifyNumbers('Hoje é 05/01/2027.', sources(), TODAY)).toEqual({ ok: true });
   });
 
+  it('a month by name needs a source: said by the user, by a tool, today or a date in digits', () => {
+    expect(verifyNumbers('Volta ao azul em julho.', sources(), TODAY)).toEqual({ ok: false, monthWithoutSource: 'julho' });
+    expect(verifyNumbers('Volta ao azul em julho.', sources({ toolResults: ['não volta até julho'] }), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Em março fica assim.', sources({ userMessages: ['e em 15/03/2027?'] }), TODAY)).toEqual({ ok: true });
+    expect(verifyNumbers('Em janeiro ainda cabe.', sources(), TODAY)).toEqual({ ok: true });
+  });
+
   it('text without numbers → ok', () => {
     expect(verifyNumbers('Combinado, vou anotar.', sources(), TODAY)).toEqual({ ok: true });
   });

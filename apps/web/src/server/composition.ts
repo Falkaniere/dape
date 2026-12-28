@@ -7,13 +7,10 @@ import type { HandlerDependencies } from './use-cases/registry/handle-registry';
 import type { ProposalsHandlerDependencies } from './use-cases/proposals/proposals-handler';
 import { TransactionsRepositoryDrizzle } from './adapters/db/transactions-repository-drizzle';
 import { ProposalsRepositoryDrizzle } from './adapters/db/proposals-repository-drizzle';
-import { PreferencesRepositoryDrizzle } from './adapters/db/preferences-repository-drizzle';
 import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
 import type { ConsentDependencies } from './use-cases/ai/handle-consent';
-import type { PreferencesDependencies } from './use-cases/save-map-preferences';
 import type { CategoryCeilingDependencies } from './use-cases/spending/save-category-ceiling';
 import { CategoryCeilingsRepositoryDrizzle } from './adapters/db/category-ceilings-repository-drizzle';
-import type { MapHandlerDependencies } from './use-cases/map-handler';
 import { SnapshotRepositoryDrizzle } from './adapters/db/snapshot-repository-drizzle';
 import { newId } from './infra/ids';
 import { SaoPauloClock } from './infra/sao-paulo-clock';
@@ -47,23 +44,6 @@ export function proposalsHandlerDependencies(): ProposalsHandlerDependencies {
     proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: new SnapshotRepositoryDrizzle(),
   };
   return proposalsDependencies;
-}
-
-let mapDependenciesCache: MapHandlerDependencies | undefined;
-
-export function mapDependencies(): MapHandlerDependencies {
-  if (mapDependenciesCache) return mapDependenciesCache;
-  const base = handlerDependencies();
-  mapDependenciesCache = {
-    executor: base.executor, verifier: base.verifier, clock: base.clock,
-    snapshot: new SnapshotRepositoryDrizzle(), preferences: new PreferencesRepositoryDrizzle(),
-  };
-  return mapDependenciesCache;
-}
-
-export function preferencesDependencies(): PreferencesDependencies {
-  const base = handlerDependencies();
-  return { executor: base.executor, verifier: base.verifier, operation: base.operation, preferences: mapDependencies().preferences };
 }
 
 export function categoryCeilingDependencies(): CategoryCeilingDependencies {

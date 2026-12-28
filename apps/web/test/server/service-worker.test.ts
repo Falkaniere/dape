@@ -6,7 +6,7 @@ const request = (path: string, destination = 'document') =>
 
 describe('service worker: never caches /api', () => {
   it('recognizes API routes', () => {
-    expect(isApiRoute(new URL('https://app.example/api/map'))).toBe(true);
+    expect(isApiRoute(new URL('https://app.example/api/transactions'))).toBe(true);
     expect(isApiRoute(new URL('https://app.example/api'))).toBe(true);
     expect(isApiRoute(new URL('https://app.example/apiario'))).toBe(false);
   });
@@ -17,7 +17,7 @@ describe('service worker: never caches /api', () => {
   });
   it('no cache rule matches /api, whatever the destination', () => {
     for (const destination of ['script', 'style', 'image', 'font', 'document', 'empty']) {
-      const cacheable = cacheRules.filter((r) => r.strategy !== 'network_only' && r.matches(request('/api/map', destination) as never));
+      const cacheable = cacheRules.filter((r) => r.strategy !== 'network_only' && r.matches(request('/api/transactions', destination) as never));
       expect(cacheable, destination).toEqual([]);
     }
   });

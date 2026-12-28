@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2022"], "types": ["node"] },
+  "compilerOptions": { "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2022"], "types": ["node"], "jsx": "react-jsx", "paths": { "@/*": ["../apps/web/src/*"] } },
   "include": ["*.ts", "test", "../scripts/*.ts"]
 }
