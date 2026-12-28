@@ -36,7 +36,7 @@ describe('FirstRunWizard', () => {
   });
   it('after the balance, asks what it already had', () => {
     const day = civilDate('2027-01-05');
-    const settlement = { balanceDate: day, accountId: 'cc', needsAnswer: true, items: [{ id: 'b', type: 'bill' as const, description: 'Aluguel', amount: cents(100), date: day, settledOn: day }] };
+    const settlement = { balanceDate: day, accountId: 'cc', needsAnswer: true, outdatedBalances: [], items: [{ id: 'b', type: 'bill' as const, description: 'Aluguel', amount: cents(100), date: day, settledOn: day }] };
     show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings', settlement });
     expect(screen.getByRole('checkbox', { name: /Aluguel/ })).toBeInTheDocument();
   });

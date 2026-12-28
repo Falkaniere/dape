@@ -16,7 +16,7 @@ interface Props {
   send: typeof fetch;
 }
 
-/** Today's balance of each account (the Map starts from it) any other place with money, and what that balance already had of the month. */
+/** Today's balance of each account (the Map starts from it), any other place with money, and what that balance already had of the month. */
 export function SavingsStep({ accounts, settlement, onChange, send }: Props) {
   return (
     <>

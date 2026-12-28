@@ -16,13 +16,16 @@ export interface SettlementItem {
 export interface MonthSettlement {
   balanceDate: CivilDate;
   accountId: string;
-  /** Some bill was due up to the day of the balance: the Map takes it as unpaid until the user says otherwise. */
+  /** Something was due or expected up to the day of the balance: the Map counts it as still to come until the user answers. */
   needsAnswer: boolean;
+  /** Cash accounts to update first: with balances of different days, the same answer is right for one and wrong for another. */
+  outdatedBalances: { id: string; name: string }[];
   items: SettlementItem[];
 }
 
 interface CashAnchor {
   accountId: string;
+  name: string;
   date: CivilDate;
 }
 
@@ -32,7 +35,7 @@ function cashAnchors(s: Snapshot, today: CivilDate): CashAnchor[] | null {
   for (const account of s.accounts.filter((a) => a.inCash)) {
     const dates = s.reportedBalances.filter((b) => b.accountId === account.id && b.date <= today).map((b) => b.date);
     if (dates.length === 0) return null;
-    anchors.push({ accountId: account.id, date: dates.reduce((a, b) => (a > b ? a : b)) });
+    anchors.push({ accountId: account.id, name: account.name, date: dates.reduce((a, b) => (a > b ? a : b)) });
   }
   return anchors;
 }
@@ -65,6 +68,8 @@ function expectedIncomes(s: Snapshot, month: ReferenceMonth, balanceDate: CivilD
 /**
  * What to ask about the current month: the unpaid bills and expected incomes that the reported balance may already have.
  * Null when there is nothing to ask, or when the balance is from another month (it cannot have this month's bills).
+ * With balances of different days there is no question: recording a bill in the wrong account would inflate the cash,
+ * so the balances of today are asked for first.
  */
 export function getMonthSettlement(s: Snapshot, today: CivilDate): MonthSettlement | null {
   const anchors = cashAnchors(s, today);
@@ -77,5 +82,10 @@ export function getMonthSettlement(s: Snapshot, today: CivilDate): MonthSettleme
   const bills = pendingBills(s, month, latest.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const items = [...bills, ...expectedIncomes(s, month, latest.date, oldestBalance)];
   if (items.length === 0) return null;
-  return { balanceDate: latest.date, accountId: latest.accountId, needsAnswer: bills.some((b) => b.date <= latest.date), items };
+  const sameDay = oldestBalance === latest.date;
+  return {
+    balanceDate: latest.date, accountId: latest.accountId, needsAnswer: items.some((i) => i.date <= latest.date),
+    outdatedBalances: sameDay ? [] : anchors.filter((a) => a.date < today).map((a) => ({ id: a.accountId, name: a.name })),
+    items: sameDay ? items : [],
+  };
 }

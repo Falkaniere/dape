@@ -7,6 +7,7 @@ import type { MonthSettlement, SettlementItem } from '@/server/use-cases/settlem
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { FormError } from '../first-run/form-field';
+import { ReportBalance } from '../reserve/report-balance';
 import { BUTTON_TEXT, CARD, TITLE_SECAO } from '../styles';
 
 const GENERIC_ERROR = 'Não deu para salvar agora. Tente de novo.';
@@ -25,6 +26,19 @@ function ItemOption({ item, checked, onToggle }: { item: SettlementItem; checked
       <span className="min-w-0 flex-1 break-words">{item.description}, dia {Number(item.date.slice(8, 10))}</span>{' '}
       <strong className="whitespace-nowrap">{formatBrl(item.amount)}</strong>
     </label>
+  );
+}
+
+/** Balances of different days cannot answer the question together: the ones not from today come first. */
+function OutdatedBalances({ settlement, onChange, send }: { settlement: MonthSettlement; onChange: () => void; send: typeof fetch }) {
+  return (
+    <details open={settlement.needsAnswer}>
+      <summary className="min-h-11 cursor-pointer content-center"><h3 className={`${TITLE_SECAO} inline`}>Atualize seus saldos</h3></summary>
+      <p className="m-0 pb-3 text-[15px] leading-[1.4]">
+        Seus saldos foram informados em dias diferentes. Informe os de hoje para o mapa saber o que já foi pago e recebido neste mês.
+      </p>
+      {settlement.outdatedBalances.map((a) => <ReportBalance key={a.id} accountId={a.id} accountName={a.name} send={send} onChange={onChange} />)}
+    </details>
   );
 }
 
@@ -60,7 +74,7 @@ export function MonthSettlementCard({ settlement, onChange, send }: Props) {
     if (!r.ok) return setError(r.body.error?.message ?? GENERIC_ERROR);
     key.current = null;
     setChecked(new Set());
-    setRecorded(r.body.transaction_ids ?? []);
+    setRecorded((before) => [...before, ...(r.body.transaction_ids ?? [])]);
     onChange();
   }
 
@@ -90,7 +104,8 @@ export function MonthSettlementCard({ settlement, onChange, send }: Props) {
           <button type="button" className={BUTTON_TEXT} disabled={sending} onClick={() => void undo()}>Desfazer</button>
         </div>
       )}
-      {settlement !== null && (
+      {settlement !== null && settlement.outdatedBalances.length > 0 && <OutdatedBalances settlement={settlement} onChange={onChange} send={send} />}
+      {settlement !== null && settlement.outdatedBalances.length === 0 && (
         <details open={settlement.needsAnswer}>
           <summary className="min-h-11 cursor-pointer content-center"><h3 className={`${TITLE_SECAO} inline`}>{TITLE}</h3></summary>
           <form onSubmit={(e) => void save(e)} className="flex flex-col gap-3">
