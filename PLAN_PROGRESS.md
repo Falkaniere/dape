@@ -531,9 +531,25 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** corrigidos: o pagamento planejado de dívida do mês seguinte conta com o deste mês e não pode ser anotado adiantado; o fim da dívida segue a projeção (`projection/debt-schedule.ts`, agora usado também por `project.ts`); dívida quitada com os juros não fica negativa na tela; pagamentos do mês passado e do seguinte podem ser desfeitos; conta paga no cartão fica fora da soma das pagas; a parte de outras pessoas na fatura aparece; um Pix igual ao pagamento da fatura pede confirmação. Teste de propriedade compara a lista com a projeção.
 - **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia, ou que ficou com crédito, não aparece aqui.
 
+## Redesenho, etapa 8: Primeiro acesso (branch `feat/redesign-first-run`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-first-run.md`. Sem migração.
+- **Comportamento:**
+  - Quatro passos: renda, cartão, contas fixas e saldo. O cartão é lido da última fatura (PDF ou foto) ou preenchido com fechamento e vencimento. Sem nome, vira "Cartão principal". A conta que paga só é perguntada quando há mais de uma do dia a dia.
+  - "Não uso cartão de crédito" não é perguntado de novo, e Agora responde com "Janeiro termina com R$ X" (decisão 14), com a estimativa à parte e "Adicionar cartão". Um cartão cadastrado vale mais que a escolha.
+  - Empréstimos, carnês e dívidas ficam recolhidos no passo das contas fixas (decisão 9). Dívida sem saldo, juros ou pagamento diz o que falta, e o primeiro acesso abre nesse passo.
+  - Termina em Agora com um aviso que se fecha. Com dado faltando, o aviso não promete resposta.
+  - Contas leva direto ao passo da renda ou ao das dívidas (`/first-run?step=`). "Mapa" saiu dos textos do primeiro acesso, da abertura e da entrada.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e (`first-run.spec.ts`: do zero até Agora, com cartão e sem cartão). Telas comparadas com os PNGs 10a e 10b.
+- **Diferenças para os PNGs:** números do teste, não do exemplo; sem o aviso de ritmo em 10b, porque quem acabou de entrar não tem histórico; as barras só mostram o passo, e a volta é pela seta; renda, contas e saldo não têm PNG e mantêm os formulários em cartão.
+- **Arquivos e testes:** `use-cases/first-run/{steps,get-first-run,choose-no-card}.ts`, `use-cases/get-now.ts`, `ai/tools/query-numbers.ts`, `components/first-run/{card-form,card-step,bills-step,first-run-wizard,step-progress,savings-step,statement-import}.tsx`, `components/now/{month-end,welcome,missing-data,now-panel}.tsx`, `components/back-icon.tsx`, `components/money-screen/wording.ts`, com os testes de cada um. Páginas e a rota `/api/first-run/no-card` só ligam as peças (e2e). `styles.ts` é só declarativo.
+- **Decisões:** a escolha "Não uso cartão" fica em um cookie do servidor, ligado ao usuário, e não no banco: o plano aprovado previa só duas migrações. Em outro aparelho o app volta a pedir o cartão e mostra como o mês termina logo abaixo.
+- **SOLID / Clean Architecture:** o caso de uso devolve de quem é a escolha e a rota cuida do cookie; `getNow` recebe a escolha como parâmetro e continua pura.
+- **Aberto:** a Conversa não conhece a escolha: diz que falta o cartão e, em seguida, como o mês termina sem ele. O envio da fatura no primeiro acesso não foi testado com um arquivo real.
+
 ## Redesenho, etapa 7: Conferir documento e Seu dinheiro (branch `feat/redesign-documents`)
 
-- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-documents.md`. **Migração `0006_discrepancies.sql`: só vai para a produção com o ok do Jonatas, antes do merge.**
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-documents.md`. Migração `0006_discrepancies.sql` aplicada na produção em 29/12/2026, com o ok do Jonatas.
 - **Comportamento:**
   - A conferência abre em tela própria (`/documents/:id`): linhas marcadas, total do documento e diferença. Linha igual a outra do mesmo documento, ou já anotada no app, começa desmarcada.
   - A diferença vira pendência: fica em Gastos até a pessoa tocar em "Já resolvi", com Desfazer. Nenhum valor é ajustado.

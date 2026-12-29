@@ -20,13 +20,15 @@ interface Props {
   accounts: NamedRecord[];
   cards: NamedRecord[];
   pending: BatchForReview | null;
+  /** Where the first access goes on, with or without the statement. */
+  next: { href: string; label: string };
   send?: typeof fetch;
 }
 
 const needsCard = (batch: Batch): boolean => batch.items.some((i) => i.missing.some((m) => m.field === 'paymentMethod'));
 
 /** Latest card statement → card → review → "already paid?". Optional: the projection works without it. */
-export function StatementImport({ today, accounts, cards, pending, send = (...a) => fetch(...a) }: Props) {
+export function StatementImport({ today, accounts, cards, pending, next, send = (...a) => fetch(...a) }: Props) {
   const [batch, setBatch] = useState<Batch | null>(pending);
   const [reading, setReading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function StatementImport({ today, accounts, cards, pending, send = (...a)
       {batch !== null && !needsCard(batch) && answer === null && <StatementPaidStep today={today} onAnswer={(payOn) => setAnswer({ payOn })} />}
       {batch !== null && !needsCard(batch) && answer !== null && <BatchReview batch={batch} send={send} onDecide={(r) => setConfirmed(r.confirmed > 0)} />}
       {batch !== null && answer !== null && confirmed && <StatementPayment batchId={batch.batchId} payOn={answer.payOn} send={sender} />}
-      <Link href="/now" className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : 'Ver como estou agora'}</Link>
+      <Link href={next.href} className={confirmed ? `${BUTTON_CONTORNO} h-12 font-bold` : `${BUTTON_CONTORNO} h-12`}>{batch === null ? 'Agora não' : next.label}</Link>
     </div>
   );
 }

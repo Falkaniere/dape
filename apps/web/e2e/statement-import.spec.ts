@@ -3,7 +3,7 @@ import { db, signInAsNewUser } from './support';
 
 const USER = 'e2e00000-0000-4000-8000-000000000041';
 
-test('the optional statement step asks for consent and then for the file, and can be skipped', async ({ page, context }) => {
+test('the statement of the card step asks for consent and then for the file, and goes back to the steps when skipped', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
   await page.goto('/first-run/statement');
   await expect(page).toHaveURL(/\/first-run$/);
@@ -18,5 +18,5 @@ test('the optional statement step asks for consent and then for the file, and ca
   await expect(page.getByLabel('Escolha uma foto ou um PDF')).toBeVisible();
   await page.screenshot({ path: 'test-results/statement.png' });
   await page.getByRole('link', { name: 'Agora não' }).click();
-  await expect(page).toHaveURL(/\/now$/);
+  await expect(page).toHaveURL(/\/first-run$/);
 });

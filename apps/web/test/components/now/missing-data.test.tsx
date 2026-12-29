@@ -18,12 +18,17 @@ describe('MissingData', () => {
     expect(screen.getByText('Não usa cartão? Janeiro termina em −R$ 3.855.')).toBeInTheDocument();
   });
   it.each([
-    ['income', 'Falta a sua renda para saber quanto cabe', 'Informar minha renda', '/first-run'],
+    ['income', 'Falta a sua renda para saber quanto cabe', 'Informar minha renda', '/first-run?step=incomes'],
     ['balance', 'Falta o seu saldo para saber quanto cabe', 'Informar meu saldo', '/money'],
   ] as const)('without the %s, leads to where it is informed', (what, title, action, href) => {
     render(<MissingData highlight={{ ...missing, missing: [what], monthEnd: null, known: { income: null, bills: reais(0), balance: null } }} onAddCard={() => undefined} />);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(title);
     expect(screen.getByRole('link', { name: action })).toHaveAttribute('href', href);
     expect(screen.getByText('nenhuma')).toBeInTheDocument();
+  });
+  it('who does not use a card is not asked for one', () => {
+    render(<MissingData highlight={{ ...missing, missing: ['balance'], monthEnd: null, usesCard: false, known: { ...missing.known, balance: null } }} onAddCard={() => undefined} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Falta o seu saldo para saber como o mês termina');
+    expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('Cartão de crédito não usa');
   });
 });

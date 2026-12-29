@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { CivilDate, Snapshot } from '@dape/core';
+import { NO_CARD_COOKIE, declaredNoCard } from '../use-cases/first-run/choose-no-card';
 import { getRequestUser } from '../use-cases/get-request-user';
 import { categoryCeilingDependencies, discrepancyDependencies, proposalsHandlerDependencies } from '../composition';
 import type { CategoryCeiling } from '../ports/category-ceilings-repository';
@@ -18,6 +19,12 @@ export async function requireSession(): Promise<UserClaims> {
   );
   if (claims === null) redirect('/sign-in');
   return claims;
+}
+
+/** Whether this user said, on this browser, that they use no credit card. */
+export async function loadNoCard(): Promise<boolean> {
+  const claims = await requireSession();
+  return declaredNoCard((await cookies()).get(NO_CARD_COOKIE)?.value, claims);
 }
 
 export async function loadUserData(): Promise<{ snapshot: Snapshot; today: CivilDate; dataVersion: number }> {

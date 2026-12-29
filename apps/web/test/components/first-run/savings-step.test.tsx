@@ -12,9 +12,8 @@ describe('SavingsStep', () => {
     const { send, calls } = fakeSend();
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<SavingsStep accounts={[{ id: 'a', name: 'Conta', balance: null }, { id: 'b', name: 'Poupança', balance: cents(120000) }]} settlement={null} onChange={onChange} send={send} />);
+    render(<SavingsStep accounts={[{ id: 'a', name: 'Conta', balance: null, inCash: true }, { id: 'b', name: 'Poupança', balance: cents(120000), inCash: true }]} settlement={null} onChange={onChange} send={send} />);
     expect(screen.getByText('R$ 1.200,00')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tem cartão de crédito? Envie a última fatura' })).toHaveAttribute('href', '/first-run/statement');
     expect(screen.getAllByText('Corrigir saldo')).toHaveLength(1);
     await user.type(screen.getByLabelText('Saldo de hoje de Conta'), '500');
     await user.click(screen.getAllByRole('button', { name: 'Informar saldo' })[0]!);

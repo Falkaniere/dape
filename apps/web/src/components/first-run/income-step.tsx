@@ -61,7 +61,7 @@ export function IncomeStep({ accounts, onChange, send }: Props) {
       {kind === 'variable' && (
         <FormField
           key="variable" id="income-amount" label="Quanto você recebe no pior mês" inputMode="decimal" placeholder="1.800"
-          hint="O mapa só conta com esse mínimo. O que vier a mais é lucro."
+          hint="O app só conta com esse mínimo. O que vier a mais é lucro."
         />
       )}
       {firstAccount ? (

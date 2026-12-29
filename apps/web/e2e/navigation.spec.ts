@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('on /onboarding, "Montar meu mapa" leads to /sign-in without a session', async ({ page }) => {
+test('on /onboarding, "Começar" leads to /sign-in without a session', async ({ page }) => {
   await page.goto('/onboarding');
-  await page.getByRole('link', { name: 'Montar meu mapa' }).click();
+  await page.getByRole('link', { name: 'Começar' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole('heading', { name: 'Comece seu mapa' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Crie sua conta' })).toBeVisible();
   await expect(page.getByLabel('Seu e-mail')).toBeVisible();
 });
 

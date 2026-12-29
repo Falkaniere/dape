@@ -26,7 +26,7 @@ describe('FormularioEntrar', () => {
     const auth = fakeAuthenticator();
     const user = userEvent.setup();
     render(<SignInForm authenticator={auth} onSuccess={vi.fn()} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Comece seu mapa' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Crie sua conta' })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Seu e-mail'), 'pessoa@exemplo.com');
     await user.click(screen.getByRole('button', { name: 'Enviar código' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Confira seu e-mail' })).toBeInTheDocument();

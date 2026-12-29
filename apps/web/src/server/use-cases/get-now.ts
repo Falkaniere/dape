@@ -1,8 +1,8 @@
 import {
-  OUTLOOK_MONTHS, balanceOutlook, cashToday, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
+  OUTLOOK_MONTHS, add, balanceOutlook, cashToday, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
   statementOutlook, toEpochDays,
 } from '@dape/core';
-import type { Cents, CivilDate, MissingData, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
+import type { Cents, CivilDate, MissingData, OutlookStep, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
 import { nextBill } from './bills/get-bills';
 import { monthlyBills } from './get-reserve';
 
@@ -41,15 +41,27 @@ export interface StatementHighlight {
   dueDateShortfall: Cents;
 }
 
+/** How the current month ends. `estimate`: spending that has not happened yet, already taken from `endBalance`. */
+export interface NowMonthEnd {
+  referenceMonth: ReferenceMonth;
+  endBalance: Cents;
+  estimate: Cents;
+}
+
 export interface MissingHighlight {
   type: 'missing';
   missing: MissingData[];
   known: { income: { amount: Cents; day: number | null } | null; bills: Cents; balance: Cents | null };
   /** How the current month ends, when only the card is missing: it is the answer for who does not use one. */
-  monthEnd: { referenceMonth: ReferenceMonth; endBalance: Cents } | null;
+  monthEnd: NowMonthEnd | null;
+  /** False when the user said they use no credit card. */
+  usesCard: boolean;
 }
 
-export type NowHighlight = StatementHighlight | MissingHighlight | { type: 'incomplete'; questions: string[] };
+/** The answer for who does not use a credit card. */
+export type MonthEndHighlight = { type: 'month_end' } & NowMonthEnd;
+
+export type NowHighlight = StatementHighlight | MonthEndHighlight | MissingHighlight | { type: 'incomplete'; questions: string[] };
 
 export interface Now {
   balance: Cents | null;
@@ -100,33 +112,45 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
   };
 }
 
+const monthEndOf = (step: OutlookStep): NowMonthEnd => ({
+  referenceMonth: step.referenceMonth, endBalance: step.endBalance, estimate: add(step.parts.accountEstimate, step.parts.cardEstimate),
+});
+
+/** Without a card there is no ceiling: the answer is how the month ends, and only the balance is needed for it. */
+function noCardHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, balance: Cents | null): NowHighlight {
+  if (balance === null) return { type: 'missing', missing: ['balance'], known: knownData(s, today, balance), monthEnd: null, usesCard: false };
+  const outlook = balanceOutlook(s, today, estimates, 1);
+  if (outlook.type === 'incomplete') return { type: 'incomplete', questions: outlook.pendingItems.map((p) => p.description) };
+  return { type: 'month_end', ...monthEndOf(outlook.steps[0] as OutlookStep) };
+}
+
 function missingHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, missing: MissingData[], balance: Cents | null): MissingHighlight {
+  const outlook = missing.length === 1 && missing[0] === 'card' ? balanceOutlook(s, today, estimates, 1) : null;
+  const step = outlook?.type === 'complete' ? outlook.steps[0] : undefined;
+  return { type: 'missing', missing, known: knownData(s, today, balance), monthEnd: step ? monthEndOf(step) : null, usesCard: true };
+}
+
+function knownData(s: Snapshot, today: CivilDate, balance: Cents | null): MissingHighlight['known'] {
   const month = referenceMonthOf(today);
   const incomes = s.incomes.flatMap((i) => monthIncome(i, month, []) ?? []);
   const days = new Set(incomes.map((i) => dayOf(i.date)));
   const [day] = days;
-  const outlook = missing.length === 1 && missing[0] === 'card' ? balanceOutlook(s, today, estimates, 1) : null;
-  const step = outlook?.type === 'complete' ? outlook.steps[0] : undefined;
   return {
-    type: 'missing',
-    missing,
-    known: {
-      income: incomes.length === 0 ? null : { amount: incomes.reduce((t, i) => (t + i.amount) as Cents, 0 as Cents), day: days.size === 1 ? (day ?? null) : null },
-      bills: monthlyBills(s, today),
-      balance,
-    },
-    monthEnd: step ? { referenceMonth: step.referenceMonth, endBalance: step.endBalance } : null,
+    income: incomes.length === 0 ? null : { amount: incomes.reduce((t, i) => (t + i.amount) as Cents, 0 as Cents), day: days.size === 1 ? (day ?? null) : null },
+    bills: monthlyBills(s, today),
+    balance,
   };
 }
 
 /** Agora screen: how much still fits in the open statement, or what is missing to know it. Every number comes from the core. */
-export function getNow(s: Snapshot, today: CivilDate): Now {
+export function getNow(s: Snapshot, today: CivilDate, { noCard = false }: { noCard?: boolean } = {}): Now {
   const estimates = paceEstimates(s, today, OUTLOOK_MONTHS);
   const outlook = statementOutlook(s, today, estimates);
   const leaving = leavingStatements(s, today, nationalBankHolidays);
   const balance = cashToday(s, today);
   const highlight: NowHighlight =
     outlook.type === 'complete' ? statementHighlight(s, today, outlook, estimates, leaving)
+    : outlook.type === 'missing' && noCard && outlook.missing.includes('card') ? noCardHighlight(s, today, estimates, balance)
     : outlook.type === 'missing' ? missingHighlight(s, today, estimates, outlook.missing, balance)
     : { type: 'incomplete', questions: outlook.pendingItems.map((p) => p.description) };
   return { balance, nextDue: nextDue(s, today, leaving), highlight };

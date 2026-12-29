@@ -26,7 +26,7 @@ export default function Page() {
             href="/sign-in"
             className="mt-2.5 flex min-h-11 items-center justify-center rounded-xl bg-accent px-6.5 py-4 text-lg font-bold text-plum no-underline"
           >
-            Montar meu mapa
+            Começar
           </Link>
           <Link href="/sign-in?mode=returning" className="flex min-h-11 items-center self-center text-base text-white underline underline-offset-[3px]">Já tenho conta</Link>
         </div>

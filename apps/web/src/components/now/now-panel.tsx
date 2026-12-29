@@ -16,7 +16,9 @@ import { AboveCeiling } from './above-ceiling';
 import { BalanceAndDue } from './balance-and-due';
 import { PlusIcon } from './icons';
 import { MissingData } from './missing-data';
+import { MonthEnd } from './month-end';
 import { StatementDates } from './statement-dates';
+import { Welcome } from './welcome';
 import { WithinCeiling } from './within-ceiling';
 
 interface Props {
@@ -24,6 +26,8 @@ interface Props {
   settlement: MonthSettlement | null;
   paymentMethods: PaymentMethodOption[];
   categories: CategoryOption[];
+  /** Arriving from the first access. */
+  welcome?: boolean;
   send?: typeof fetch;
 }
 
@@ -38,17 +42,26 @@ function IncompleteData({ questions }: { questions: string[] }) {
 }
 
 /** Agora: one number at the top, what explains it, and the button to record an expense. */
-export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, send = (...a) => fetch(...a) }: Props) {
+export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, welcome = false, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<'expense' | 'card' | null>(null);
+  const [greeting, setGreeting] = useState(welcome);
   const update = () => router.refresh();
   const cards = paymentMethods.filter((m) => m.type === 'card');
   const [onlyCard] = cards.length === 1 ? cards : [];
   const isStatement = highlight.type === 'statement';
+  const answered = isStatement || highlight.type === 'month_end';
+
+  function dismissGreeting() {
+    setGreeting(false);
+    router.replace('/now');
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 lg:pt-6">
+      {greeting && <Welcome answer={highlight.type} onDismiss={dismissGreeting} />}
       {isStatement && (highlight.left < 0 ? <AboveCeiling highlight={highlight} /> : <WithinCeiling highlight={highlight} />)}
+      {highlight.type === 'month_end' && <MonthEnd highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'missing' && <MissingData highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'incomplete' && <IncompleteData questions={highlight.questions} />}
       <div className="flex flex-col gap-3 px-5 pb-3">
@@ -56,7 +69,7 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
         {isStatement && <StatementDates highlight={highlight} />}
         {highlight.type !== 'missing' && <BalanceAndDue balance={balance} nextDue={nextDue} />}
       </div>
-      {isStatement && (
+      {answered && (
         <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-auto bg-mist px-5 pt-2 pb-2.5 lg:bottom-0">
           <Button className="flex h-[52px] w-full items-center justify-center gap-2.5 text-[17px]" onClick={() => setSheet('expense')}><PlusIcon />Lançar gasto</Button>
         </div>
@@ -66,7 +79,7 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
           <TransactionForm paymentMethods={paymentMethods} categories={categories} onChange={update} send={send} title="Lançar gasto" {...(onlyCard && { initial: { paymentMethodId: onlyCard.id } })} />
         </Sheet>
       )}
-      {sheet === 'card' && highlight.type === 'missing' && (
+      {sheet === 'card' && !isStatement && (
         <Sheet label="Adicionar cartão" onDismiss={() => setSheet(null)}>
           <RegistryForm type="cards" accounts={paymentMethods.filter((m) => m.type === 'account')} onChange={update} send={send} />
         </Sheet>

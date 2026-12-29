@@ -34,3 +34,8 @@ export function updatedInWords(date: CivilDate | null, today: CivilDate): string
   const year = date.slice(0, 4);
   return `Atualizado por você em ${dayAndMonth(date)}${year === today.slice(0, 4) ? '' : ` de ${year}`}`;
 }
+
+/** What a month end already takes and has not happened yet. */
+export function estimateInWords(estimate: Cents): string {
+  return `Estimativa: já desconta ${shortBrl(estimate)} que você ainda deve gastar, pelo ritmo dos últimos meses.`;
+}
