@@ -1,16 +1,19 @@
+import type { Cents, ReferenceMonth } from '@dape/core';
 import type { UserClaims, DbTransactionExecutor, Tx } from '../../ports/db-transaction-executor';
 import type { BatchProposal, BatchesRepository } from '../../ports/batches-repository';
+import type { DiscrepanciesRepository } from '../../ports/discrepancies-repository';
 import type { Clock } from '../../ports/clock';
 import { confirmProposal } from '../proposals/confirm-proposal';
 import type { ConfirmationDependencies } from '../proposals/confirm-proposal';
-import { findSuspicions } from '../proposals/find-suspicions';
+import { pairSuspicion } from '../proposals/find-suspicions';
 import type { ProposalData } from '../../validation/transaction-input';
-import { describeProposal } from './batch-items';
-import type { ItemBatch } from './process-document';
+import { checkBatch, describeBatch } from './batch-items';
+import type { ItemBatch } from './batch-items';
 
 export interface DecisionDependencies {
   executor: DbTransactionExecutor;
   batches: BatchesRepository;
+  discrepancies: Pick<DiscrepanciesRepository, 'insert'>;
   confirmation: ConfirmationDependencies;
   clock: Pick<Clock, 'now'>;
 }
@@ -22,8 +25,11 @@ export interface DecisionDependencies {
 export type Decision = { mode: 'all' } | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined } | { mode: 'discard' };
 
 export type DecisionResult =
-  /** `confirmed` and `discarded` count the whole batch, so repeating a decision gives the same answer. */
-  | { type: 'decided'; confirmed: number; discarded: number; notConfirmed: { proposalId: string; reason: string }[] }
+  /**
+   * `confirmed` and `discarded` count the whole batch, so repeating a decision gives the same answer.
+   * `discrepancy`: what the document total has and the recorded lines do not explain, now kept as pending.
+   */
+  | { type: 'decided'; confirmed: number; discarded: number; notConfirmed: { proposalId: string; reason: string }[]; discrepancy: Cents | null }
   /** Chosen lines were recorded elsewhere after the review opened: nothing was decided, and the lines go back with the warning. */
   | { type: 'new_duplicates'; items: ItemBatch[] }
   | { type: 'not_found' };
@@ -39,16 +45,33 @@ async function flagNewDuplicates(dep: DecisionDependencies, tx: Tx, unwarned: re
   const flagged = new Set<string>();
   if (complete.length === 0) return flagged;
   const { snapshot } = await dep.confirmation.snapshot.load(tx);
+  const taken = new Set<string>();
   for (const p of complete) {
-    const duplicateOf = findSuspicions(p.data as ProposalData, snapshot)[0]?.transactionId;
-    if (duplicateOf === undefined) continue;
+    const duplicateOf = pairSuspicion(p.data as ProposalData, snapshot, taken);
+    if (duplicateOf === null) continue;
     if (!p.hasDuplicateSuspicion) await dep.batches.updateProposal(tx, p.id, p.data, p.missingFields, duplicateOf);
     flagged.add(p.id);
   }
   return flagged;
 }
 
+/** Nothing recorded, or no total in the document: there is nothing to check against. */
+async function keepDiscrepancy(
+  dep: DecisionDependencies, tx: Tx, batchId: string, proposals: readonly BatchProposal[], recorded: ReadonlySet<string>,
+): Promise<Cents | null> {
+  const details = await dep.batches.details(tx, batchId);
+  if (details === null) return null;
+  const { difference } = checkBatch(details, proposals, recorded);
+  if (difference === null || difference === 0) return null;
+  const onStatement = proposals.map((p) => p.data as ProposalData).find((d) => d.paymentMethodType === 'card');
+  await dep.discrepancies.insert(tx, {
+    id: dep.confirmation.ids(), batchId, cardId: onStatement?.paymentMethodId ?? null, referenceMonth: (onStatement?.statementMonth ?? null) as ReferenceMonth | null, amount: difference,
+  });
+  return difference;
+}
+
 /**
+ * The difference from the document total is measured here, never taken from the screen, and no line changes because of it.
  * "Confirmar todas" confirms the complete pending ones WITHOUT a duplicate suspicion (duplicates stay unchecked).
  * "Selecionadas" confirms exactly the chosen ones (choosing a line flagged as a duplicate is its explicit confirmation).
  * A chosen line that became a duplicate without the user knowing stops the decision, so it can be reviewed.
@@ -66,7 +89,7 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
           ? []
           : decision.mode === 'selected'
             ? decision.ids
-            : pending.filter((p) => p.missingFields.length === 0 && !p.hasDuplicateSuspicion).map((p) => p.id),
+            : describeBatch(pending).filter((i) => i.checkedByDefault).map((i) => i.proposalId),
       );
 
       if (decision.mode === 'selected') {
@@ -74,22 +97,24 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
         const warned = (p: BatchProposal) => acknowledged?.has(p.id) ?? p.hasDuplicateSuspicion;
         const flagged = await flagNewDuplicates(dep, tx, pending.filter((p) => chosen.has(p.id) && !warned(p)));
         if (flagged.size > 0) {
-          return { type: 'new_duplicates', items: pending.map((p) => describeProposal({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) })) };
+          const again = (await dep.batches.batchProposals(tx, batchId)) ?? [];
+          return { type: 'new_duplicates', items: describeBatch(again.filter((p) => p.status === 'pending').map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }))) };
         }
       }
 
-      let confirmed = proposals.filter((p) => p.status === 'confirmed').length;
+      const recorded = new Set(proposals.filter((p) => p.status === 'confirmed').map((p) => p.id));
       const notConfirmed: { proposalId: string; reason: string }[] = [];
       for (const p of pending.filter((x) => chosen.has(x.id))) {
         const r = await confirmProposal(dep.confirmation, tx, p.id, { confirmAnyway: decision.mode === 'selected' });
-        if (r.type === 'confirmed' || r.type === 'already_confirmed') confirmed++;
+        if (r.type === 'confirmed' || r.type === 'already_confirmed') recorded.add(p.id);
         else notConfirmed.push({ proposalId: p.id, reason: r.type });
       }
       const toDiscard = pending.filter((p) => !chosen.has(p.id)).map((p) => p.id);
       await dep.batches.discard(tx, toDiscard);
       const now = dep.clock.now();
       await dep.batches.decide(tx, batchId, now, new Date(now.getTime() + TWENTY_FOUR_HOURS_MS));
-      return { type: 'decided', confirmed, discarded: proposals.filter((p) => p.status === 'discarded').length + toDiscard.length, notConfirmed };
+      const discrepancy = recorded.size === 0 ? null : await keepDiscrepancy(dep, tx, batchId, proposals, recorded);
+      return { type: 'decided', confirmed: recorded.size, discarded: proposals.filter((p) => p.status === 'discarded').length + toDiscard.length, notConfirmed, discrepancy };
     },
     { write: true },
   );

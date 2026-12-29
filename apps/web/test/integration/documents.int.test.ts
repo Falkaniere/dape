@@ -4,6 +4,8 @@ import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
 import { DocumentsRepositorySql } from '@/server/adapters/db/documents-repository-sql';
 import { TransactionsRepositoryDrizzle } from '@/server/adapters/db/transactions-repository-drizzle';
+import { DiscrepanciesRepositoryDrizzle } from '@/server/adapters/db/discrepancies-repository-drizzle';
+import { ExportRepositorySql } from '@/server/adapters/db/export-repository-sql';
 import { BatchesRepositorySql } from '@/server/adapters/db/batches-repository-sql';
 import { ProposalsRepositoryDrizzle } from '@/server/adapters/db/proposals-repository-drizzle';
 import { SnapshotRepositoryDrizzle } from '@/server/adapters/db/snapshot-repository-drizzle';
@@ -22,6 +24,7 @@ const ACCOUNT = 'ca999999-0000-4000-8000-000000000001';
 const CARD = 'ca999999-0000-4000-8000-000000000002';
 const DOC = 'da999999-0000-4000-8000-000000000001';
 const CLAIMS = { sub: A, role: 'authenticated' as const };
+const discrepancies = new DiscrepanciesRepositoryDrizzle();
 let admin: DbConnection;
 let executor: PostgresDbTransactionExecutor;
 let dep: ProcessingDependencies;
@@ -30,7 +33,7 @@ const clock = new SaoPauloClock(() => new Date('2099-03-01T12:00:00Z'));
 
 const line = (date: string, description: string, amount: string) => ({ date_text: date, description, amount_text: amount, direction: 'debit', kind: 'charge', installment_text: null });
 const statement = {
-  document_type: 'card_statement', issuer_text: null, closing_text: null, due_date_text: null, total_text: '294,40', warnings: [],
+  document_type: 'card_statement', issuer_text: null, closing_text: null, due_date_text: null, total_text: '341,40', warnings: ['Uma linha está borrada.'],
   lines: [line('20/02', 'MERCADO', '84,90'), line('22/02', 'POSTO', '200,00'), line('25/02', 'CAFE', '9,50'), line('26/02', 'UBER', 'uns 80')],
 };
 const response = (body: unknown): AiResponse => ({
@@ -83,9 +86,9 @@ describe('document → batch → decision (integration, fake AI)', () => {
     if (r.type !== 'batch') return;
     expect(r.items).toHaveLength(4);
     expect(r.items.map((i) => i.checkedByDefault)).toEqual([false, true, true, false]);
-    expect(r.items[0]?.duplicateSuspicions).toHaveLength(1);
+    expect(r.items[0]?.duplicate).toEqual({ type: 'recorded', recordedAs: expect.stringMatching(/|$/) as string, similar: { description: 'Mercado manual', date: '2099-02-20' } });
     expect(r.items[3]?.status).toBe('needs_data');
-    expect(r.reconciliation).toMatchObject({ type: 'difference' }); // 294,40 of the total vs 84,90 + 200,00 + 9,50 + (uns 80 unreadable)
+    expect(r).toMatchObject({ documentTotal: 34140, carried: 0, warnings: ['Uma linha está borrada.'] });
     expect(await version()).toBe(before);
     expect(await admin`select 1 from app.proposals where batch_id = ${r.batchId} and status = 'pending'`).toHaveLength(4);
     expect((await admin`select status from app.documents where id = ${DOC}`)[0]?.['status']).toBe('processed');
@@ -93,8 +96,8 @@ describe('document → batch → decision (integration, fake AI)', () => {
     expect(u).toEqual({ g: 321, r: 0 });
 
     // "Confirmar todas": only POSTO and CAFE (no duplicate and complete); MERCADO and UBER are discarded
-    const decision = await decideBatch({ executor, batches: dep.batches, confirmation, clock }, CLAIMS, r.batchId, { mode: 'all' });
-    expect(decision).toEqual({ type: 'decided', confirmed: 2, discarded: 2, notConfirmed: [] });
+    const decision = await decideBatch({ executor, batches: dep.batches, discrepancies, confirmation, clock }, CLAIMS, r.batchId, { mode: 'all' });
+    expect(decision).toEqual({ type: 'decided', confirmed: 2, discarded: 2, notConfirmed: [], discrepancy: 4700 });
     expect(await count('POSTO')).toBe(1);
     expect(await count('CAFE')).toBe(1);
     expect(await count('MERCADO')).toBe(0);
@@ -108,7 +111,7 @@ describe('document → batch → decision (integration, fake AI)', () => {
 
   it('deciding the same batch again duplicates nothing', async () => {
     const id = String((await admin`select id from app.batches where user_id = ${A}`)[0]?.['id']);
-    const r = await decideBatch({ executor, batches: dep.batches, confirmation, clock }, CLAIMS, id, { mode: 'all' });
+    const r = await decideBatch({ executor, batches: dep.batches, discrepancies, confirmation, clock }, CLAIMS, id, { mode: 'all' });
     expect(r).toMatchObject({ type: 'decided', confirmed: 2, discarded: 2 });
     expect(await count('POSTO')).toBe(1);
   });
@@ -117,7 +120,25 @@ describe('document → batch → decision (integration, fake AI)', () => {
     const B = 'bb999999-9999-4999-8999-999999999999';
     await admin`insert into auth.users (id, email) values (${B}, 'bb@test.dev')`;
     const id = String((await admin`select id from app.batches where user_id = ${A}`)[0]?.['id']);
-    const r = await decideBatch({ executor, batches: dep.batches, confirmation, clock }, { sub: B, role: 'authenticated' }, id, { mode: 'all' });
+    const r = await decideBatch({ executor, batches: dep.batches, discrepancies, confirmation, clock }, { sub: B, role: 'authenticated' }, id, { mode: 'all' });
     expect(r).toEqual({ type: 'not_found' });
+  });
+
+  it('the difference stays pending, once, until the user solves it; only the owner sees it, and it is exported and deleted with the account', async () => {
+    // 341,40 − 200,00 − 9,50 − 84,90 already in the app
+    const read = (sub = A) => executor.withUserDbTransaction({ sub, role: 'authenticated' }, (tx) => discrepancies.pending(tx));
+    const [pending, ...others] = await read();
+    expect(others).toEqual([]);
+    expect(pending).toMatchObject({ amount: 4700, cardName: 'Visa', referenceMonth: null });
+    const set = (status: 'pending' | 'resolved', sub = A) => executor.withUserDbTransaction({ sub, role: 'authenticated' }, (tx) => discrepancies.setStatus(tx, pending!.id, status), { write: true });
+    const B = 'bb999999-9999-4999-8999-999999999999';
+    expect(await read(B)).toEqual([]);
+    expect(await set('resolved', B)).toBe(false);
+    expect(await set('resolved')).toBe(true);
+    expect(await read()).toEqual([]);
+    expect(await set('pending')).toBe(true);
+    expect(await executor.withUserDbTransaction(CLAIMS, (tx) => new ExportRepositorySql().lines(tx, 'discrepancies'))).toHaveLength(1);
+    await admin`delete from auth.users where id = ${A}`;
+    expect(await admin`select 1 from app.discrepancies where user_id = ${A}`).toHaveLength(0);
   });
 });

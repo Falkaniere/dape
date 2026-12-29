@@ -4,6 +4,7 @@ import {
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
 import { nextBill } from './bills/get-bills';
+import { monthlyBills } from './get-reserve';
 
 /** The nearest thing to pay: a bill or a card statement that is already closed. */
 export interface DueItem {
@@ -111,7 +112,7 @@ function missingHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEsti
     missing,
     known: {
       income: incomes.length === 0 ? null : { amount: incomes.reduce((t, i) => (t + i.amount) as Cents, 0 as Cents), day: days.size === 1 ? (day ?? null) : null },
-      bills: s.bills.filter((b) => b.recurrence === 'monthly' && (b.end === null || b.end >= today)).reduce((t, b) => (t + b.amount) as Cents, 0 as Cents),
+      bills: monthlyBills(s, today),
       balance,
     },
     monthEnd: step ? { referenceMonth: step.referenceMonth, endBalance: step.endBalance } : null,

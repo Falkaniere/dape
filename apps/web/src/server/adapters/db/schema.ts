@@ -15,7 +15,7 @@ export const surplusStrategy = app.enum('surplus_strategy', ['avalanche', 'manua
 export const transactionType = app.enum('transaction_type', [
   'expense', 'income', 'transfer', 'statement_payment', 'debt_payment', 'reversal',
 ]);
-export const transactionSource = app.enum('transaction_source', ['manual', 'chat', 'photo', 'pdf', 'ofx', 'csv', 'open_finance']);
+export const transactionSource = app.enum('transaction_source', ['manual', 'chat', 'photo', 'pdf', 'ofx', 'csv', 'open_finance', 'spreadsheet']);
 export const recurrence = app.enum('recurrence', ['monthly', 'yearly', 'once']);
 export const incomeType = app.enum('income_type', ['fixed', 'one_off', 'variable']);
 export const messageRole = app.enum('message_role', ['user', 'assistant', 'system']);
@@ -237,6 +237,20 @@ export const batches = app.table('batches', {
   source: text('source').notNull(),
   createdAt: instant('created_at').notNull(),
   decidedAt: instant('decided_at'),
+  documentTotalCents: money('document_total_cents'),
+  carriedCents: money('carried_cents').notNull(),
+  warnings: text('warnings').array().notNull(),
+});
+
+export const discrepancies = app.table('discrepancies', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  batchId: uuid('batch_id').notNull(),
+  cardId: uuid('card_id'),
+  referenceMonth: civilDate('reference_month'),
+  amountCents: money('amount_cents').notNull(),
+  status: text('status').notNull(),
+  createdAt: instant('created_at').notNull(),
 });
 
 export const proposals = app.table('proposals', {
@@ -294,6 +308,6 @@ export const events = app.table('events', {
 /** All tables, for the test that checks the schema against the migrated database. */
 export const allTables = {
   profiles, preferences, category_ceilings: categoryCeilings, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
-  bills, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches,
+  bills, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches, discrepancies,
   proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events,
 } as const;

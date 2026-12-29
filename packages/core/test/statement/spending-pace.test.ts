@@ -31,8 +31,8 @@ describe('cardPace', () => {
   it('the cycle in which the person started is incomplete and does not count', () => {
     expect(pace(snap([buy('a', '2026-12-10', 3000)]))).toBeNull();
   });
-  it('an imported statement is complete, even as the first one', () => {
-    expect(pace(snap([buy('a', '2026-12-10', 3000, { source: 'pdf' })]))).toMatchObject({ cycles: 1, upcoming: 1200 });
+  it.each(['pdf', 'spreadsheet'])('an imported statement is complete, even as the first one (%s)', (source) => {
+    expect(pace(snap([buy('a', '2026-12-10', 3000, { source })]))).toMatchObject({ cycles: 1, upcoming: 1200 });
   });
   it('installments of an imported purchase do not make the following statements imported', () => {
     const s = snap([buy('i', '2026-11-10', 3000, { nInstallments: 3, source: 'pdf' }), buy('m', '2026-12-10', 500)], {

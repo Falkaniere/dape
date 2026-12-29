@@ -1,5 +1,5 @@
-import { formatBrl, parseBrlAmount, parseDateText, referenceMonthOf, toEpochDays } from '@dape/core';
-import type { CivilDate, ReferenceMonth } from '@dape/core';
+import { cents, formatBrl, parseBrlAmount, parseDateText, referenceMonthOf, toEpochDays } from '@dape/core';
+import type { Cents, CivilDate, ReferenceMonth } from '@dape/core';
 import type { TransactionInput } from '../../validation/transaction-input';
 import type { Extraction, ExtractedLine } from './extraction-schema';
 
@@ -87,50 +87,45 @@ function spendingLines(extraction: Extraction): ExtractedLine[] {
   return extraction.lines.filter((l) => l.kind !== 'payment' && l.kind !== 'previous_balance');
 }
 
-function sumOf(lines: ExtractedLine[], kind: ExtractedLine['kind']): number {
-  return lines.filter((l) => l.kind === kind).reduce((sum, l) => {
+function sumOf(lines: ExtractedLine[], kind: ExtractedLine['kind']): Cents {
+  return cents(lines.filter((l) => l.kind === kind).reduce((sum, l) => {
     // Payments and refunds are often printed with a minus sign; the kind already says which way they go.
     const amount = parseBrlAmount(l.amount_text.replace(/[-−]/g, '').trim());
     return amount.ok ? sum + amount.value : sum;
-  }, 0);
+  }, 0));
 }
 
 /** What a card statement charges that the app does not record, told to the user with amounts computed by code. */
 export function leftOutWarnings(extraction: Extraction): string[] {
   if (extraction.document_type !== 'card_statement') return [];
-  const carried = sumOf(extraction.lines, 'previous_balance') - sumOf(extraction.lines, 'payment');
+  const carried = carriedBalance(extraction);
   const refunded = sumOf(extraction.lines, 'refund');
-  const money = (value: number): string => formatBrl(value as Parameters<typeof formatBrl>[0]);
   return [
-    carried > 0 ? `Ficou um saldo da fatura anterior de ${money(carried)} que não entra nos lançamentos. Anote em Contas se ainda for pagar.` : null,
-    refunded > 0 ? `Há estorno de ${money(refunded)} que o app não desconta sozinho: o valor da fatura aqui pode ficar maior que o real.` : null,
+    carried > 0 ? `Ficou um saldo da fatura anterior de ${formatBrl(carried)} que não entra nos lançamentos. Anote em Contas se ainda for pagar.` : null,
+    refunded > 0 ? `Há estorno de ${formatBrl(refunded)} que o app não desconta sozinho: o valor da fatura aqui pode ficar maior que o real.` : null,
   ].filter((w): w is string => w !== null);
 }
 
-export type Reconciliation =
-  | { type: 'without_total' }
-  | { type: 'reconciled'; total: string }
-  | { type: 'difference'; total: string; sum: string; difference: string; warning: string };
+/** Normally owed (positive); when more than the previous statement was paid, it is a credit. */
+function previousBalance(extraction: Extraction): Cents {
+  const lines = extraction.lines.filter((l) => l.kind === 'previous_balance');
+  const isCredit = (l: ExtractedLine): boolean => l.direction === 'credit' || /[-−]/.test(l.amount_text);
+  return cents(sumOf(lines.filter((l) => !isCredit(l)), 'previous_balance') - sumOf(lines.filter(isCredit), 'previous_balance'));
+}
 
-/** Sum of the readable lines (credit subtracts) against the document's `total_text`. The math and the text come from code. */
-export function reconcileBatch(extraction: Extraction): Reconciliation {
-  const total = extraction.total_text === null ? null : parseBrlAmount(extraction.total_text);
-  if (total === null || !total.ok) return { type: 'without_total' };
-  let sum = 0;
-  let unreadable = 0;
-  for (const l of extraction.lines) {
-    const v = parseBrlAmount(l.amount_text);
-    if (!v.ok) {
-      unreadable++;
-      continue;
-    }
-    sum += l.direction === 'credit' ? -v.value : v.value;
-  }
-  const difference = total.value - sum;
-  if (difference === 0 && unreadable === 0) return { type: 'reconciled', total: formatBrl(total.value) };
-  const real = formatBrl(Math.abs(difference) as typeof total.value);
-  const warning = unreadable > 0
-    ? `A soma das linhas lidas não fecha com o total do documento (${formatBrl(total.value)}); ${unreadable} linha(s) sem valor legível. Confira antes de confirmar.`
-    : `A soma das linhas não fecha com o total do documento: faltam ou sobram ${real}. Confira antes de confirmar.`;
-  return { type: 'difference', total: formatBrl(total.value), sum: formatBrl(Math.abs(sum) as typeof total.value), difference: difference < 0 ? `-${real}` : real, warning };
+/** The part of a card statement total that comes from the previous one. A payment only counts when the balance it paid is printed too. */
+function carriedBalance(extraction: Extraction): Cents {
+  if (extraction.document_type !== 'card_statement' || !extraction.lines.some((l) => l.kind === 'previous_balance')) return cents(0);
+  return cents(previousBalance(extraction) - sumOf(extraction.lines, 'payment'));
+}
+
+/**
+ * What the document says about its own total, when it is the sum of its charges. The total of a bank statement is a balance;
+ * the one of a receipt or payslip with money coming in is not a sum of spending.
+ */
+export function documentTotals(extraction: Extraction): { documentTotal: Cents | null; carried: Cents } {
+  const isSumOfCharges = extraction.document_type === 'card_statement'
+    || (extraction.document_type !== 'account_bank_statement' && extraction.lines.every((l) => l.direction !== 'credit'));
+  const total = extraction.total_text === null || !isSumOfCharges ? null : parseBrlAmount(extraction.total_text);
+  return { documentTotal: total?.ok ? total.value : null, carried: carriedBalance(extraction) };
 }

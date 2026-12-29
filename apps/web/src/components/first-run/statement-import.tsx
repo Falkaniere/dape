@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { requestJson } from '../../client/request-json';
 import { BatchReview } from '../documents/batch-review';
-import type { BatchForReview, ItemReview } from '../documents/batch-review';
+import type { BatchForReview } from '../documents/batch-review';
 import { FileSelector } from '../documents/file-selector';
 import { BUTTON_CONTORNO, CARD } from '../styles';
 import { StatementCardStep } from './statement-card-step';
@@ -19,7 +19,7 @@ interface Props {
   today: string;
   accounts: NamedRecord[];
   cards: NamedRecord[];
-  pending: { batchId: string; items: ItemReview[] } | null;
+  pending: BatchForReview | null;
   send?: typeof fetch;
 }
 
@@ -27,7 +27,7 @@ const needsCard = (batch: Batch): boolean => batch.items.some((i) => i.missing.s
 
 /** Latest card statement → card → review → "already paid?". Optional: the projection works without it. */
 export function StatementImport({ today, accounts, cards, pending, send = (...a) => fetch(...a) }: Props) {
-  const [batch, setBatch] = useState<Batch | null>(pending && { ...pending, warnings: [] });
+  const [batch, setBatch] = useState<Batch | null>(pending);
   const [reading, setReading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -48,7 +48,7 @@ export function StatementImport({ today, accounts, cards, pending, send = (...a)
 
   return (
     <div className="flex flex-col gap-4">
-      {batch === null && <div className={CARD}><FileSelector send={send} onSend={(id) => void read(id)} /></div>}
+      {batch === null && <div className={CARD}><FileSelector spreadsheets={false} send={send} onSend={(id) => void read(id)} /></div>}
       {reading && <p role="status" className="m-0">Lendo a fatura…</p>}
       {failure !== null && <p role="alert" className="m-0 rounded-xl bg-white px-4 py-3">{failure}</p>}
       {batch !== null && needsCard(batch) && (

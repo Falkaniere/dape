@@ -68,7 +68,7 @@ export function getOutlook(s: Snapshot, today: CivilDate): Outlook {
 
   const { steps } = outlook;
   const alreadyNegative = (cashToday(s, today) ?? 0) < 0;
-  const { knownReserve } = getReserve(s, today);
+  const { saved } = getReserve(s, today);
   return {
     type: 'complete',
     steps,
@@ -76,7 +76,7 @@ export function getOutlook(s: Snapshot, today: CivilDate): Outlook {
     turns: balanceTurns(steps, alreadyNegative),
     atCeiling: statement.type === 'complete' ? ceilingScenario(s, statement, alreadyNegative) : null,
     estimate: estimateOf(s, estimates),
-    reserve: knownReserve !== null && knownReserve > 0 ? knownReserve : null,
+    reserve: saved !== null && saved > 0 ? saved : null,
   };
 }
 

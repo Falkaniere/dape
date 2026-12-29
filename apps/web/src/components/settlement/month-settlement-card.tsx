@@ -7,7 +7,7 @@ import type { MonthSettlement, SettlementItem } from '@/server/use-cases/settlem
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { FormError } from '../first-run/form-field';
-import { ReportBalance } from '../reserve/report-balance';
+import { ReportBalance } from '../money-screen/report-balance';
 import { BUTTON_TEXT, CARD, TITLE_SECAO } from '../styles';
 
 const GENERIC_ERROR = 'Não deu para salvar agora. Tente de novo.';

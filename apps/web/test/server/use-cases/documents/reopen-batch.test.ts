@@ -14,13 +14,18 @@ const data: ProposalData = {
 const line: BatchProposal = { id: 'p1', status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data };
 
 function build(reopened: boolean, transactions: unknown[] = [], lines: BatchProposal[] = [line]) {
+  let stored = lines;
   const updates: { id: string; duplicateOf: string | null }[] = [];
   const dep = {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
     batches: {
       reopen: async () => reopened,
-      batchProposals: async () => lines,
-      updateProposal: async (_t: never, id: string, _d: unknown, _m: unknown, duplicateOf: string | null) => void updates.push({ id, duplicateOf }),
+      batchProposals: async () => stored,
+      details: async () => ({ source: 'pdf', documentTotal: 5000, carried: 0, warnings: ['Página 2 ilegível.'] }),
+      updateProposal: async (_t: never, id: string, _d: unknown, _m: unknown, duplicateOf: string | null) => {
+        updates.push({ id, duplicateOf });
+        stored = stored.map((l) => (l.id === id ? { ...l, hasDuplicateSuspicion: duplicateOf !== null } : l));
+      },
     },
     snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], transactions, installments: [] } as unknown as Snapshot, dataVersion: 1 }) },
   } as unknown as ReopenDependencies;
@@ -30,7 +35,7 @@ function build(reopened: boolean, transactions: unknown[] = [], lines: BatchProp
 describe('reopenBatch', () => {
   it('gives back the lines, checked as in the first review', async () => {
     const { dep, updates } = build(true);
-    expect(await reopenBatch(dep, claims, 'b1')).toMatchObject({ type: 'batch', batchId: 'b1', items: [{ proposalId: 'p1', checkedByDefault: true }] });
+    expect(await reopenBatch(dep, claims, 'b1')).toMatchObject({ type: 'batch', batchId: 'b1', documentTotal: 5000, warnings: ['Página 2 ilegível.'], items: [{ proposalId: 'p1', checkedByDefault: true }] });
     expect(updates).toEqual([]);
   });
 
@@ -41,7 +46,7 @@ describe('reopenBatch', () => {
   it('unchecks a line recorded by hand after the discard', async () => {
     const manual = { id: 't1', accountId: 'acc', cardId: null, totalAmount: 5000, date: '2027-01-04', description: 'Mercado', source: 'manual', externalId: null };
     const { dep, updates } = build(true, [manual]);
-    expect(await reopenBatch(dep, claims, 'b1')).toMatchObject({ items: [{ checkedByDefault: false, duplicateSuspicions: [expect.any(String)] }] });
+    expect(await reopenBatch(dep, claims, 'b1')).toMatchObject({ items: [{ checkedByDefault: false, duplicate: { type: 'recorded' } }] });
     expect(updates).toEqual([{ id: 'p1', duplicateOf: 't1' }]);
   });
 

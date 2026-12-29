@@ -101,11 +101,11 @@ describe('ConversaCliente', () => {
     const user = userEvent.setup();
     render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<input aria-label="painel de anexo" />} />);
     expect(screen.getByLabelText('painel de anexo')).not.toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' }));
     await user.type(screen.getByLabelText('painel de anexo'), 'abc');
-    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' }));
     expect(screen.getByLabelText('painel de anexo')).not.toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' }));
     expect(screen.getByLabelText('painel de anexo')).toHaveValue('abc');
   });
 
@@ -117,7 +117,7 @@ describe('ConversaCliente', () => {
     }
     const user = userEvent.setup();
     render(<ChatClient messages={[]} paymentMethods={paymentMethods} attachment={<Reader />} />);
-    await user.click(screen.getByRole('button', { name: 'Enviar foto ou PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar foto, PDF ou planilha' }));
     await user.click(screen.getByRole('button', { name: 'ler' }));
     expect(screen.getByLabelText('Mensagem')).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'ler' }));

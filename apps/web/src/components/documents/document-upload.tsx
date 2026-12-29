@@ -2,93 +2,103 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { ReferenceMonth } from '@dape/core';
 import { requestJson } from '../../client/request-json';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
+import { fullMonth } from '../months';
 import { FIELD, LABEL } from '../styles';
-import { BatchReview } from './batch-review';
-import type { BatchForReview, ItemReview } from './batch-review';
 import { useReportDocumentBusy } from './document-busy';
 import { FileSelector } from './file-selector';
-import { PaymentMethodStep } from './payment-method-step';
 
-type Response = ({ type: 'batch' } & BatchForReview) | { type: 'failure'; text: string } | { type: 'not_found' } | { error: { message: string } };
+type Response = { type: 'batch'; batchId: string } | { type: 'failure'; reason: string; text: string; months?: ReferenceMonth[] } | { type: 'not_found' } | { error: { message: string } };
 
-const SENT_BEFORE = 'Você já enviou este arquivo. Estes são os lançamentos que eu li.';
-const needsPaymentMethod = (items: ItemReview[]): boolean => items.some((i) => i.missing.some((m) => m.field === 'paymentMethod'));
+const METHOD = 'De qual conta ou cartão é o documento?';
 
-/** Photo or PDF → upload → AI reading → payment method, if it is missing → batch review. AI failure opens the manual form. */
+/** Photo, PDF or spreadsheet → upload → reading → the review, on its own screen. A reading that fails opens the manual form. */
 export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a) }: { paymentMethods: PaymentMethodOption[]; send?: typeof fetch }) {
   const router = useRouter();
   const [paymentMethodId, setPaymentMethodId] = useState('');
+  const [months, setMonths] = useState<ReferenceMonth[]>([]);
+  const [month, setMonth] = useState('');
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [reading, setReading] = useState(false);
-  const [batch, setBatch] = useState<BatchForReview | null>(null);
-  const [assigning, setAssigning] = useState(false);
-  const [askMethod, setAskMethod] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   useReportDocumentBusy(uploading || reading);
 
   function startOver(nextDocumentId: string | null) {
     setDocumentId(nextDocumentId);
-    setBatch(null);
+    setMonths([]);
+    setMonth('');
+    setNotice(null);
     setFailure(null);
   }
 
-  function review(next: BatchForReview) {
-    setAskMethod(needsPaymentMethod(next.items));
-    setBatch(next);
+  /** The month was asked because of the card chosen before. */
+  function chooseMethod(id: string) {
+    setPaymentMethodId(id);
+    setNotice(null);
+    setMonths([]);
+    setMonth('');
   }
+
+  const review = (batchId: string) => router.push(`/documents/${batchId}`);
 
   async function read(id: string) {
     setReading(true);
+    setNotice(null);
     setFailure(null);
-    const r = await requestJson(send, `/api/documents/${id}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: paymentMethodId === '' ? null : paymentMethodId }) });
+    const r = await requestJson(send, `/api/documents/${id}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: paymentMethodId === '' ? null : paymentMethodId, ...(month !== '' && { statement_month: month }) }) });
     const json = r.body as Response;
     setReading(false);
     if ('error' in json) setFailure(json.error.message);
-    else if (json.type === 'batch') review(json);
-    else if (json.type === 'failure') setFailure(json.text);
-    else setFailure('Não encontrei esse arquivo.');
+    else if (json.type === 'batch') review(json.batchId);
+    else if (json.type === 'not_found') setFailure('Não encontrei esse arquivo.');
+    else if (json.reason === 'choose_method') setNotice(`Para ler uma planilha, responda antes: “${METHOD}”`);
+    else if (json.reason === 'choose_month' && json.months) {
+      setMonths(json.months);
+      setNotice(json.text);
+    } else setFailure(json.text);
   }
 
   async function reopen(batchId: string) {
     startOver(null);
     setReading(true);
-    const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/reopen`, { method: 'POST' });
+    const r = await requestJson<{ items: unknown[] }>(send, `/api/batches/${batchId}/reopen`, { method: 'POST' });
     setReading(false);
-    if (r.ok && r.body.items) review({ batchId, items: r.body.items, warnings: [SENT_BEFORE] });
+    if (r.ok && r.body.items) review(batchId);
     else setFailure(r.body.error?.message ?? 'Não deu para abrir os lançamentos agora.');
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <label htmlFor="document-payment-method" className={LABEL}>De qual conta ou cartão é o documento?</label>
-      <select id="document-payment-method" className={FIELD} value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)}>
+      <label htmlFor="document-payment-method" className={LABEL}>{METHOD}</label>
+      <select id="document-payment-method" className={FIELD} value={paymentMethodId} onChange={(e) => chooseMethod(e.target.value)}>
         <option value="">Não sei (eu pergunto depois)</option>
         {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} disabled={reading || assigning} />
-      {documentId !== null && batch === null && !reading && <Button type="button" className="h-12" onClick={() => void read(documentId)}>Ler o documento</Button>}
+      <FileSelector send={send} onSend={startOver} onDuplicate={(id) => void reopen(id)} onBusyChange={setUploading} disabled={reading} />
+      {months.length > 0 && (
+        <>
+          <label htmlFor="document-month" className={LABEL}>Em que mês essa fatura vence?</label>
+          <select id="document-month" className={FIELD} value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Escolha o mês</option>
+            {months.map((m) => <option key={m} value={m}>{fullMonth(m)} de {m.slice(0, 4)}</option>)}
+          </select>
+        </>
+      )}
+      {documentId !== null && !reading && <Button type="button" className="h-12" disabled={months.length > 0 && month === ''} onClick={() => void read(documentId)}>Ler o documento</Button>}
       {reading && <p role="status" className="text-muted">Lendo o documento…</p>}
+      {notice !== null && <p role="alert" className="m-0 rounded-xl bg-white px-4 py-3">{notice}</p>}
       {failure !== null && (
         <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
           <p role="alert">{failure}</p>
           <TransactionForm paymentMethods={paymentMethods} onChange={() => router.refresh()} />
         </section>
       )}
-      {batch !== null && askMethod && (
-        <PaymentMethodStep
-          batchId={batch.batchId} paymentMethods={paymentMethods} send={send} onBusyChange={setAssigning}
-          onAssign={(items) => {
-            setBatch({ ...batch, items });
-            setAskMethod(false);
-          }}
-        />
-      )}
-      {batch !== null && !askMethod && <BatchReview key={batch.batchId} batch={batch} send={send} onDecide={() => router.refresh()} />}
     </div>
   );
 }

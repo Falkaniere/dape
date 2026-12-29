@@ -9,11 +9,12 @@ import { Consent } from '@/app/(app)/chat/consent';
 import { RegistryForm } from '@/components/accounts/registry-form';
 import { TransactionForm } from '@/components/accounts/transaction-form';
 import { ProposalCard } from '@/components/chat/proposal-card';
+import { reviewBatch } from '../fixtures/review-batch';
 import { BatchReview } from '@/components/documents/batch-review';
 import { DocumentSubmission } from '@/components/documents/document-upload';
 import { FileSelector } from '@/components/documents/file-selector';
 import { MonthSettlementCard } from '@/components/settlement/month-settlement-card';
-import { ReportBalance } from '@/components/reserve/report-balance';
+import { ReportBalance } from '@/components/money-screen/report-balance';
 import { DeleteProfile } from '@/components/settings/delete-profile';
 
 const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as never;
@@ -85,9 +86,9 @@ describe('without a connection, every writer says so and can be tried again', ()
   it('file upload', async () => {
     const user = userEvent.setup();
     render(<FileSelector send={offline} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), photo());
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
-    expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeEnabled();
+    expect(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha')).toBeEnabled();
   });
 
   it('document reading', async () => {
@@ -97,7 +98,7 @@ describe('without a connection, every writer says so and can be tried again', ()
     });
     const user = userEvent.setup();
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send as never} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), photo());
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ler o documento' })).toBeEnabled();
@@ -105,7 +106,7 @@ describe('without a connection, every writer says so and can be tried again', ()
 
   it('batch review', async () => {
     const user = userEvent.setup();
-    render(<BatchReview batch={{ batchId: 'l1', reconciliation: { type: 'without_total' }, warnings: [], items: [] }} send={offline} />);
+    render(<BatchReview batch={reviewBatch({ items: [] })} send={offline} />);
     await user.click(screen.getByRole('button', { name: 'Descartar todos' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
     expect(screen.getByRole('button', { name: 'Descartar todos' })).toBeEnabled();

@@ -1,9 +1,29 @@
-import { formatBrDate, formatBrl } from '@dape/core';
-import type { CivilDate } from '@dape/core';
-import type { BatchProposal } from '../../ports/batches-repository';
+import { cents, checkDocument, repeatedLines } from '@dape/core';
+import type { Cents, CivilDate, DocumentCheck } from '@dape/core';
+import type { BatchDetails, BatchProposal } from '../../ports/batches-repository';
 import type { ProposalData } from '../../validation/transaction-input';
+import { suspicionKey } from '../proposals/find-suspicions';
 import { duplicateAmount } from '../proposals/statement-plan';
-import type { ItemBatch } from './process-document';
+
+export type PossibleDuplicate =
+  | { type: 'same_document' }
+  /** The app already has something like it. */
+  | { type: 'recorded'; recordedAs: string; similar: { description: string; date: CivilDate } | null };
+
+/** A line of the document as the review screen shows it. */
+export interface ItemBatch {
+  proposalId: string;
+  status: 'pending' | 'needs_data';
+  description: string;
+  date: CivilDate | null;
+  /** What this document charges for it (one installment of a plan). Negative when it is a credit; null when unreadable. */
+  amount: Cents | null;
+  installment: { number: number; total: number } | null;
+  missing: { field: string; question: string }[];
+  duplicate: PossibleDuplicate | null;
+  /** Duplicates and incomplete lines start unchecked. */
+  checkedByDefault: boolean;
+}
 
 const QUESTIONS: Readonly<Record<string, string>> = {
   amount: 'Qual é o valor?',
@@ -12,26 +32,57 @@ const QUESTIONS: Readonly<Record<string, string>> = {
   reverses_transaction: 'Qual compra você quer estornar?',
 };
 
-function summaryOf(d: ProposalData): string {
-  const plan = d.documentInstallment;
-  return [
-    d.amount === null ? null : formatBrl(duplicateAmount(d)),
-    plan === null ? null : `parcela ${plan.number} de ${plan.total}`,
-    d.description || null,
-    d.date === null ? null : formatBrDate(d.date as CivilDate),
-  ].filter((part): part is string => part !== null).join(' · ');
+export function signedAmount(d: ProposalData): Cents | null {
+  if (d.amount === null) return null;
+  const amount = duplicateAmount(d);
+  return d.type === 'income' || d.type === 'reversal' ? cents(-amount) : amount;
 }
 
-/** A stored proposal as a line of the review screen. Every number and date is formatted by code. */
-export function describeProposal(line: BatchProposal): ItemBatch {
-  const complete = line.missingFields.length === 0;
-  return {
-    proposalId: line.id,
-    status: complete ? 'pending' : 'needs_data',
-    summary: summaryOf(line.data as ProposalData),
-    effects: [],
-    missing: line.missingFields.map((field) => ({ field, question: QUESTIONS[field] ?? 'Falta um dado.' })),
-    duplicateSuspicions: line.hasDuplicateSuspicion ? ['Parece com um lançamento que já existe.'] : [],
-    checkedByDefault: complete && !line.hasDuplicateSuspicion,
-  };
+/** What in the app the line may repeat; null when nothing does. */
+function recordedAs(line: BatchProposal): string | null {
+  if (!line.hasDuplicateSuspicion) return null;
+  return suspicionKey(line.similar?.id ?? line.id, line.data as ProposalData);
+}
+
+function repeatedIds(lines: readonly BatchProposal[]): ReadonlySet<string> {
+  const repeated = repeatedLines(lines.map((l) => {
+    const d = l.data as ProposalData;
+    return { date: d.date as CivilDate | null, amount: signedAmount(d), description: d.description, installment: d.documentInstallment };
+  }));
+  return new Set(lines.filter((_, i) => repeated.has(i)).map((l) => l.id));
+}
+
+/** Stored proposals as lines of the review screen. Every number comes from the stored data. */
+export function describeBatch(lines: readonly BatchProposal[]): ItemBatch[] {
+  const repeated = repeatedIds(lines);
+  return lines.map((line): ItemBatch => {
+    const d = line.data as ProposalData;
+    const complete = line.missingFields.length === 0;
+    const recorded = recordedAs(line);
+    const similar = line.similar ? { description: line.similar.description, date: line.similar.date } : null;
+    const duplicate: PossibleDuplicate | null = recorded !== null ? { type: 'recorded', recordedAs: recorded, similar } : repeated.has(line.id) ? { type: 'same_document' } : null;
+    return {
+      proposalId: line.id,
+      status: complete ? 'pending' : 'needs_data',
+      description: d.description,
+      date: d.date as CivilDate | null,
+      amount: signedAmount(d),
+      installment: d.documentInstallment,
+      missing: line.missingFields.map((field) => ({ field, question: QUESTIONS[field] ?? 'Falta um dado.' })),
+      duplicate,
+      checkedByDefault: complete && duplicate === null,
+    };
+  });
+}
+
+/** The same check the screen shows, with the lines that end up in the app: `recorded` plus the ones confirmed before. */
+export function checkBatch(details: Pick<BatchDetails, 'documentTotal' | 'carried'>, lines: readonly BatchProposal[], recorded: ReadonlySet<string>): DocumentCheck {
+  return checkDocument({
+    total: details.documentTotal, carried: details.carried,
+    lines: lines.map((l) => ({
+      amount: signedAmount(l.data as ProposalData),
+      checked: l.status === 'confirmed' || recorded.has(l.id),
+      recordedAs: recordedAs(l),
+    })),
+  });
 }

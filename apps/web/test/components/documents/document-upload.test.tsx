@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }));
+beforeEach(() => push.mockClear());
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 import { DocumentBusyContext } from '@/components/documents/document-busy';
 import { DocumentSubmission } from '@/components/documents/document-upload';
@@ -25,14 +27,14 @@ function router(process: Response) {
 }
 
 describe('DocumentSubmission', () => {
-  it('uploads the file, reads with the chosen payment method and shows the batch review', async () => {
-    const send = router(json(200, { type: 'batch', batchId: 'l1', reconciliation: { type: 'without_total' }, warnings: [], items: [{ proposalId: 'p1', status: 'pending', summary: 'R$ 10,00 · CAFE', effects: [], missing: [], duplicateSuspicions: [], checkedByDefault: true }] }));
+  it('uploads the file, reads with the chosen payment method and opens the review', async () => {
+    const send = router(json(200, { type: 'batch', batchId: 'l1' }));
     const user = userEvent.setup();
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
     await user.selectOptions(screen.getByLabelText('De qual conta ou cartão é o documento?'), 'cart');
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), pdf());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), pdf());
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    expect(await screen.findByRole('checkbox', { name: /CAFE/ })).toBeChecked();
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/documents/l1'));
     const call = send.mock.calls.find((c) => String(c[0]).includes('/process')) as [string, RequestInit];
     expect(call[0]).toBe('/api/documents/d1/process');
     expect(JSON.parse(call[1].body as string)).toEqual({ payment_method_id: 'cart' });
@@ -42,7 +44,7 @@ describe('DocumentSubmission', () => {
     const send = router(json(200, { type: 'failure', reason: 'refusal', text: 'Não posso ajudar com esse pedido.' }));
     const user = userEvent.setup();
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), pdf());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), pdf());
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
     expect(await screen.findByText('Não posso ajudar com esse pedido.')).toBeInTheDocument();
     expect(screen.getByLabelText('O que foi')).toBeInTheDocument();
@@ -50,64 +52,43 @@ describe('DocumentSubmission', () => {
   });
 });
 
-const item = (over = {}) => ({ proposalId: 'p1', status: 'pending', summary: 'R$ 10,00 · CAFE', effects: [], missing: [], duplicateSuspicions: [], checkedByDefault: true, ...over });
-const withoutMethod = item({ status: 'needs_data', checkedByDefault: false, missing: [{ field: 'paymentMethod', question: 'Foi em qual conta ou cartão?' }] });
-const choose = (user: ReturnType<typeof userEvent.setup>) => user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), pdf());
+const choose = (user: ReturnType<typeof userEvent.setup>) => user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), pdf());
 
 describe('DocumentSubmission review', () => {
-  it('a reading without a payment method asks for it before the review', async () => {
-    const send = vi.fn<typeof fetch>(async (url) => {
-      if (String(url) === '/api/documents') return json(201, { document_id: 'd1' });
-      if (String(url).endsWith('/payment-method')) return json(200, { type: 'batch', batchId: 'l1', items: [item()] });
-      return json(200, { type: 'batch', batchId: 'l1', warnings: [], items: [withoutMethod] });
-    });
-    const user = userEvent.setup();
-    render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
-    await choose(user);
-    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    await user.click(await screen.findByRole('button', { name: 'Itaú' }));
-    expect(await screen.findByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
-  });
-
-  it('a line the chosen method does not take is shown, without asking again', async () => {
-    const send = vi.fn<typeof fetch>(async (url) => {
-      if (String(url) === '/api/documents') return json(201, { document_id: 'd1' });
-      return json(200, { type: 'batch', batchId: 'l1', warnings: [], items: [withoutMethod] });
-    });
-    const user = userEvent.setup();
-    render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
-    await choose(user);
-    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    await user.click(await screen.findByRole('button', { name: 'Itaú' }));
-    expect(await screen.findByText('Falta: Foi em qual conta ou cartão?')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Itaú' })).toBeNull();
-  });
-
   it('a file sent before opens its review again, without reading it', async () => {
     const send = vi.fn<typeof fetch>(async (url) => String(url) === '/api/documents'
       ? json(200, { duplicate: true, document_id: 'd1', batch_id: 'l1', message: 'Este arquivo já foi enviado.' })
-      : json(200, { type: 'batch', batchId: 'l1', items: [item()] }));
-    const user = userEvent.setup();
+      : json(200, { type: 'batch', batchId: 'l1', items: [] }));
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
-    await choose(user);
-    expect(await screen.findByText('Você já enviou este arquivo. Estes são os lançamentos que eu li.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
+    await choose(userEvent.setup());
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/documents/l1'));
     expect(send.mock.calls.map((c) => String(c[0]))).toEqual(['/api/documents', '/api/batches/l1/reopen']);
   });
 
-  it('a second file replaces the review of the first', async () => {
-    let uploads = 0;
-    const send = vi.fn<typeof fetch>(async (url) => String(url) === '/api/documents'
-      ? json(201, { document_id: `d${++uploads}` })
-      : json(200, { type: 'batch', batchId: 'l1', warnings: [], items: [item()] }));
+  it('a spreadsheet needs the account or card first: it can be chosen and read again, without the manual form', async () => {
+    const send = router(json(200, { type: 'failure', reason: 'choose_method', text: 'x' }));
     const user = userEvent.setup();
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
     await choose(user);
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    await screen.findByRole('button', { name: 'Anotar 1 lançamento' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Para ler uma planilha, responda antes: “De qual conta ou cartão é o documento?”');
+    expect(screen.queryByLabelText('O que foi')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ler o documento' })).toBeEnabled();
+  });
+
+  it('a card spreadsheet asks which month it is due and reads again with it', async () => {
+    const read = vi.fn<typeof fetch>(router(json(200, { type: 'failure', reason: 'choose_month', text: 'Preciso saber em que mês a fatura vence.', months: ['2027-02', '2027-01'] })));
+    const user = userEvent.setup();
+    render(<DocumentSubmission paymentMethods={paymentMethods} send={read} />);
     await choose(user);
-    expect(await screen.findByRole('button', { name: 'Ler o documento' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Anotar 1 lançamento' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
+    const month = await screen.findByLabelText('Em que mês essa fatura vence?');
+    expect(screen.getByRole('button', { name: 'Ler o documento' })).toBeDisabled();
+    await user.selectOptions(month, 'Janeiro de 2027');
+    await user.click(screen.getByRole('button', { name: 'Ler o documento' }));
+    expect(JSON.parse(read.mock.calls.at(-1)![1]!.body as string)).toMatchObject({ statement_month: '2027-01' });
+    await user.selectOptions(screen.getByLabelText('De qual conta ou cartão é o documento?'), '');
+    expect(screen.queryByLabelText('Em que mês essa fatura vence?')).toBeNull();
   });
 
   it('tells the chat it is busy while sending and reading, and frees it after a failure', async () => {
@@ -136,20 +117,6 @@ describe('DocumentSubmission review', () => {
     render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
     await choose(user);
     await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeDisabled();
-  });
-
-  it('takes no other file while the payment method is being saved', async () => {
-    const send = vi.fn<typeof fetch>((url) => {
-      if (String(url) === '/api/documents') return Promise.resolve(json(201, { document_id: 'd1' }));
-      if (String(url).endsWith('/payment-method')) return new Promise<Response>(() => undefined);
-      return Promise.resolve(json(200, { type: 'batch', batchId: 'l1', warnings: [], items: [withoutMethod] }));
-    });
-    const user = userEvent.setup();
-    render(<DocumentSubmission paymentMethods={paymentMethods} send={send} />);
-    await choose(user);
-    await user.click(await screen.findByRole('button', { name: 'Ler o documento' }));
-    await user.click(await screen.findByRole('button', { name: 'Itaú' }));
-    expect(screen.getByLabelText('Escolha uma foto ou um PDF')).toBeDisabled();
+    expect(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha')).toBeDisabled();
   });
 });

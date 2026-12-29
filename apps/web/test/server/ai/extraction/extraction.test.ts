@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { splitPdf } from '@/server/ai/extraction/split-pdf';
 import { PAGES_BY_RANGE, extractDocument } from '@/server/ai/extraction/extract-document';
 import type { AccumulatedUsage } from '@/server/ai/extraction/extract-document';
-import { reconcileBatch, parseDocumentInstallment, linesToInputs, leftOutWarnings } from '@/server/ai/extraction/lines-for-proposals';
+import { documentTotals, parseDocumentInstallment, linesToInputs, leftOutWarnings } from '@/server/ai/extraction/lines-for-proposals';
 import { extractionSchema, extractionJsonSchema } from '@/server/ai/extraction/extraction-schema';
 import type { Extraction } from '@/server/ai/extraction/extraction-schema';
 import { AiError } from '@/server/ports/ai-client';
@@ -58,31 +58,36 @@ describe('linesToInputs', () => {
   });
 });
 
-describe('reconcileBatch', () => {
-  it('sum equals the total → reconciled', () => {
-    expect(reconcileBatch(extraction())).toEqual({ type: 'reconciled', total: 'R$ 84,90' });
+describe('documentTotals', () => {
+  it('reads the total of the document in cents', () => {
+    expect(documentTotals(extraction({ total_text: 'R$ 4.385,20' }))).toEqual({ documentTotal: 438520, carried: 0 });
   });
 
-  it('sum differs → warning with the exact difference, computed by the code', () => {
-    const r = reconcileBatch(extraction({ total_text: '200,00', lines: [line({ amount_text: '84,90' }), line({ amount_text: '100,00' })] }));
-    expect(r).toMatchObject({ type: 'difference', total: 'R$ 200,00', sum: 'R$ 184,90', difference: 'R$ 15,10' });
-    expect((r as { warning: string }).warning).toContain('R$ 15,10');
+  it('without a total, or with one that cannot be read, there is none', () => {
+    expect(documentTotals(extraction({ total_text: null })).documentTotal).toBeNull();
+    expect(documentTotals(extraction({ total_text: 'muito' })).documentTotal).toBeNull();
   });
 
-  it('credit subtracts; a surplus shows up as a negative difference', () => {
-    const r = reconcileBatch(extraction({ total_text: '50,00', lines: [line({ amount_text: '100,00' }), line({ amount_text: '30,00', direction: 'credit' })] }));
-    expect(r).toMatchObject({ type: 'difference', sum: 'R$ 70,00', difference: '-R$ 20,00' });
+  it('the final balance of a bank statement is not the sum of its lines', () => {
+    expect(documentTotals(extraction({ document_type: 'account_bank_statement', total_text: '1.000,00' })).documentTotal).toBeNull();
   });
 
-  it('a line without a readable amount prevents "reconciled" even if the rest adds up', () => {
-    const r = reconcileBatch(extraction({ lines: [line(), line({ amount_text: 'uns 80' })] }));
-    expect(r.type).toBe('difference');
-    expect((r as { warning: string }).warning).toContain('1 linha(s) sem valor legível');
+  it('carries the previous balance minus what was paid', () => {
+    const lines = [line({ amount_text: '900,00', kind: 'previous_balance' }), line({ amount_text: '-600,00', direction: 'credit', kind: 'payment' }), line()];
+    expect(documentTotals(extraction({ lines })).carried).toBe(30000);
   });
 
-  it('without a total (or an unreadable total) → without_total', () => {
-    expect(reconcileBatch(extraction({ total_text: null }))).toEqual({ type: 'without_total' });
-    expect(reconcileBatch(extraction({ total_text: 'muito' }))).toEqual({ type: 'without_total' });
+  it('money received is not a charge: a receipt has no total to check against', () => {
+    expect(documentTotals(extraction({ document_type: 'receipt', total_text: '500,00', lines: [line({ direction: 'credit' })] })).documentTotal).toBeNull();
+    expect(documentTotals(extraction({ document_type: 'receipt', total_text: '500,00', lines: [line()] })).documentTotal).toBe(50000);
+  });
+
+  it.each([{ amount_text: '-50,00' }, { amount_text: '50,00', direction: 'credit' as const }])('a credit left by the previous statement is carried as negative (%o)', (over) => {
+    expect(documentTotals(extraction({ lines: [line({ kind: 'previous_balance', ...over }), line()] })).carried).toBe(-5000);
+  });
+
+  it('a payment whose previous balance is not printed is not part of this total', () => {
+    expect(documentTotals(extraction({ lines: [line({ amount_text: '600,00', direction: 'credit', kind: 'payment' }), line()] })).carried).toBe(0);
   });
 });
 

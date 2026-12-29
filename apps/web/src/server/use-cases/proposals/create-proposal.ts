@@ -7,7 +7,7 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewProposal, ProposalPersistence } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
-import { findSuspicions } from './find-suspicions';
+import { findSuspicions, pairSuspicion } from './find-suspicions';
 import { currentStatementMonth, installmentsLeft } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ManualTransactionInput, ProposalData } from '../../validation/transaction-input';
@@ -28,12 +28,14 @@ export interface ProposalDependencies {
   ids: () => string;
 }
 
-export type ProposalSource = 'manual' | 'chat' | 'photo' | 'pdf';
+export type ProposalSource = 'manual' | 'chat' | 'photo' | 'pdf' | 'spreadsheet';
 export interface BatchContext {
   batchId?: string | null;
   messageId?: string | null;
   documentInstallment?: { number: number; total: number } | null;
   statementMonth?: ReferenceMonth | null;
+  /** What the earlier lines of the same document already took as their duplicate. */
+  taken?: Set<string>;
 }
 
 type Missing = { field: string; question: string };
@@ -263,7 +265,7 @@ export async function createProposal(
     const l = snapshot.transactions.find((t) => t.id === x.transactionId);
     return l ? [describeSuspicion(x.type, l)] : [];
   });
-  const suspicionId = found[0]?.transactionId ?? null;
+  const suspicionId = pairSuspicion(proposalDataSchema.parse(d), snapshot, context.taken ?? new Set());
 
   const id = dep.ids();
   const line: NewProposal = {

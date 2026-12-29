@@ -1,55 +1,37 @@
-import { accountToday, cents, project } from '@dape/core';
+import { accountToday, add, anchorDate } from '@dape/core';
 import type { Cents, CivilDate, Snapshot } from '@dape/core';
-
-export const NO_RECOMMENDATION_TEXT = 'O app acompanha o que você tem e quanto rendeu. Ele não indica onde investir.';
 
 export interface MoneyAccount {
   id: string;
   name: string;
-  type: string;
+  /** Null while the user has not reported one. */
   balance: Cents | null;
+  /** Day of the last reported balance. */
+  updatedAt: CivilDate | null;
   inCash: boolean;
 }
-export interface ReserveGoal {
-  months: 1 | 2 | 3;
-  amount: Cents;
-  reached: boolean;
-}
+
 export interface Reserve {
   accounts: MoneyAccount[];
-  reserveTotal: Cents;
-  /** Same total to state on the screen: null when a reserve account has no reported balance. */
-  knownReserve: Cents | null;
-  /** The reserve counts toward position and NOT toward cash. */
-  reserveEffect: { inPosition: Cents; inCash: Cents };
-  currentPosition: Cents | null;
-  currentCash: Cents | null;
-  goals: ReserveGoal[];
-  coveredMonths: number;
+  /** Null without a reserve account, or while one of them has no reported balance. */
+  saved: Cents | null;
+  /** One month of bills; null without any. */
+  goal: Cents | null;
 }
 
-/** Reserve screen: "first the floor, then the reserve". Every number comes from the core. */
+export function describeAccount(s: Snapshot, today: CivilDate, { id, name, inCash }: Snapshot['accounts'][number]): MoneyAccount {
+  return { id, name, inCash, balance: accountToday(s, id, today), updatedAt: anchorDate(s, id, today) };
+}
+
+/** What the bills still in force cost every month. */
+export function monthlyBills(s: Snapshot, today: CivilDate): Cents {
+  return add(...s.bills.filter((b) => b.recurrence === 'monthly' && (b.end === null || b.end >= today)).map((b) => b.amount));
+}
+
+/** The money kept aside: out of every projection. */
 export function getReserve(s: Snapshot, today: CivilDate): Reserve {
-  const accounts = s.accounts.map((c): MoneyAccount => ({ id: c.id, name: c.name, type: c.type, balance: accountToday(s, c.id, today), inCash: c.inCash }));
-  const reserveAccounts = accounts.filter((c) => c.type === 'reserve');
-  const reserveTotal = cents(reserveAccounts.reduce((t, c) => t + (c.balance ?? 0), 0));
-  const knownReserve = reserveAccounts.some((c) => c.balance === null) ? null : reserveTotal;
-
-  const parameters = { dailySpending: cents(0), surplusStrategy: 'avalanche' as const, horizonMonths: 1 };
-  const projection = project(s, today, parameters);
-  const first = projection.type === 'complete' ? projection.steps[0] : undefined;
-
-  const monthlyCost = s.bills.filter((c) => c.recurrence === 'monthly').reduce((t, c) => t + c.amount, 0);
-  const goals: ReserveGoal[] = monthlyCost === 0 ? [] : ([1, 2, 3] as const).map((months) => ({
-    months, amount: cents(monthlyCost * months), reached: reserveTotal >= monthlyCost * months,
-  }));
-
-  return {
-    accounts, reserveTotal, knownReserve,
-    reserveEffect: { inPosition: reserveTotal, inCash: cents(0) },
-    currentPosition: first?.monthEndPosition ?? null,
-    currentCash: first?.monthEndCash ?? null,
-    goals,
-    coveredMonths: monthlyCost === 0 ? 0 : Math.floor(reserveTotal / monthlyCost),
-  };
+  const accounts = s.accounts.filter((a) => a.type === 'reserve').map((a) => describeAccount(s, today, a));
+  const known = accounts.map((a) => a.balance).filter((b) => b !== null);
+  const goal = monthlyBills(s, today);
+  return { accounts, saved: accounts.length === 0 || known.length < accounts.length ? null : add(...known), goal: goal === 0 ? null : goal };
 }

@@ -23,7 +23,7 @@ describe('SeletorArquivo', () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
     render(<FileSelector send={send} onSend={onSend} needsPassword={async () => false} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(readFixture('statement-without-password.pdf'), 'statement.pdf', 'application/pdf'));
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), file(readFixture('statement-without-password.pdf'), 'statement.pdf', 'application/pdf'));
     await waitFor(() => expect(onSend).toHaveBeenCalledWith('d1'));
     expect(send.mock.calls[0]?.[0]).toBe('/api/documents');
     expect((send.mock.calls[0]?.[1]?.body as FormData).get('file')).toBeInstanceOf(File);
@@ -32,7 +32,7 @@ describe('SeletorArquivo', () => {
   it('a repeated file shows "Este arquivo já foi enviado."', async () => {
     const user = userEvent.setup();
     render(<FileSelector send={vi.fn(async () => json(200, { duplicate: true, document_id: 'd1', message: 'Este arquivo já foi enviado.' }))} needsPassword={async () => false} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(new Uint8Array([0xff, 0xd8, 0xff, 0]), 'foto.jpg', 'image/jpeg'));
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), file(new Uint8Array([0xff, 0xd8, 0xff, 0]), 'foto.jpg', 'image/jpeg'));
     expect(await screen.findByText('Este arquivo já foi enviado.')).toBeInTheDocument();
   });
 
@@ -41,7 +41,7 @@ describe('SeletorArquivo', () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
     render(<FileSelector send={send} onSend={onSend} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(readFixture('statement-with-password.pdf'), 'statement.pdf', 'application/pdf'));
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), file(readFixture('statement-with-password.pdf'), 'statement.pdf', 'application/pdf'));
     await screen.findByLabelText('Senha do PDF');
     expect(send).not.toHaveBeenCalled();
 
@@ -70,7 +70,7 @@ describe('SeletorArquivo', () => {
   it('a server error shows up as a message', async () => {
     const user = userEvent.setup({ applyAccept: false });
     render(<FileSelector send={vi.fn(async () => json(422, { error: { message: 'Esse tipo de arquivo não é aceito.' } }))} needsPassword={async () => false} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), file(new Uint8Array([1, 2, 3]), 'x.exe', 'application/octet-stream'));
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), file(new Uint8Array([1, 2, 3]), 'x.exe', 'application/octet-stream'));
     expect(await screen.findByText('Esse tipo de arquivo não é aceito.')).toBeInTheDocument();
   });
 
@@ -80,11 +80,11 @@ describe('SeletorArquivo', () => {
     const onDuplicate = vi.fn();
     const user = userEvent.setup();
     const { rerender } = render(<FileSelector send={send} onDuplicate={onDuplicate} needsPassword={async () => false} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), photo());
     await waitFor(() => expect(onDuplicate).toHaveBeenCalledWith('b1'));
     expect(screen.queryByText('Este arquivo já foi enviado.')).toBeNull();
     rerender(<FileSelector send={send} needsPassword={async () => false} />);
-    await user.upload(screen.getByLabelText('Escolha uma foto ou um PDF'), photo());
+    await user.upload(screen.getByLabelText('Escolha uma foto, um PDF ou uma planilha'), photo());
     expect(await screen.findByText(/envie de novo pela Conversa/)).toBeInTheDocument();
   });
 
@@ -92,10 +92,17 @@ describe('SeletorArquivo', () => {
     const onBusyChange = vi.fn();
     const user = userEvent.setup();
     render(<FileSelector send={vi.fn(async () => json(201, { document_id: 'd1' }))} onBusyChange={onBusyChange} needsPassword={async () => false} />);
-    const input = screen.getByLabelText<HTMLInputElement>('Escolha uma foto ou um PDF');
+    const input = screen.getByLabelText<HTMLInputElement>('Escolha uma foto, um PDF ou uma planilha');
     await user.upload(input, file(new Uint8Array([0xff, 0xd8, 0xff, 0]), 'foto.jpg', 'image/jpeg'));
     await screen.findByText('Recebi o arquivo.');
     expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
     expect(input.files).toHaveLength(0);
+  });
+
+  it('offers spreadsheets only where the account or card can be chosen', () => {
+    const { rerender } = render(<FileSelector />);
+    expect(screen.getByLabelText<HTMLInputElement>('Escolha uma foto, um PDF ou uma planilha').accept).toContain('.xlsx');
+    rerender(<FileSelector spreadsheets={false} />);
+    expect(screen.getByLabelText<HTMLInputElement>('Escolha uma foto ou um PDF').accept).not.toContain('csv');
   });
 });

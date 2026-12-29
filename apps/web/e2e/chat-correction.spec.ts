@@ -30,7 +30,7 @@ test.beforeAll(async () => {
 
 test('the chat opens at the latest message, and "Corrigir" replaces the proposal without leaving it', async ({ page, context }) => {
   await signInAsNewUser(context, USER);
-  await page.goto('/reserve');
+  await page.goto('/money');
   await page.getByRole('link', { name: 'Conversa' }).click();
   const card = page.getByRole('article', { name: 'Proposta: Mercado' });
   await expect(card.getByRole('button', { name: 'Está certo' })).toBeInViewport({ ratio: 1 });

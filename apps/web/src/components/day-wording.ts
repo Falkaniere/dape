@@ -10,6 +10,11 @@ export function dayAndMonth(date: CivilDate): string {
   return `${dayOf(date)} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]}`;
 }
 
+/** "18 dez" */
+export function dayAndShortMonth(date: CivilDate): string {
+  return `${dayOf(date)} ${(MONTH_NAMES[Number(date.slice(5, 7)) - 1] as string).slice(0, 3)}`;
+}
+
 /** "segunda, 25"; short: "seg 25" */
 export function weekdayAndDay(date: CivilDate, size: 'long' | 'short' = 'long'): string {
   const name = WEEKDAYS[weekDay(date)] as string;

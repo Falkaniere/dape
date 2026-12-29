@@ -16,7 +16,7 @@ interface Props {
   disabled?: boolean;
   /** Why no message can be written now. Blocks the whole bar and keeps what was typed. */
   waiting?: string | null;
-  /** Mostra o clipe "Enviar foto ou PDF". */
+  /** Mostra o clipe "Enviar foto, PDF ou planilha". */
   onAnexar?: () => void;
   attachmentAberto?: boolean;
 }
@@ -46,7 +46,7 @@ export function MessageField({ ref, onSend, disabled = false, waiting = null, on
     <form onSubmit={send} className="m-0 flex items-center gap-2 border-t border-line bg-white px-3 py-2.5">
       {onAnexar && (
         <button
-          type="button" aria-label="Enviar foto ou PDF" aria-expanded={attachmentAberto} onClick={onAnexar} disabled={waiting !== null}
+          type="button" aria-label="Enviar foto, PDF ou planilha" aria-expanded={attachmentAberto} onClick={onAnexar} disabled={waiting !== null}
           className={`flex size-11 flex-none items-center justify-center rounded-full border-0 text-plum disabled:opacity-50 ${attachmentAberto ? 'bg-sky' : 'bg-transparent'}`}
         >
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

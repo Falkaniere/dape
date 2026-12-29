@@ -1,18 +1,35 @@
+import type { Cents, CivilDate } from '@dape/core';
 import type { Tx } from './db-transaction-executor';
+
+export type DocumentSource = 'photo' | 'pdf' | 'spreadsheet';
+
+/** What the reading said about the whole document. */
+export interface BatchDetails {
+  source: DocumentSource;
+  /** null: the document has no total to check against. */
+  documentTotal: Cents | null;
+  /** Balance of the previous statement minus its payments, when both are printed. */
+  carried: Cents;
+  warnings: string[];
+}
 
 export interface BatchProposal {
   id: string;
   status: 'pending' | 'confirmed' | 'discarded' | 'expired';
   missingFields: string[];
   hasDuplicateSuspicion: boolean;
+  /** The recorded transaction it may repeat. */
+  similar?: { id: string; description: string; date: CivilDate } | null;
   data: unknown;
 }
 
 /** Batch = the proposals extracted from one document. Deciding the batch schedules the file's deletion (24 h). */
 export interface BatchesRepository {
-  create(tx: Tx, batch: { id: string; documentId: string; source: 'photo' | 'pdf' }): Promise<void>;
+  create(tx: Tx, batch: BatchDetails & { id: string; documentId: string }): Promise<void>;
   /** The batch's proposals, only for the transaction's user. Nonexistent batch (or another user's) → `null`. */
   batchProposals(tx: Tx, batchId: string): Promise<BatchProposal[] | null>;
+  /** Nonexistent batch (or another user's) → `null`. */
+  details(tx: Tx, batchId: string): Promise<BatchDetails | null>;
   /** The latest card statement batch still waiting for a decision, if any. */
   pendingId(tx: Tx): Promise<string | null>;
   /** Rewrites a pending proposal of the user. */

@@ -8,11 +8,11 @@ import { getSpending } from '@/server/use-cases/spending/get-spending';
 export const dynamic = 'force-dynamic';
 
 export default async function Page() {
-  const { snapshot, ceilings, today } = await loadSpendingData();
+  const { snapshot, ceilings, discrepancies, today } = await loadSpendingData();
   if (needsFirstRun(snapshot)) redirect('/first-run');
   return (
     <main className="flex flex-1 flex-col bg-mist pb-[72px] lg:pb-0">
-      <SpendingPanel spending={getSpending(snapshot, ceilings, today)} today={today} paymentMethods={paymentMethodsOf(snapshot)} />
+      <SpendingPanel spending={getSpending(snapshot, ceilings, today)} discrepancies={discrepancies} today={today} paymentMethods={paymentMethodsOf(snapshot)} />
     </main>
   );
 }

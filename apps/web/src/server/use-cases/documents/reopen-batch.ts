@@ -2,14 +2,13 @@ import type { BatchReopenRepository, BatchesRepository } from '../../ports/batch
 import type { DbTransactionExecutor, UserClaims } from '../../ports/db-transaction-executor';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import type { ProposalData } from '../../validation/transaction-input';
-import { findSuspicions } from '../proposals/find-suspicions';
+import { pairSuspicion } from '../proposals/find-suspicions';
 import type { BatchItemsResult } from './assign-payment-method';
-import { describeProposal } from './batch-items';
-import type { ItemBatch } from './process-document';
+import { readBatchView } from './batch-view';
 
 export interface ReopenDependencies {
   executor: DbTransactionExecutor;
-  batches: BatchReopenRepository & Pick<BatchesRepository, 'batchProposals' | 'updateProposal'>;
+  batches: BatchReopenRepository & Pick<BatchesRepository, 'batchProposals' | 'details' | 'updateProposal'>;
   snapshot: ReaderSnapshot;
 }
 
@@ -25,13 +24,13 @@ export async function reopenBatch(dep: ReopenDependencies, claims: UserClaims, b
       if (!(await dep.batches.reopen(tx, batchId))) return { type: 'not_found' };
       const lines = (await dep.batches.batchProposals(tx, batchId)) ?? [];
       const { snapshot } = await dep.snapshot.load(tx);
-      const items: ItemBatch[] = [];
+      const taken = new Set<string>();
       for (const line of lines.filter((l) => l.status === 'pending')) {
-        const duplicateOf = findSuspicions(line.data as ProposalData, snapshot)[0]?.transactionId ?? null;
+        const duplicateOf = pairSuspicion(line.data as ProposalData, snapshot, taken);
         if (duplicateOf !== null || line.hasDuplicateSuspicion) await dep.batches.updateProposal(tx, line.id, line.data, line.missingFields, duplicateOf);
-        items.push(describeProposal({ ...line, hasDuplicateSuspicion: duplicateOf !== null }));
       }
-      return { type: 'batch', batchId, items };
+      const view = await readBatchView(dep.batches, tx, batchId);
+      return view === null ? { type: 'not_found' } : { type: 'batch', ...view };
     },
     { write: true },
   );
