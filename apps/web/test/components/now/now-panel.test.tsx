@@ -31,6 +31,12 @@ describe('NowPanel', () => {
     expect(screen.getByText(/Fecha segunda, 25 de janeiro/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Saldo hoje/ })).toHaveTextContent('R$ 1.245');
   });
+  it('the warning opens the second group, before the dates', () => {
+    show(nowSnapshot);
+    const group = screen.getByText(/No ritmo atual/).closest('[data-group=context]');
+    expect(group).toContainElement(screen.getByText(/Fecha segunda, 25 de janeiro/));
+    expect(group).not.toContainElement(screen.getByRole('heading', { level: 2 }));
+  });
   it('above the ceiling: what passed, without the pace warning', () => {
     show(aboveCeilingSnapshot);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Passou R$ 407 do teto desta fatura');

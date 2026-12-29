@@ -4,7 +4,6 @@ import { shortBrl } from '../money';
 import { CeilingDetail } from './ceiling-detail';
 import { CeilingEstimate } from './ceiling-estimate';
 import { CheckIcon } from './icons';
-import { PaceWarning } from './pace-warning';
 import { StatementBar } from './statement-bar';
 import { amountSize, statementNoun } from './wording';
 
@@ -28,7 +27,6 @@ export function WithinCeiling({ highlight }: { highlight: StatementHighlight }) 
       </div>
       <StatementBar highlight={highlight} />
       <CeilingDetail highlight={highlight} />
-      <PaceWarning highlight={highlight} />
     </div>
   );
 }

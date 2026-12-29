@@ -50,7 +50,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
   const end = useRef<HTMLDivElement>(null);
   // Braces on purpose: recent Chrome returns a promise from scrollIntoView, and React would call it as the effect's cleanup.
   useEffect(() => {
-    void end.current?.scrollIntoView({ block: 'end' });
+    void end.current?.scrollIntoView({ block: 'nearest' });
   }, [messages.length, pending, failure]);
 
   async function onSend(text: string) {

@@ -9,10 +9,10 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string
 import { AppHeader } from '@/components/app-header';
 
 describe('AppHeader', () => {
-  it('has the brand, the 5 tabs and the settings', () => {
+  it('has the brand, the tabs and the settings; the Conversa lives beside Agora', () => {
     render(<AppHeader />);
     expect(screen.getByText('dápé')).toBeInTheDocument();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Gastos', 'Conversa', 'Projeção', 'Contas', 'Ajustes']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Gastos', 'Projeção', 'Contas', 'Ajustes']);
   });
   it('marks the current tab with aria-current="page"', () => {
     path.current = '/accounts';
@@ -20,12 +20,17 @@ describe('AppHeader', () => {
     expect(screen.getByRole('link', { name: 'Contas' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Agora' })).not.toHaveAttribute('aria-current');
   });
+  it.each(['/chat', '/documents/x'])('in %s, opened from the Conversa beside Agora, the tab is Agora', (href) => {
+    path.current = href;
+    render(<AppHeader />);
+    expect(screen.getByRole('link', { name: 'Agora' })).toHaveAttribute('aria-current', 'page');
+  });
   it('Settings is also marked when it is the current page', () => {
     path.current = '/settings';
     render(<AppHeader />);
     expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page');
   });
-  it('on mobile the settings are an icon with a name and a touch target of 44px', () => {
+  it('the settings are an icon with a name and a touch target of 44px', () => {
     render(<AppHeader />);
     const link = screen.getByRole('link', { name: 'Ajustes' });
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');

@@ -13,7 +13,7 @@ interface Props {
 /** Way back and where the user is, in place of the brand on a phone. */
 export function PageHeader({ title, back, isTab = false, children }: Props) {
   return (
-    <header className={`sticky top-0 z-10 flex items-center gap-2 bg-mist px-2 pt-2 pb-1 pr-5 lg:pt-6 ${isTab ? 'lg:px-5' : ''}`}>
+    <header className={`sticky top-0 z-10 flex items-center gap-2 bg-mist px-2 pt-2 pb-1 pr-5 lg:top-16 lg:pt-6 ${isTab ? 'lg:px-5' : ''}`}>
       <Link href={back.href} aria-label={back.label} className={`flex size-11 flex-none items-center justify-center text-plum ${isTab ? 'lg:hidden' : ''}`}>
         <BackIcon />
       </Link>

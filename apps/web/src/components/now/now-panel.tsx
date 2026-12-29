@@ -17,6 +17,7 @@ import { BalanceAndDue } from './balance-and-due';
 import { PlusIcon } from './icons';
 import { MissingData } from './missing-data';
 import { MonthEnd } from './month-end';
+import { PaceWarning } from './pace-warning';
 import { StatementDates } from './statement-dates';
 import { Welcome } from './welcome';
 import { WithinCeiling } from './within-ceiling';
@@ -60,22 +61,26 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
   }
 
   return (
-    <div ref={panel} tabIndex={-1} className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 outline-none lg:pt-6">
-      {greeting && <Welcome answer={highlight.type} onDismiss={dismissGreeting} />}
+    <div ref={panel} tabIndex={-1} className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 outline-none lg:pt-6 xl:grid xl:max-w-[1080px] xl:grid-cols-2 xl:content-start xl:gap-x-4 xl:px-7 xl:pt-10">
+      {greeting && <div className="xl:col-span-2"><Welcome answer={highlight.type} onDismiss={dismissGreeting} /></div>}
       {isStatement && (highlight.left < 0 ? <AboveCeiling highlight={highlight} /> : <WithinCeiling highlight={highlight} />)}
       {highlight.type === 'month_end' && <MonthEnd highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'missing' && <MissingData highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'incomplete' && <IncompleteData questions={highlight.questions} />}
-      <div className="flex flex-col gap-3 px-5 pb-3">
-        <MonthSettlementCard settlement={settlement?.needsAnswer ? settlement : null} send={send} onChange={update} />
-        {isStatement && <StatementDates highlight={highlight} />}
-        {highlight.type !== 'missing' && <BalanceAndDue balance={balance} nextDue={nextDue} />}
-      </div>
-      {answered && (
-        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-auto bg-mist px-5 pt-2 pb-2.5 lg:bottom-0">
-          <Button className="flex h-[52px] w-full items-center justify-center gap-2.5 text-[17px]" onClick={() => setSheet('expense')}><PlusIcon />Lançar gasto</Button>
+      {/* On a phone everything is one column, so the button can stay in sight over all of it. */}
+      <div data-group="context" className="contents xl:flex xl:flex-col xl:gap-3.5">
+        <div className="flex flex-col gap-3 px-5 pb-3">
+          {isStatement && highlight.left >= 0 && <PaceWarning highlight={highlight} />}
+          <MonthSettlementCard settlement={settlement?.needsAnswer ? settlement : null} send={send} onChange={update} />
+          {isStatement && <StatementDates highlight={highlight} />}
+          {highlight.type !== 'missing' && <BalanceAndDue balance={balance} nextDue={nextDue} />}
         </div>
-      )}
+        {answered && (
+          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-auto bg-mist px-5 pt-2 pb-2.5 lg:bottom-0 xl:static xl:mt-0">
+            <Button className="flex h-[52px] w-full items-center justify-center gap-2.5 text-[17px]" onClick={() => setSheet('expense')}><PlusIcon />Lançar gasto</Button>
+          </div>
+        )}
+      </div>
       {sheet === 'expense' && (
         <Sheet label="Lançar gasto" onDismiss={() => setSheet(null)}>
           <TransactionForm paymentMethods={paymentMethods} categories={categories} onChange={update} send={send} title="Lançar gasto" {...(onlyCard && { initial: { paymentMethodId: onlyCard.id } })} />

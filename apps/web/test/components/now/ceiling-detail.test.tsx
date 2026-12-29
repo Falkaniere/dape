@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CeilingDetail } from '@/components/now/ceiling-detail';
 import { getNow } from '@/server/use-cases/get-now';
@@ -8,7 +8,14 @@ import { TODAY, nowSnapshot, reais } from '../../fixtures/now-snapshot';
 
 const highlight = getNow(nowSnapshot, TODAY).highlight as StatementHighlight;
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('CeilingDetail', () => {
+  it.each([[true, 'open'], [false, 'closed']])('with a wide screen %s, starts %s', (matches, state) => {
+    vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    render(<CeilingDetail highlight={highlight} />);
+    expect(screen.getByRole('group')).toHaveProperty('open', state === 'open');
+  });
   it('opens the sum that gives the ceiling', () => {
     render(<CeilingDetail highlight={highlight} />);
     expect(screen.getByText('O máximo que a fatura pode ter sem faltar dinheiro')).toBeInTheDocument();

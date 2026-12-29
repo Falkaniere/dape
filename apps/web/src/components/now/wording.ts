@@ -26,7 +26,8 @@ export function withoutPaceInWords({ cardsWithoutPace }: Pick<StatementHighlight
   return cardsWithoutPace.length === 0 ? null : `Sem histórico, ${cardsWithoutPace.join(' e ')} fica de fora.`;
 }
 
-/** Long amounts still fit the width of a phone. */
+/** Long amounts still fit the width of a phone; short ones grow on a computer. */
 export function amountSize(text: string): string {
+  if (text.length <= 6) return 'text-[68px] xl:text-[92px]';
   return text.length <= 8 ? 'text-[68px]' : 'text-[46px]';
 }

@@ -2,6 +2,7 @@ import { addMonths, cents } from '@dape/core';
 import type { Cents } from '@dape/core';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { shortBrl } from '../money';
+import { useWide } from '../use-wide';
 import { ChevronIcon } from './icons';
 import { monthName } from './wording';
 
@@ -18,11 +19,11 @@ function rowsOf({ ceilingParts, estimatedInCeiling, dueThisMonth, referenceMonth
   return [{ label: `Entra em ${month}`, amount: ceilingParts.income }, { label: previous, amount: ceilingParts.previousBalance }, outflows];
 }
 
-/** The ceiling, opening on the sum that gives it. */
+/** The ceiling, opening on the sum that gives it. On a computer there is room for it, so it starts open. */
 export function CeilingDetail({ highlight }: { highlight: StatementHighlight }) {
   const { ceiling } = highlight;
   return (
-    <details className="group border-y border-line">
+    <details open={useWide()} className="group border-y border-line">
       <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
         <span className="flex-1">
           <span className="flex flex-wrap justify-between gap-x-3 text-base font-bold"><span>Teto da fatura</span><span>{shortBrl(ceiling)}</span></span>

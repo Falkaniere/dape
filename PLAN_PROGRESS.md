@@ -531,6 +531,20 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** corrigidos: o pagamento planejado de dívida do mês seguinte conta com o deste mês e não pode ser anotado adiantado; o fim da dívida segue a projeção (`projection/debt-schedule.ts`, agora usado também por `project.ts`); dívida quitada com os juros não fica negativa na tela; pagamentos do mês passado e do seguinte podem ser desfeitos; conta paga no cartão fica fora da soma das pagas; a parte de outras pessoas na fatura aparece; um Pix igual ao pagamento da fatura pede confirmação. Teste de propriedade compara a lista com a projeção.
 - **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia, ou que ficou com crédito, não aparece aqui.
 
+## Redesenho, etapa 9: Layout de computador (branch `feat/redesign-desktop`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-desktop.md`. Sem migração.
+- **Comportamento:**
+  - A partir de 1024 px: barra branca fixa no topo com Agora, Gastos, Projeção e Contas, e os ajustes no ícone à direita. A Conversa não é aba: fica ao lado de Agora, com rolagem própria. `/chat` e `/documents` marcam Agora.
+  - Agora em duas colunas a partir de 1280 px; entre 1024 e 1279 px, uma coluna e a Conversa. O teto da fatura começa aberto. Confirmar na Conversa atualiza o número ao lado.
+  - Projeção: escada larga com o valor em cada degrau e os 12 meses em uma tabela só. Escolher um mês mostra o que sai nele, embaixo.
+  - O celular não muda.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e (`desktop.spec.ts`: 1440, 1280 e 1024 px, sem rolagem lateral). Telas comparadas com os PNGs 12 e 13.
+- **Diferenças para os PNGs:** no teste os números da Projeção vêm do ritmo pela mediana, não do exemplo; a legenda do teto fica na linha abaixo da frase, e não ao lado; o detalhe do teto repete o total e usa os nomes já aprovados na etapa 2; "Ver a projeção" é um link de 44 px em linha própria; o mês escolhido tem um traço amarelo; abaixo da tabela aparece o que sai no mês, que o PNG não mostra. Gastos, Contas, Seu dinheiro e Ajustes não têm PNG de computador e seguem em uma coluna central.
+- **Arquivos e testes:** `components/{app-header,app-tabs,page-header,use-wide,wide-only}`, `components/chat/{conversation-panel,chat-client}.tsx`, `components/now/{now-panel,within-ceiling,ceiling-detail,above-ceiling,wording}`, `components/outlook/{outlook-layout,outlook-chart,outlook-panel,outlook-wide-table}`, `server/http/is-phone.ts`, `server/session/load-conversation.ts`, `app/(app)/chat/conversation-body.tsx`, `app/(app)/now/conversation-beside.tsx`, cada um com seu teste; `e2e/desktop.spec.ts`. As páginas (`now`, `chat`, `documents`) só montam componentes e são cobertas pelo e2e.
+- **Decisões:** o servidor não lê a conversa quando o aparelho é um celular, e a tela só a monta quando é larga, para não haver dois campos de mensagem. Se a conversa falhar, só o painel avisa; Agora continua.
+- **SOLID / Clean Architecture:** `loadConversation` é a única leitura da conversa, para a página e o painel; a escada tem uma função de desenho e dois formatos.
+
 ## Redesenho, etapa 8: Primeiro acesso (branch `feat/redesign-first-run`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-first-run.md`. Sem migração.
