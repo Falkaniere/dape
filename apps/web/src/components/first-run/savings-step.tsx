@@ -1,13 +1,11 @@
-import Link from 'next/link';
 import { formatBrl } from '@dape/core';
 import type { FirstRunAccount } from '@/server/use-cases/first-run/get-first-run';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
 import { RegistryForm } from '../accounts/registry-form';
+import { Folded } from '../bills/folded';
 import { ReportBalance } from '../money-screen/report-balance';
 import { MonthSettlementCard } from '../settlement/month-settlement-card';
-import { CARD } from '../styles';
-
-const SUMMARY = 'flex min-h-11 cursor-pointer items-center font-bold';
+import { CARD, FOLDED_CARD } from '../styles';
 
 interface Props {
   accounts: FirstRunAccount[];
@@ -27,24 +25,17 @@ export function SavingsStep({ accounts, settlement, onChange, send }: Props) {
           ) : (
             <>
               <p className="m-0 flex justify-between gap-3"><span>{c.name}</span><strong className="whitespace-nowrap">{formatBrl(c.balance)}</strong></p>
-              <details className="border-t border-line-light">
-                <summary className={SUMMARY}>Corrigir saldo</summary>
+              <Folded summary="Corrigir saldo">
                 <ReportBalance accountId={c.id} accountName={c.name} send={send} onChange={onChange} />
-              </details>
+              </Folded>
             </>
           )}
         </section>
       ))}
       <MonthSettlementCard settlement={settlement} send={send} onChange={onChange} />
-      <details className="rounded-2xl bg-sky-2 px-4">
-        <summary className={SUMMARY}>Tenho dinheiro em outro lugar</summary>
-        <div className="pb-4"><RegistryForm type="accounts" send={send} onChange={onChange} /></div>
-      </details>
-      {accounts.some((c) => c.balance !== null) && (
-        <Link href="/first-run/statement" className="flex min-h-11 items-center text-[15px] text-plum underline underline-offset-4">
-          Tem cartão de crédito? Envie a última fatura
-        </Link>
-      )}
+      <div className={FOLDED_CARD}>
+        <Folded summary="Tenho dinheiro em outro lugar"><div className="pb-4 font-normal"><RegistryForm type="accounts" send={send} onChange={onChange} /></div></Folded>
+      </div>
     </>
   );
 }

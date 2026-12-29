@@ -10,9 +10,9 @@ describe('onboarding screen', () => {
     expect(screen.getByRole('heading', { name: 'Saia do buraco um mês de cada vez' })).toBeInTheDocument();
     expect(screen.getByText('Conte o que entra, o que sai e o que você deve. O app desenha o caminho de volta.')).toBeInTheDocument();
   });
-  it('"Montar meu mapa" leva a /entrar', () => {
+  it('"Começar" leva a /entrar', () => {
     render(<Page />);
-    expect(screen.getByRole('link', { name: 'Montar meu mapa' })).toHaveAttribute('href', '/sign-in');
+    expect(screen.getByRole('link', { name: 'Começar' })).toHaveAttribute('href', '/sign-in');
   });
   it('"Já tenho conta" opens the sign-in screen for a returning person', () => {
     render(<Page />);

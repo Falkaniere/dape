@@ -10,7 +10,8 @@ describe('RegisterSection', () => {
   it('keeps every form folded and leads to income and debts', () => {
     render(<RegisterSection paymentMethods={[]} onChange={() => undefined} send={vi.fn() as never} />);
     expect(screen.getAllByRole('group').every((g) => !g.hasAttribute('open'))).toBe(true);
-    expect(screen.getByRole('link', { name: 'Cadastrar renda e dívidas' })).toHaveAttribute('href', '/first-run');
+    expect(screen.getByRole('link', { name: 'Cadastrar renda' })).toHaveAttribute('href', '/first-run?step=incomes&from=accounts');
+    expect(screen.getByRole('link', { name: 'Cadastrar dívida' })).toHaveAttribute('href', '/first-run?step=bills&from=accounts');
   });
   it('reloads the screen after saving a bill', async () => {
     const onChange = vi.fn();

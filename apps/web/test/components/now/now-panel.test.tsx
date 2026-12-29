@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Snapshot } from '@dape/core';
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 import { NowPanel } from '@/components/now/now-panel';
@@ -55,6 +55,22 @@ describe('NowPanel', () => {
     expect(screen.queryByRole('button', { name: 'Lançar gasto' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar cartão' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Dia que a fatura fecha');
+  });
+  it('who does not use a card sees how the month ends, records an expense and can still add a card', async () => {
+    const s: Snapshot = { ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] };
+    render(<NowPanel now={getNow(s, TODAY, { noCard: true })} settlement={null} categories={[]} paymentMethods={paymentMethods.slice(0, 1)} send={vi.fn() as never} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro termina em −R$ 3.855');
+    expect(screen.getByRole('button', { name: 'Lançar gasto' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar cartão' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Dia que a fatura fecha');
+  });
+  it('at the end of the first access, says what this screen is until it is dismissed', async () => {
+    render(<NowPanel now={getNow(nowSnapshot, TODAY)} settlement={null} categories={[]} paymentMethods={paymentMethods} welcome />);
+    expect(screen.getByText('Pronto. Esta é a sua tela principal: quanto ainda cabe na fatura.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
+    expect(screen.queryByText(/^Pronto\./)).not.toBeInTheDocument();
+    expect(router.replace).toHaveBeenCalledWith('/now');
+    expect(document.activeElement).toContainElement(screen.getByRole('heading', { level: 2 }));
   });
   it('asks about what was due before the balance, and nothing when there is no doubt', () => {
     const unpaid = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-jan') };

@@ -20,7 +20,10 @@ export function RegisterSection({ paymentMethods, onChange, send }: { paymentMet
           <RegistryForm type="cards" accounts={paymentMethods.filter((m) => m.type === 'account')} onChange={onChange} send={send} />
         </div>
       </Folded>
-      <div className="border-t border-line-light pt-4"><Link href="/first-run" className={BUTTON_CONTORNO}>Cadastrar renda e dívidas</Link></div>
+      <div className="flex gap-2.5 border-t border-line-light pt-4">
+        <Link href="/first-run?step=incomes&from=accounts" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar renda</Link>
+        <Link href="/first-run?step=bills&from=accounts" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar dívida</Link>
+      </div>
     </section>
   );
 }

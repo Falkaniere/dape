@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { IncomeStep } from '@/components/first-run/income-step';
 import { fakeSend } from './support';
 
-const ACCOUNT = { id: 'cc', name: 'Conta principal', balance: null };
+const ACCOUNT = { id: 'cc', name: 'Conta principal', balance: null, inCash: true };
 
 describe('IncomeStep', () => {
   it('the first income creates the account and lands in it', async () => {

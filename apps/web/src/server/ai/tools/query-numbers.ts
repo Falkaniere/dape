@@ -6,6 +6,7 @@ import { shortBrl } from '@/components/money';
 import { fullMonth, monthFrom } from '@/components/months';
 import { MISSING_LABEL, basisInWords, missingFromEstimate, outflowLines, outlookHeadline, scenarioInWords } from '@/components/outlook/wording';
 import { ceilingEstimateInWords, withoutPaceInWords } from '@/components/now/wording';
+import { estimateInWords } from '@/components/money-screen/wording';
 import { headline, periodInWords } from '@/components/spending/wording';
 import type { CategoryCeiling, CategoryCeilingsRepository } from '../../ports/category-ceilings-repository';
 import type { Clock } from '../../ports/clock';
@@ -13,6 +14,7 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { getBills } from '../../use-cases/bills/get-bills';
 import { getNow } from '../../use-cases/get-now';
+import type { NowMonthEnd } from '../../use-cases/get-now';
 import { getOutlook } from '../../use-cases/get-outlook';
 import type { Outlook } from '../../use-cases/get-outlook';
 import { getSpending } from '../../use-cases/spending/get-spending';
@@ -43,12 +45,22 @@ function parseReferenceMonth(text: string | null, today: CivilDate): ReferenceMo
   return date.ok ? referenceMonthOf(date.value) : null;
 }
 
+function monthEndText({ referenceMonth, endBalance, estimate }: NowMonthEnd): string {
+  return [
+    `${fullMonth(referenceMonth).toLowerCase()} termina ${endBalance < 0 ? 'em' : 'com'} ${shortBrl(endBalance)}.`,
+    ...(estimate > 0 ? [estimateInWords(estimate)] : []),
+  ].join(' ');
+}
+
 /** The Agora screen: how much still fits, until when, and what the pace does. */
 function leftToSpend(s: Snapshot, today: CivilDate): string {
   const { balance, highlight } = getNow(s, today);
   const balanceText = balance === null ? [] : [`Saldo hoje: ${shortBrl(balance)}.`];
   if (highlight.type === 'incomplete') return missingText(highlight.questions);
-  if (highlight.type === 'missing') return [missingText(highlight.missing.map((m) => MISSING_LABEL[m])), ...balanceText].join(' ');
+  if (highlight.type === 'month_end') return [monthEndText(highlight), ...balanceText].join(' ');
+  if (highlight.type === 'missing') {
+    return [missingText(highlight.missing.map((m) => MISSING_LABEL[m])), ...(highlight.monthEnd === null ? [] : [`Sem cartão, ${monthEndText(highlight.monthEnd)}`]), ...balanceText].join(' ');
+  }
   const { left, ceiling, current, perDay, daysToClose, referenceMonth, statements, pace, dueDateShortfall } = highlight;
   const month = monthFrom(referenceMonthOf(today), referenceMonth);
   return [

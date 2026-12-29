@@ -24,6 +24,10 @@ describe('query_numbers', () => {
     expect(t).toContain('O cartão passou R$ 407 do teto de fevereiro.');
     expect(t).not.toContain('por dia até fechar');
   });
+  it('without a card, says how the month ends too', async () => {
+    const t = await text('left_to_spend', null, { ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] });
+    expect(t).toContain('Sem cartão, janeiro termina em −R$ 3.855.');
+  });
   it('outlook says when it runs out, the lowest point and that it is an estimate', async () => {
     const t = await text('outlook');
     expect(t).toContain('O dinheiro acaba em fevereiro');

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { DebtsStep } from '@/components/first-run/debts-step';
 import { fakeSend } from './support';
 
-const props = { accounts: [{ id: 'cc', name: 'Conta principal', balance: null }], today: '2027-01-05' };
+const props = { accounts: [{ id: 'cc', name: 'Conta principal', balance: null, inCash: true }], today: '2027-01-05' };
 
 describe('DebtsStep', () => {
   it('fixed installments become an installment expense from the next due date', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cents, civilDate, referenceMonth } from '@dape/core';
-import { headline, monthEndInWords, updatedInWords } from '@/components/money-screen/wording';
+import { estimateInWords, headline, monthEndInWords, updatedInWords } from '@/components/money-screen/wording';
 
 const end = (after: string[] | null, balance = 81500) => ({ referenceMonth: referenceMonth('2027-01'), balance: cents(balance), after, estimate: cents(0) });
 
@@ -19,6 +19,9 @@ describe('money wording', () => {
   });
   it('without a full explanation, says what the sum has; a negative end is said as such', () => {
     expect(monthEndInWords(end(null, -100000))).toBe('Com o que ainda entra e sai, janeiro termina em −R$ 1.000.');
+  });
+  it('declares the estimate inside the month end', () => {
+    expect(estimateInWords(cents(18000))).toBe('Estimativa: já desconta R$ 180 que você ainda deve gastar, pelo ritmo dos últimos meses.');
   });
   it('when the balance was reported', () => {
     const today = civilDate('2027-01-13');

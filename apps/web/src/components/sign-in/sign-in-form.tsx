@@ -15,7 +15,7 @@ interface Props {
 }
 
 const MODES: Record<SignInMode, { tab: string; title: string; text: string }> = {
-  new: { tab: 'Criar conta', title: 'Comece seu mapa', text: 'Sem senha: você recebe um código de 6 números no e-mail.' },
+  new: { tab: 'Criar conta', title: 'Crie sua conta', text: 'Sem senha: você recebe um código de 6 números no e-mail.' },
   returning: { tab: 'Entrar', title: 'Que bom te ver de novo', text: 'Sem senha: enviamos um código de 6 números para o seu e-mail.' },
 };
 

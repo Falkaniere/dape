@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { MissingData as MissingKind } from '@dape/core';
 import type { MissingHighlight } from '@/server/use-cases/get-now';
 import { shortBrl } from '../money';
+import { estimateInWords } from '../money-screen/wording';
 import { Button } from '../button';
 import { CheckIcon, EmptyIcon } from './icons';
 import { monthName } from './wording';
@@ -27,13 +28,20 @@ const GUIDES: Record<MissingKind, Guide> = {
   income: {
     title: 'Falta a sua renda para saber quanto cabe',
     why: 'O teto da fatura depende do que entra até o vencimento.',
-    action: { label: 'Informar minha renda', href: '/first-run' },
+    action: { label: 'Informar minha renda', href: '/first-run?step=incomes&from=now' },
   },
   balance: {
     title: 'Falta o seu saldo para saber quanto cabe',
     why: 'O teto da fatura parte do dinheiro que você tem hoje.',
     action: { label: 'Informar meu saldo', href: '/money' },
   },
+};
+
+/** Without a card there is no "quanto cabe": the balance is for the month end. */
+const NO_CARD_BALANCE: Guide = {
+  ...GUIDES.balance,
+  title: 'Falta o seu saldo para saber como o mês termina',
+  why: 'A conta parte do dinheiro que você tem hoje.',
 };
 
 const ACTION = 'mt-2 min-h-13 text-[17px]';
@@ -48,10 +56,10 @@ function Row({ label, value }: { label: string; value: string | null }) {
 }
 
 /** Agora before there is enough to calculate the ceiling (docs/redesign/screens/11-now-no-data.png). */
-export function MissingData({ highlight: { missing, known, monthEnd }, onAddCard }: { highlight: MissingHighlight; onAddCard: () => void }) {
-  const { title, why, action } = GUIDES[missing[0] ?? 'card'];
+export function MissingData({ highlight: { missing, known, monthEnd, usesCard }, onAddCard }: { highlight: MissingHighlight; onAddCard: () => void }) {
+  const { title, why, action } = usesCard ? GUIDES[missing[0] ?? 'card'] : NO_CARD_BALANCE;
   const { income, bills, balance } = known;
-  const hasCard = !missing.includes('card') && !missing.includes('card_account');
+  const withCard = missing.includes('card') || missing.includes('card_account') ? null : 'cadastrado';
   return (
     <div className="flex flex-col gap-4 px-5 pt-3">
       <h2 className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">{title}</h2>
@@ -60,11 +68,12 @@ export function MissingData({ highlight: { missing, known, monthEnd }, onAddCard
         <Row label={income?.day == null ? 'Renda' : `Renda, todo dia ${income.day}`} value={income === null ? null : shortBrl(income.amount)} />
         <Row label="Contas fixas por mês" value={bills === 0 ? 'nenhuma' : shortBrl(bills)} />
         <Row label="Saldo hoje" value={balance === null ? null : shortBrl(balance)} />
-        <Row label="Cartão de crédito" value={hasCard ? 'cadastrado' : null} />
+        <Row label="Cartão de crédito" value={usesCard ? withCard : 'não usa'} />
       </ul>
       {monthEnd !== null && (
         <p className="m-0 text-base leading-[1.5]">
           Não usa cartão? {capitalized(monthName(monthEnd.referenceMonth))} termina {monthEnd.endBalance < 0 ? 'em' : 'com'} {shortBrl(monthEnd.endBalance)}.
+          {monthEnd.estimate > 0 && ` ${estimateInWords(monthEnd.estimate)}`}
         </p>
       )}
       {action.href === undefined

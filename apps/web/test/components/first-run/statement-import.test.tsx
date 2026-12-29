@@ -9,6 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined
 vi.mock('@/client/pdf/unlock', () => ({ pdfNeedsPassword: async () => false }));
 afterEach(cleanup);
 
+const NEXT = { href: '/first-run', label: 'Continuar com os passos' };
 const accounts = [{ id: 'a1', name: 'Conta principal' }];
 const item = (over: Partial<ItemReview> = {}): ItemReview => reviewItem({ status: 'needs_data', missing: [{ field: 'paymentMethod', question: 'Foi em qual conta ou cartão?' }], checkedByDefault: false, ...over });
 const ready = item({ status: 'pending', missing: [], checkedByDefault: true });
@@ -37,7 +38,7 @@ describe('StatementImport', () => {
       '/api/batches/b1/decide': { confirmed: 1, discarded: 0 },
       '/api/batches/b1/paid': { type: 'paid' },
     });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={null} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={null} send={send} />);
     choose();
     expect((await screen.findByLabelText<HTMLInputElement>('Nome do cartão')).value).toBe('Banco');
     expect(screen.getByLabelText<HTMLInputElement>('Dia que a fatura fecha').value).toBe('3');
@@ -49,15 +50,23 @@ describe('StatementImport', () => {
     expect(calls.find((c) => c.url === '/api/batches/b1/payment-method')?.body).toEqual({ payment_method_id: 'card1' });
   });
 
+  it('leads to the next step, with or without the statement', () => {
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={null} send={fake({}).send} />);
+    expect(screen.getByRole('link', { name: 'Agora não' })).toHaveAttribute('href', '/first-run?step=card');
+    cleanup();
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={review([ready])} send={fake({}).send} />);
+    expect(screen.getByRole('link', { name: 'Continuar com os passos' })).toHaveAttribute('href', '/first-run');
+  });
+
   it('resumes a review that already has its card', () => {
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([ready])} send={fake({}).send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={review([ready])} send={fake({}).send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Já paguei' }));
     expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeTruthy();
   });
 
   it('offers a registered card instead of a new one', async () => {
     const { send, calls } = fake({ '/api/batches/b1/payment-method': { type: 'batch', batchId: 'b1', items: [ready] } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} pending={review([item()])} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[{ id: 'card9', name: 'Visa' }]} next={NEXT} pending={review([item()])} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Usar Visa' }));
     expect(await screen.findByRole('button', { name: 'Já paguei' })).toBeTruthy();
     expect(calls[0]?.body).toEqual({ payment_method_id: 'card9' });
@@ -65,14 +74,14 @@ describe('StatementImport', () => {
 
   it('shows the reading failure', async () => {
     const { send } = fake({ '/api/documents': { document_id: 'd1' }, '/api/documents/d1/process': { type: 'failure', text: 'Não consegui ler agora.' } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={null} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={null} send={send} />);
     choose();
     expect((await screen.findByRole('alert')).textContent).toBe('Não consegui ler agora.');
   });
 
   it('does not put a document that is not a card statement on a card', async () => {
     const { send } = fake({ '/api/documents': { document_id: 'd1' }, '/api/documents/d1/process': { type: 'batch', batchId: 'b1', warnings: [], items: [item()], card: null } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={null} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={null} send={send} />);
     choose();
     expect((await screen.findByRole('alert')).textContent).toContain('não parece uma fatura de cartão');
     expect(screen.queryByRole('button', { name: 'Salvar cartão' })).toBeNull();
@@ -80,7 +89,7 @@ describe('StatementImport', () => {
 
   it('asks when an unpaid statement will be paid and schedules it', async () => {
     const { send, calls } = fake({ '/api/batches/b1/decide': { confirmed: 1, discarded: 0 }, '/api/batches/b1/paid': { type: 'scheduled' } });
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([ready])} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={review([ready])} send={send} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ainda não' }));
     fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), { target: { value: '2027-01-12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -97,7 +106,7 @@ describe('StatementImport', () => {
       if (url === '/api/registry/cards') return new Response(JSON.stringify({ id: 'card1' }), { status: 201 });
       return new Response(JSON.stringify(++assigns === 1 ? {} : { items: [ready] }), { status: assigns === 1 ? 500 : 200 });
     }) as typeof fetch;
-    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} pending={review([item()])} send={send} />);
+    render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={review([item()])} send={send} />);
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Banco' } });
     fireEvent.change(screen.getByLabelText('Dia que a fatura fecha'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Dia que a fatura vence'), { target: { value: '10' } });
