@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { CategoryOption } from '@/categories';
 import type { Now } from '@/server/use-cases/get-now';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
@@ -45,6 +45,7 @@ function IncompleteData({ questions }: { questions: string[] }) {
 export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, welcome = false, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<'expense' | 'card' | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [greeting, setGreeting] = useState(welcome);
   const update = () => router.refresh();
   const cards = paymentMethods.filter((m) => m.type === 'card');
@@ -54,11 +55,12 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
 
   function dismissGreeting() {
     setGreeting(false);
+    panel.current?.focus(); // the button that had it is gone
     router.replace('/now');
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 lg:pt-6">
+    <div ref={panel} tabIndex={-1} className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 outline-none lg:pt-6">
       {greeting && <Welcome answer={highlight.type} onDismiss={dismissGreeting} />}
       {isStatement && (highlight.left < 0 ? <AboveCeiling highlight={highlight} /> : <WithinCeiling highlight={highlight} />)}
       {highlight.type === 'month_end' && <MonthEnd highlight={highlight} onAddCard={() => setSheet('card')} />}

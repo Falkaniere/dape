@@ -5,24 +5,25 @@ import type { FormEvent } from 'react';
 import type { FirstRunAccount } from '@/server/use-cases/first-run/get-first-run';
 import { Button } from '../button';
 import { FormError, FormField, SelectField } from './form-field';
+import { payersOf } from './payers';
 import { useRegistration } from './use-registration';
 
 const SUGGESTED_NAME = 'Cartão principal';
 
 interface Props {
   accounts: FirstRunAccount[];
+  /** Without a name, the first card gets the suggested one. */
+  suggestName?: boolean;
   action: string;
   onSaved: () => void;
   send: typeof fetch;
 }
 
 /** Name, closing day and due day. Which account pays is only asked when there is more than one. */
-export function CardForm({ accounts, action, onSaved, send }: Props) {
+export function CardForm({ accounts, suggestName = true, action, onSaved, send }: Props) {
   const [saved, setSaved] = useState(0); // remounts the form, empty, after each save
   const { register, sending, error } = useRegistration(send);
-  // Paid from the reserve, the card would have no ceiling.
-  const everyday = accounts.filter((a) => a.inCash);
-  const payers = everyday.length > 0 ? everyday : accounts;
+  const payers = payersOf(accounts);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +41,7 @@ export function CardForm({ accounts, action, onSaved, send }: Props) {
 
   return (
     <form key={saved} onSubmit={(e) => void save(e)} aria-label="Seu cartão" className="flex flex-1 flex-col gap-4">
-      <FormField id="card-name" label="Nome do cartão" placeholder={SUGGESTED_NAME} maxLength={80} required={false} />
+      <FormField id="card-name" label="Nome do cartão" {...(suggestName && { placeholder: SUGGESTED_NAME })} maxLength={80} required={!suggestName} />
       <div className="grid grid-cols-2 gap-3">
         <FormField id="card-closing-day" label="Fecha no dia" type="number" inputMode="numeric" min={1} max={31} />
         <FormField id="card-due-day" label="Vence no dia" type="number" inputMode="numeric" min={1} max={31} />

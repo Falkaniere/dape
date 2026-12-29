@@ -21,8 +21,8 @@ export function RegisterSection({ paymentMethods, onChange, send }: { paymentMet
         </div>
       </Folded>
       <div className="flex gap-2.5 border-t border-line-light pt-4">
-        <Link href="/first-run?step=incomes" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar renda</Link>
-        <Link href="/first-run?step=bills" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar dívida</Link>
+        <Link href="/first-run?step=incomes&from=accounts" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar renda</Link>
+        <Link href="/first-run?step=bills&from=accounts" className={`${BUTTON_CONTORNO} flex-1`}>Cadastrar dívida</Link>
       </div>
     </section>
   );

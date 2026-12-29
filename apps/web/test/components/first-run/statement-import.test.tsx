@@ -52,7 +52,7 @@ describe('StatementImport', () => {
 
   it('leads to the next step, with or without the statement', () => {
     render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={null} send={fake({}).send} />);
-    expect(screen.getByRole('link', { name: 'Agora não' })).toHaveAttribute('href', '/first-run');
+    expect(screen.getByRole('link', { name: 'Agora não' })).toHaveAttribute('href', '/first-run?step=card');
     cleanup();
     render(<StatementImport today="2027-01-05" accounts={accounts} cards={[]} next={NEXT} pending={review([ready])} send={fake({}).send} />);
     expect(screen.getByRole('link', { name: 'Continuar com os passos' })).toHaveAttribute('href', '/first-run');

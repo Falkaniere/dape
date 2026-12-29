@@ -10,6 +10,11 @@ describe('RecordedList', () => {
     const { container } = render(<RecordedList items={[]} onChange={() => undefined} send={fakeSend().send} />);
     expect(container).toBeEmptyDOMElement();
   });
+  it('what cannot be removed here has no button', () => {
+    render(<RecordedList items={[{ id: 'k', label: 'Nubank', detail: 'Já tem compras', removal: null }]} onChange={() => undefined} send={fakeSend().send} />);
+    expect(screen.getByText(/Já tem compras/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
   it('removes a registry by archiving and an installment plan by undoing', async () => {
     const { send, calls } = fakeSend();
     const onChange = vi.fn();

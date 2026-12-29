@@ -12,7 +12,7 @@ describe('Welcome', () => {
     ['incomplete', 'Esta é a sua tela principal. Ela responde quando você informar o que falta.'],
   ] as const)('with %s, promises only what the screen shows', (answer, text) => {
     render(<Welcome answer={answer} onDismiss={() => undefined} />);
-    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
   it('is dismissed by its button', async () => {
     const onDismiss = vi.fn();

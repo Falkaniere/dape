@@ -28,7 +28,7 @@ const GUIDES: Record<MissingKind, Guide> = {
   income: {
     title: 'Falta a sua renda para saber quanto cabe',
     why: 'O teto da fatura depende do que entra até o vencimento.',
-    action: { label: 'Informar minha renda', href: '/first-run?step=incomes' },
+    action: { label: 'Informar minha renda', href: '/first-run?step=incomes&from=now' },
   },
   balance: {
     title: 'Falta o seu saldo para saber quanto cabe',

@@ -12,7 +12,8 @@ export interface RecordedItem {
   id: string;
   label: string;
   detail: string;
-  removal: RemovalTarget;
+  /** Null when it cannot be removed here. */
+  removal: RemovalTarget | null;
 }
 export interface FirstRunAccount {
   id: string;
@@ -52,8 +53,11 @@ function describeIncome(r: Income): RecordedItem {
   return { ...base, label: 'Renda fixa', detail: `${amount} todo dia ${r.day}` };
 }
 
-function describeCard(c: Snapshot['cards'][number]): RecordedItem {
-  return { id: c.id, label: c.name, detail: `Fecha dia ${c.closingDay}, vence dia ${c.dueDay}`, removal: 'card' };
+/** Removing a card with purchases would hide from Gastos what is still owed. */
+function describeCard(s: Snapshot, c: Snapshot['cards'][number]): RecordedItem {
+  const dates = `Fecha dia ${c.closingDay}, vence dia ${c.dueDay}`;
+  const used = s.transactions.some((t) => t.cardId === c.id);
+  return { id: c.id, label: c.name, detail: used ? `${dates}. Já tem compras, por isso não sai daqui.` : dates, removal: used ? null : 'card' };
 }
 
 function describeBill(c: Bill): RecordedItem {
@@ -102,7 +106,7 @@ export function getFirstRun(s: Snapshot, today: CivilDate, { noCard = false, ask
   const data = {
     accounts: s.accounts.map((c): FirstRunAccount => ({ id: c.id, name: c.name, balance: accountToday(s, c.id, today), inCash: c.inCash })),
     incomes: s.incomes.map(describeIncome),
-    cards: s.cards.filter((c) => !c.archived).map(describeCard),
+    cards: s.cards.filter((c) => !c.archived).map((c) => describeCard(s, c)),
     debts: [...bookletInstallments(s, today), ...growingDebts(s, today)],
     bills: s.bills.map(describeBill),
     settlement: getMonthSettlement(s, today),

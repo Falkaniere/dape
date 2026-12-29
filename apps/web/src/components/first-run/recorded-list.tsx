@@ -30,13 +30,13 @@ export function RecordedList({ items, onChange, send }: Props) {
         {items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 border-t border-line-light py-2 first:border-t-0">
             <span className="min-w-0 break-words"><strong>{item.label}</strong><br />{item.detail}</span>
-            <button
+            {item.removal !== null && <button
               type="button" disabled={sending} onClick={() => (asking === item.id ? void remove(item) : setAsking(item.id))}
               aria-label={`${asking === item.id ? 'Confirmar remoção de' : 'Remover'} ${item.label}`}
               className="min-h-11 border-0 bg-transparent px-1 text-plum underline underline-offset-[3px]"
             >
               {asking === item.id ? 'Confirmar remoção' : 'Remover'}
-            </button>
+            </button>}
           </li>
         ))}
       </ul>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { FirstRun, RecordedItem } from '@/server/use-cases/first-run/get-first-run';
 import { FIRST_RUN_STEPS } from '@/server/use-cases/first-run/steps';
-import type { FirstRunStep } from '@/server/use-cases/first-run/steps';
+import type { FirstRunStep, Origin } from '@/server/use-cases/first-run/steps';
 import { BackIcon } from '../back-icon';
 import { joined } from '../joined';
 import { BUTTON_CONTORNO } from '../styles';
@@ -30,6 +30,8 @@ const ARROW = 'flex size-11 flex-none items-center justify-center border-0 bg-tr
 interface Props {
   data: FirstRun;
   today: string;
+  /** The screen that opened this single step, to correct one thing. */
+  from?: Origin | null;
   send?: typeof fetch;
 }
 
@@ -51,7 +53,7 @@ function Finish({ withoutBalance }: { withoutBalance: string[] }) {
 }
 
 /** Guided first run: each step saves right away and the page data is reloaded, so leaving halfway loses nothing. */
-export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Props) {
+export function FirstRunWizard({ data, today, from = null, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [step, setStep] = useState<FirstRunStep>(data.initialStep);
   const title = useRef<HTMLHeadingElement>(null);
@@ -66,8 +68,9 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
   const update = () => router.refresh();
   const { accounts } = data;
   const position = FIRST_RUN_STEPS.indexOf(step);
-  const previous = FIRST_RUN_STEPS[position - 1];
-  const next = FIRST_RUN_STEPS[position + 1];
+  const back = from ?? { href: '/accounts', label: 'Terminar depois' };
+  const previous = from === null ? FIRST_RUN_STEPS[position - 1] : undefined;
+  const next = from === null ? FIRST_RUN_STEPS[position + 1] : undefined;
   const recorded = recordedIn(step, data);
   const forward = recorded.length > 0 ? 'Continuar' : SKIP[step];
 
@@ -77,11 +80,11 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
         <header className="flex flex-col gap-3.5">
           <div className="-ml-3 flex items-center gap-1">
             {previous === undefined
-              ? <Link href="/accounts" aria-label="Terminar depois" className={ARROW}><BackIcon /></Link>
+              ? <Link href={back.href} aria-label={back.label} className={ARROW}><BackIcon /></Link>
               : <button type="button" aria-label="Voltar para o passo anterior" className={ARROW} onClick={() => setStep(previous)}><BackIcon /></button>}
-            <h1 className="m-0 font-heading text-xl font-bold">Montando seu dápé</h1>
+            <h1 className="m-0 font-heading text-xl font-bold">{from === null ? 'Montando seu dápé' : 'Seus dados'}</h1>
           </div>
-          <StepProgress current={step} />
+          {from === null && <StepProgress current={step} />}
         </header>
         <div className="flex flex-col gap-3">
           <h2 ref={title} tabIndex={-1} className="m-0 font-heading text-[28px] leading-[1.1] font-bold outline-none">{TEXTS[step].title}</h2>
@@ -90,12 +93,13 @@ export function FirstRunWizard({ data, today, send = (...a) => fetch(...a) }: Pr
         <RecordedList key={`list-${step}`} items={recorded} onChange={update} send={send} />
         {step === 'incomes' && <IncomeStep accounts={accounts} onChange={update} send={send} />}
         {step === 'card' && <CardStep accounts={accounts} hasCard={data.cards.length > 0} onNext={() => setStep('bills')} onChange={update} send={send} />}
-        {step === 'bills' && <BillsStep accounts={accounts} today={today} onChange={update} send={send} />}
+        {step === 'bills' && <BillsStep accounts={accounts} today={today} debtsOpen={from !== null} onChange={update} send={send} />}
         {step === 'savings' && <SavingsStep accounts={accounts} settlement={data.settlement} onChange={update} send={send} />}
         {next !== undefined && forward !== undefined && accounts.length > 0 && (
           <button type="button" className={`${BUTTON_CONTORNO} min-h-13 font-bold`} onClick={() => setStep(next)}>{forward}</button>
         )}
-        {next === undefined && <Finish withoutBalance={accounts.filter((a) => a.balance === null).map((a) => a.name)} />}
+        {from !== null && <Link href={from.href} className={`${BUTTON_CONTORNO} min-h-13 font-bold`}>{from.label}</Link>}
+        {from === null && next === undefined && <Finish withoutBalance={accounts.filter((a) => a.balance === null).map((a) => a.name)} />}
       </div>
     </main>
   );

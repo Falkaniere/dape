@@ -59,7 +59,11 @@ export interface MissingHighlight {
 }
 
 /** The answer for who does not use a credit card. */
-export type MonthEndHighlight = { type: 'month_end' } & NowMonthEnd;
+export interface MonthEndHighlight extends NowMonthEnd {
+  type: 'month_end';
+  /** No income was ever informed: the screen has to say that none was counted. */
+  withoutIncome: boolean;
+}
 
 export type NowHighlight = StatementHighlight | MonthEndHighlight | MissingHighlight | { type: 'incomplete'; questions: string[] };
 
@@ -121,7 +125,7 @@ function noCardHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEstim
   if (balance === null) return { type: 'missing', missing: ['balance'], known: knownData(s, today, balance), monthEnd: null, usesCard: false };
   const outlook = balanceOutlook(s, today, estimates, 1);
   if (outlook.type === 'incomplete') return { type: 'incomplete', questions: outlook.pendingItems.map((p) => p.description) };
-  return { type: 'month_end', ...monthEndOf(outlook.steps[0] as OutlookStep) };
+  return { type: 'month_end', ...monthEndOf(outlook.steps[0] as OutlookStep), withoutIncome: s.incomes.length === 0 };
 }
 
 function missingHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, missing: MissingData[], balance: Cents | null): MissingHighlight {

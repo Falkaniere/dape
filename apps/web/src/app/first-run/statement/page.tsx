@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { payersOf } from '@/components/first-run/payers';
 import { StatementImport } from '@/components/first-run/statement-import';
 import { PageHeader } from '@/components/page-header';
 import { chatDependencies } from '@/server/chat-composition';
@@ -13,7 +14,7 @@ import { Consent } from '../../(app)/chat/consent';
 export const dynamic = 'force-dynamic';
 
 const NEXT = {
-  steps: { href: '/first-run', label: 'Continuar' },
+  steps: { href: '/first-run?step=bills', label: 'Continuar' },
   now: { href: '/now?welcome=1', label: 'Ver como estou agora' },
 };
 
@@ -25,14 +26,14 @@ export default async function Page() {
   const { chat } = chatDependencies();
   const consented = await chat.executor.withUserDbTransaction(claims, (tx) => verifyConsent(chat.usage, tx));
   const pending = consented ? await pendingBatch(batchReadDependencies(), claims) : null;
-  const next = NEXT[afterStatement(getFirstRun(snapshot, today, { noCard: await loadNoCard() }))];
+  const firstRun = getFirstRun(snapshot, today, { noCard: await loadNoCard() });
   return (
     <main className="flex min-h-dvh flex-col bg-mist text-plum">
       <div className="mx-auto w-full max-w-[480px]"><PageHeader title="Sua última fatura" back={{ href: '/first-run?step=card', label: 'Voltar para o cartão' }} /></div>
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-3 pb-8">
         <p className="m-0 text-base leading-[1.4]">Ela traz o cartão, o valor a pagar e as parcelas que ainda faltam. É opcional.</p>
         {consented ? (
-          <StatementImport today={today} accounts={snapshot.accounts.map(({ id, name }) => ({ id, name }))} cards={snapshot.cards.map(({ id, name }) => ({ id, name }))} pending={pending} next={next} />
+          <StatementImport today={today} accounts={payersOf(firstRun.accounts)} cards={firstRun.cards.map(({ id, label }) => ({ id, name: label }))} pending={pending} next={NEXT[afterStatement(firstRun)]} />
         ) : (
           <Consent terms={readContent('ai-terms-v1')} version={TERMS_VERSION} />
         )}

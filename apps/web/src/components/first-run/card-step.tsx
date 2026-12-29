@@ -49,7 +49,7 @@ export function CardStep({ accounts, hasCard, onNext, onChange, send }: Props) {
       <>
         <SendStatement />
         <div className={FOLDED_CARD}>
-          <Folded summary="Adicionar outro cartão"><div className="pb-4 font-normal"><CardForm accounts={accounts} action="Salvar cartão" onSaved={onChange} send={send} /></div></Folded>
+          <Folded summary="Adicionar outro cartão"><div className="pb-4 font-normal"><CardForm accounts={accounts} suggestName={false} action="Salvar cartão" onSaved={onChange} send={send} /></div></Folded>
         </div>
       </>
     );

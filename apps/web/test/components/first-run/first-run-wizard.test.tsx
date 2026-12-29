@@ -15,7 +15,10 @@ const account = { id: 'cc', name: 'Conta principal', balance: null, inCash: true
 const income = { id: 'r', label: 'Renda fixa', detail: 'R$ 1,00', removal: 'income' as const };
 const show = (data: Partial<FirstRun>) => render(<FirstRunWizard data={{ ...empty, ...data }} today="2027-01-05" send={fakeSend().send} />);
 
-beforeEach(() => refresh.mockClear());
+beforeEach(() => {
+  refresh.mockClear();
+  vi.stubGlobal('scrollTo', vi.fn());
+});
 
 describe('FirstRunWizard', () => {
   it('without an account there is no way forward, only out', () => {
@@ -63,6 +66,13 @@ describe('FirstRunWizard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remover Renda fixa' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar remoção de Renda fixa' }));
     expect(refresh).toHaveBeenCalledOnce();
+  });
+  it('a step opened from another screen goes back there, without the other steps nor the welcome', () => {
+    render(<FirstRunWizard data={{ ...empty, accounts: [account], incomes: [income], initialStep: 'bills' }} from={{ href: '/accounts', label: 'Voltar para Contas' }} today="2027-01-05" send={fakeSend().send} />);
+    expect(screen.getAllByRole('link', { name: 'Voltar para Contas' }).map((a) => a.getAttribute('href'))).toEqual(['/accounts', '/accounts']);
+    expect(screen.queryByText(/Passo 3 de 4/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Continuar|Não tenho contas fixas/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group')).toHaveAttribute('open');
   });
   it('never calls the projection "mapa"', () => {
     const { container } = show({ accounts: [{ ...account, balance: null }], initialStep: 'savings' });

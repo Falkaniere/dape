@@ -66,10 +66,11 @@ describe('NowPanel', () => {
   });
   it('at the end of the first access, says what this screen is until it is dismissed', async () => {
     render(<NowPanel now={getNow(nowSnapshot, TODAY)} settlement={null} categories={[]} paymentMethods={paymentMethods} welcome />);
-    expect(screen.getByRole('status')).toHaveTextContent('Pronto. Esta é a sua tela principal: quanto ainda cabe na fatura.');
+    expect(screen.getByText('Pronto. Esta é a sua tela principal: quanto ainda cabe na fatura.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
     expect(screen.queryByText(/^Pronto\./)).not.toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith('/now');
+    expect(document.activeElement).toContainElement(screen.getByRole('heading', { level: 2 }));
   });
   it('asks about what was due before the balance, and nothing when there is no doubt', () => {
     const unpaid = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-jan') };

@@ -44,6 +44,7 @@ describe('CardStep', () => {
     render(<CardStep accounts={accounts} hasCard onNext={onNext} onChange={onChange} send={send} />);
     expect(screen.queryByRole('button', { name: 'Não uso cartão de crédito' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('Adicionar outro cartão'));
+    await userEvent.type(screen.getByLabelText('Nome do cartão'), 'Inter');
     await userEvent.type(screen.getByLabelText('Fecha no dia'), '10');
     await userEvent.type(screen.getByLabelText('Vence no dia'), '17');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));

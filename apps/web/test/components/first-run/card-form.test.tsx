@@ -31,6 +31,14 @@ describe('CardForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(calls()[0]?.body).toMatchObject({ name: 'Nubank', payment_account_id: 'b' });
   });
+  it('without a suggestion, the name is required, so two cards never share one', async () => {
+    const { send } = fakeSend();
+    render(<CardForm accounts={[account('a')]} suggestName={false} action="Salvar cartão" onSaved={() => undefined} send={send} />);
+    expect(screen.getByLabelText('Nome do cartão')).toBeRequired();
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }));
+    expect(send).not.toHaveBeenCalled();
+  });
   it('shows why it was not saved and stays', async () => {
     const { send } = fakeSend({ status: 422, body: { error: { message: 'O dia vai de 1 a 31.' } } });
     const onSaved = vi.fn();

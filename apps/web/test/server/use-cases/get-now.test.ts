@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@dape/core';
+import { getMoney } from '@/server/use-cases/get-money';
 import { getNow } from '@/server/use-cases/get-now';
+import { getOutlook } from '@/server/use-cases/get-outlook';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { creditCard, c, d, tx } from '../../../../../packages/core/test/projection/helpers';
 import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais } from '../../fixtures/now-snapshot';
@@ -107,7 +109,7 @@ describe('getNow', () => {
 
   it('who does not use a card gets how the month ends, with its estimate apart', () => {
     const none = { ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] };
-    expect(getNow(none, TODAY, { noCard: true }).highlight).toEqual({ type: 'month_end', referenceMonth: '2027-01', endBalance: reais(1245 - 5100), estimate: reais(0) });
+    expect(getNow(none, TODAY, { noCard: true }).highlight).toEqual({ type: 'month_end', referenceMonth: '2027-01', endBalance: reais(1245 - 5100), estimate: reais(0), withoutIncome: false });
     const pix = ['2026-09-10', '2026-10-10', '2026-11-10', '2026-12-10'].map((date) => tx(`pix-${date}`, { accountId: 'cc', date: d(date), amount: reais(310) }));
     const { highlight } = getNow({ ...none, transactions: pix }, TODAY, { noCard: true });
     if (highlight.type !== 'month_end') throw new Error(highlight.type);
@@ -116,13 +118,21 @@ describe('getNow', () => {
   });
   it('without a card nor an income the month still has an end; without a balance it does not', () => {
     const none = { ...nowSnapshot, cards: [], incomes: [], transactions: [], installments: [], statements: [] };
-    expect(getNow(none, TODAY, { noCard: true }).highlight.type).toBe('month_end');
+    expect(getNow(none, TODAY, { noCard: true }).highlight).toMatchObject({ type: 'month_end', withoutIncome: true });
     expect(getNow({ ...none, reportedBalances: [] }, TODAY, { noCard: true }).highlight).toMatchObject({ type: 'missing', missing: ['balance'], usesCard: false, monthEnd: null });
   });
   it('without a card, a debt without its rate is still asked about', () => {
     const debt = { id: 'x', description: 'Empréstimo', rate: null, plannedPayment: reais(100), priority: 1, dueDay: null, paidOffAt: null } as unknown as Snapshot['debts'][number];
     const s: Snapshot = { ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [], debts: [debt], reportedBalances: [...nowSnapshot.reportedBalances, { accountId: null, debtId: 'x', date: TODAY, amount: reais(900) }] };
     expect(getNow(s, TODAY, { noCard: true }).highlight).toEqual({ type: 'incomplete', questions: ['Qual é a taxa de juros de Empréstimo?'] });
+  });
+  it('the month ends the same in Agora, Seu dinheiro and Projeção', () => {
+    const none = { ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] };
+    const { highlight } = getNow(none, TODAY, { noCard: true });
+    if (highlight.type !== 'month_end') throw new Error(highlight.type);
+    expect(getMoney(none, TODAY).monthEnd?.balance).toBe(highlight.endBalance);
+    const outlook = getOutlook(none, TODAY);
+    expect(outlook.type === 'complete' && outlook.steps[0]?.endBalance).toBe(highlight.endBalance);
   });
   it('a card added later counts more than the old choice', () => {
     expect(getNow(nowSnapshot, TODAY, { noCard: true }).highlight.type).toBe('statement');
