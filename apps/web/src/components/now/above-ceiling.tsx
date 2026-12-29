@@ -55,7 +55,8 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
         </p>
         <CeilingEstimate highlight={highlight} />
         <Link href="/spending" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Ver o que está pesando</Link>
-        <Link href="/chat" className="flex min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
+        {/* On a computer the Conversa is already beside. */}
+        <Link href="/chat" className="flex lg:hidden min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
         <CeilingDetail highlight={highlight} />
       </div>
     </div>

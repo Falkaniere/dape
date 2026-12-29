@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { WideOnly } from '@/components/wide-only';
 
 function screenOf(wide: boolean) {
@@ -12,14 +12,15 @@ function screenOf(wide: boolean) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('WideOnly', () => {
-  it('mounts its content only on a wide screen, and follows the window', () => {
+  it('mounts its content on the first wide screen and keeps what was typed when the window gets narrow', () => {
     const { resize, listeners } = screenOf(false);
-    const { unmount } = render(<WideOnly>conversa</WideOnly>);
-    expect(screen.queryByText('conversa')).not.toBeInTheDocument();
+    const { unmount } = render(<WideOnly><input aria-label="Mensagem" /></WideOnly>);
+    expect(screen.queryByLabelText('Mensagem')).not.toBeInTheDocument();
     resize(true);
-    expect(screen.getByText('conversa')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Mensagem'), { target: { value: 'mercado' } });
     resize(false);
-    expect(screen.queryByText('conversa')).not.toBeInTheDocument();
+    resize(true);
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('mercado');
     unmount();
     expect(listeners.size).toBe(0);
   });

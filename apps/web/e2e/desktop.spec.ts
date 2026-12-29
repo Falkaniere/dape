@@ -40,6 +40,25 @@ test('on a computer, the projection has the 12 months side by side', async ({ pa
   await page.screenshot({ path: 'test-results/outlook-1024.png', fullPage: true });
 });
 
+test('a phone that never gets wide has a single message field, in the Conversa', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await signInAsNewUser(context, brief.user);
+  const page = await context.newPage();
+  await page.goto(`${BRIEF_URL}/now`);
+  await expect(page.getByRole('button', { name: 'Lançar gasto' })).toBeVisible();
+  await expect(page.locator('#message')).toHaveCount(0);
+  await context.close();
+});
+
+test('a phone on a wide screen gets a link to the Conversa in its place', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 700 }, extraHTTPHeaders: { 'sec-ch-ua-mobile': '?1' } });
+  await signInAsNewUser(context, brief.user);
+  const page = await context.newPage();
+  await page.goto(`${BRIEF_URL}/now`);
+  await expect(page.getByRole('link', { name: 'Abrir a conversa' })).toHaveAttribute('href', '/chat');
+  await context.close();
+});
+
 test('on a computer, confirming in the Conversa beside Agora updates how much still fits', async ({ page, context }) => {
   await signInAsNewUser(context, brief.user);
   await page.goto(`${BRIEF_URL}/now`);
@@ -69,9 +88,13 @@ test('on a computer, confirming in the Conversa beside Agora updates how much st
   expect(await overflow(page)).toBe(0);
   await page.screenshot({ path: 'test-results/now-above-desktop.png' });
 
-  // Narrow, the Conversa leaves the page and has its tab again.
+  // Narrow, the Conversa has its tab again. What was being typed waits for the wide screen.
+  await conversation.getByLabel('Mensagem').fill('padaria');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByLabel('Mensagem')).toHaveCount(0);
+  await expect(page.getByLabel('Mensagem')).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(conversation.getByLabel('Mensagem')).toHaveValue('padaria');
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('link', { name: 'Conversa', exact: true }).click();
   await expect(page.getByLabel('Mensagem')).toBeVisible();
 });

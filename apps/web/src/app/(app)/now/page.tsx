@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -25,7 +26,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
         <h1 className="sr-only">Agora</h1>
         <NowPanel now={getNow(snapshot, today, { noCard: await loadNoCard() })} settlement={getMonthSettlement(snapshot, today)} paymentMethods={paymentMethodsOf(snapshot)} categories={categories} welcome={welcome === '1'} />
       </main>
-      {!isPhone(await headers()) && <ConversationPanel><Suspense><ConversationBeside /></Suspense></ConversationPanel>}
+      <ConversationPanel>
+        {isPhone(await headers())
+          ? <Link href="/chat" className="flex min-h-11 items-center px-5 text-plum underline underline-offset-[3px]">Abrir a conversa</Link>
+          : <Suspense fallback={<p role="status" className="m-0 px-5 text-base text-muted">Abrindo a conversa…</p>}><ConversationBeside /></Suspense>}
+      </ConversationPanel>
     </div>
   );
 }
