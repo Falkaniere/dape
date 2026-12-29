@@ -40,7 +40,7 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
   const lastClosing = highlight.statements.map((x) => x.closesAt).sort().at(-1);
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1 bg-alert px-5 pt-4 pb-5 text-white">
+      <div className="flex flex-col gap-1 bg-alert px-5 pt-4 pb-5 text-white lg:mx-5 lg:rounded-2xl">
         <p className="m-0 flex items-center gap-2 text-base font-bold"><WarningIcon /><span>Acima do teto</span></p>
         <h2 className="m-0 flex flex-col font-heading text-[26px] leading-[1.1] font-bold">
           <span>Passou</span>{' '}<span className={`leading-none font-extrabold ${amountSize(shortBrl(excess))}`}>{shortBrl(excess)}</span>{' '}<span>do teto {statementNoun(highlight).ofIt}</span>
@@ -55,7 +55,8 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
         </p>
         <CeilingEstimate highlight={highlight} />
         <Link href="/spending" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Ver o que está pesando</Link>
-        <Link href="/chat" className="flex min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
+        {/* On a computer the Conversa is already beside. */}
+        <Link href="/chat" className="flex lg:hidden min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
         <CeilingDetail highlight={highlight} />
       </div>
     </div>

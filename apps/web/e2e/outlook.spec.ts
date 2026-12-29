@@ -28,7 +28,7 @@ test('Projeção shows when the money runs out and what makes up each month, wit
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fevereiro: saem R$ 10.303');
   await expect(page.getByText('Outros gastos do cartão, no ritmo atual estimativa')).toBeInViewport();
   await expect(page.getByText('Fevereiro, acaba')).toBeAttached();
-  await page.locator('[data-step="2027-06"]').click();
+  await page.locator('[data-layout=phone] [data-step="2027-06"]').click();
   await expect(page.getByRole('heading', { level: 2 })).toContainText('Junho: saem');
 
   // Long amounts with cents still fit.

@@ -1,14 +1,26 @@
 import type { OutlookMarks, ReferenceMonth } from '@dape/core';
 
-export const WIDTH = 390;
-export const HEIGHT = 330;
-/** The floor before the first step, on the left; the last step goes to the right edge. */
-export const START = 15;
-/** Lowest step; the names of the months go below it. */
-const BASE = 274;
-const TOP = 31;
-/** When a mark has to go above the highest steps. */
-const TOP_WITH_MARKS = 84;
+/** The size of a drawing. Everything that depends on the size of the letters is multiplied by `scale`. */
+export interface Frame {
+  width: number;
+  height: number;
+  /** The floor before the first step, on the left; the last step goes to the right edge. */
+  start: number;
+  /** Lowest step; the names of the months go below it. */
+  base: number;
+  top: number;
+  /** When a mark has to go above the highest steps. */
+  topWithMarks: number;
+  scale: number;
+  /** Over each step, for its amount; zero when the drawing has none. */
+  amountRoom: number;
+  /** Highest baseline each mark would like. */
+  lanes: { runsOut: number; lowest: number; recovers: number };
+}
+
+export const PHONE: Frame = { width: 390, height: 330, start: 15, base: 274, top: 31, topWithMarks: 84, scale: 1, amountRoom: 0, lanes: { runsOut: 136, lowest: 82, recovers: 132 } };
+export const WIDE: Frame = { width: 1360, height: 544, start: 50, base: 434, top: 84, topWithMarks: 170, scale: 1.4, amountRoom: 36, lanes: { runsOut: 260, lowest: 160, recovers: 210 } };
+
 const LINE_HEIGHT = 20;
 const EDGE = 6;
 /** Room for the yellow dot over the current month. */
@@ -44,33 +56,36 @@ interface Wanted {
   align: 'middle' | 'start' | 'end';
 }
 
-/** Measured in the drawing's bold 13.5 px, with a little slack: a server has no way to measure text. */
+/** Measured in the phone drawing's bold 13.5 px, with a little slack: a server has no way to measure text. */
 export const MARK_WIDTHS = { 'Acaba': 42, 'Fundo do poço': 96, 'Acaba e fundo do poço': 156, 'Volta ao azul': 86 } as const;
 type MarkText = keyof typeof MARK_WIDTHS;
 
+/** Closer than this, the lowest and the way back write to opposite sides. */
+const ROOM_BETWEEN = 90;
 
 /** Which marks there are and where each one would like to be. The same month is one mark. */
-function wantedMarks({ runsOut, lowest, recovers }: OutlookMarks, months: readonly ReferenceMonth[]): Wanted[] {
+function wantedMarks({ runsOut, lowest, recovers }: OutlookMarks, months: readonly ReferenceMonth[], step: number, { lanes, scale }: Frame): Wanted[] {
   const at = (mark: { referenceMonth: ReferenceMonth } | null): number => (mark === null ? -1 : months.indexOf(mark.referenceMonth));
   const [out, low, back] = [at(runsOut), at(lowest), at(recovers)];
-  const near = back >= 0 && back - low < 3;
+  const near = back >= 0 && (back - low) * step < ROOM_BETWEEN * scale;
   const marks: Wanted[] = out === low
-    ? [{ text: 'Acaba e fundo do poço', index: out, lane: 82, align: near ? 'end' : 'start' }]
-    : [{ text: 'Acaba', index: out, lane: 136, align: 'middle' }, { text: 'Fundo do poço', index: low, lane: 82, align: near ? 'end' : 'start' }];
-  const recovery: Wanted = { text: 'Volta ao azul', index: back, lane: 132, align: near ? 'start' : 'end' };
+    ? [{ text: 'Acaba e fundo do poço', index: out, lane: lanes.lowest, align: near ? 'end' : 'start' }]
+    : [{ text: 'Acaba', index: out, lane: lanes.runsOut, align: 'middle' }, { text: 'Fundo do poço', index: low, lane: lanes.lowest, align: near ? 'end' : 'start' }];
+  const recovery: Wanted = { text: 'Volta ao azul', index: back, lane: lanes.recovers, align: near ? 'start' : 'end' };
   return [...marks, recovery].filter((m) => m.index >= 0);
 }
 
-function place(wanted: readonly Wanted[], centers: readonly number[], tops: readonly number[], topAt: (from: number, to: number) => number): PlacedMark[] {
+function place(wanted: readonly Wanted[], centers: readonly number[], tops: readonly number[], topAt: (from: number, to: number) => number, { width: frameWidth, scale, amountRoom }: Frame): PlacedMark[] {
+  const edge = EDGE * scale;
   const placed: (PlacedMark & { end: number })[] = [];
   for (const { text, index, lane, align } of [...wanted].sort((a, b) => b.lane - a.lane)) {
     const x = centers[index] ?? 0;
-    const width = MARK_WIDTHS[text];
-    const left = align === 'middle' ? x - width / 2 : align === 'start' ? x - 13 : x + 4 - width;
-    const textX = Math.min(Math.max(EDGE, left), WIDTH - EDGE - width);
+    const width = MARK_WIDTHS[text] * scale;
+    const left = align === 'middle' ? x - width / 2 : align === 'start' ? x - 13 * scale : x + 4 * scale - width;
+    const textX = Math.min(Math.max(edge, left), frameWidth - edge - width);
     const end = textX + width;
-    const over = placed.filter((p) => p.textX < end + EDGE && textX < p.end + EDGE).map((p) => p.textY - LINE_HEIGHT);
-    placed.push({ text, x, lineEnd: (tops[index] ?? 0) - 6, textX, textY: Math.min(lane, topAt(textX, end) - 12, ...over), end });
+    const over = placed.filter((p) => p.textX < end + edge && textX < p.end + edge).map((p) => p.textY - LINE_HEIGHT * scale);
+    placed.push({ text, x, lineEnd: (tops[index] ?? 0) - amountRoom - 6 * scale, textX, textY: Math.min(lane, topAt(textX, end) - 12 * scale, ...over), end });
   }
   return placed.map(({ text, x, lineEnd, textX, textY }) => ({ text, x, lineEnd, textX, textY }));
 }
@@ -78,37 +93,40 @@ function place(wanted: readonly Wanted[], centers: readonly number[], tops: read
 const FLOOR_WIDTH = 62;
 
 /** The first place over the hole where the name of the floor covers neither a mark nor its line. */
-function placeFloorText(floor: number, step: number, tops: readonly number[], marks: readonly PlacedMark[]): number | null {
+function placeFloorText(floor: number, step: number, tops: readonly number[], marks: readonly PlacedMark[], { width, start, scale, amountRoom }: Frame): number | null {
+  const textY = floor - EDGE * scale;
+  const line = LINE_HEIGHT * scale;
   const fits = (x: number): boolean => {
-    const end = x + FLOOR_WIDTH;
-    const overHole = tops.every((top, i) => START + step * i >= end || START + step * (i + 1) <= x || top > floor);
+    const end = x + FLOOR_WIDTH * scale;
+    const overHole = tops.every((top, i) => start + step * i >= end || start + step * (i + 1) <= x || top - amountRoom > floor);
     const free = marks.every((m) => {
-      const overText = m.textX < end && x < m.textX + MARK_WIDTHS[m.text] && Math.abs(m.textY - (floor - 6)) < LINE_HEIGHT;
-      const overLine = m.x > x - 2 && m.x < end && m.textY < floor && m.lineEnd > floor - LINE_HEIGHT;
+      const overText = m.textX < end && x < m.textX + MARK_WIDTHS[m.text] * scale && Math.abs(m.textY - textY) < line;
+      const overLine = m.x > x - 2 && m.x < end && m.textY < floor && m.lineEnd > floor - line;
       return !overText && !overLine;
     });
-    return end <= WIDTH - EDGE && overHole && free;
+    return end <= width - EDGE * scale && overHole && free;
   };
-  return Array.from({ length: tops.length * 3 }, (_, i) => START + 2 + (step * i) / 3).find(fits) ?? null;
+  return Array.from({ length: tops.length * 3 }, (_, i) => start + 2 + (step * i) / 3).find(fits) ?? null;
 }
 
 /** From balances to coordinates: the steps, the floor at zero and the marks, never over the terrain nor one over the other. */
-export function outlookLayout(steps: readonly Balance[], ceiling: readonly Balance[] | null, marks: OutlookMarks): OutlookLayout {
+export function outlookLayout(steps: readonly Balance[], ceiling: readonly Balance[] | null, marks: OutlookMarks, frame: Frame = PHONE): OutlookLayout {
+  const { width, start, base, scale, amountRoom } = frame;
   const all = [0, ...steps.map((s) => s.endBalance), ...(ceiling ?? []).map((s) => s.endBalance)];
   const [min, max] = [Math.min(...all), Math.max(...all)];
-  const step = (WIDTH - START * 2) / steps.length;
-  const centers = steps.map((_, i) => START + step * (i + 0.5));
-  const wanted = wantedMarks(marks, steps.map((s) => s.referenceMonth));
+  const step = (width - start * 2) / steps.length;
+  const centers = steps.map((_, i) => start + step * (i + 0.5));
+  const wanted = wantedMarks(marks, steps.map((s) => s.referenceMonth), step, frame);
 
   const draw = (top: number): OutlookLayout => {
-    const y = (amount: number): number => top + ((BASE - top) * (max - amount)) / (max - min || 1);
+    const y = (amount: number): number => top + ((base - top) * (max - amount)) / (max - min || 1);
     const tops = steps.map((s) => y(s.endBalance));
     const ceilingTops = ceiling === null ? null : ceiling.map((s) => y(s.endBalance));
     const topAt = (from: number, to: number): number =>
-      Math.min(...tops.flatMap((t, i) => (START + step * i < to && START + step * (i + 1) > from ? [i === 0 ? t - DOT : t, ceilingTops?.[i] ?? t] : [])));
-    const placed = place(wanted, centers, tops, topAt);
-    return { step, floor: y(0), tops, ceilingTops, marks: placed, floorTextX: placeFloorText(y(0), step, tops, placed) };
+      Math.min(...tops.flatMap((t, i) => (start + step * i < to && start + step * (i + 1) > from ? [t - amountRoom - (i === 0 ? DOT * scale : 0), ceilingTops?.[i] ?? t] : [])));
+    const placed = place(wanted, centers, tops, topAt, frame);
+    return { step, floor: y(0), tops, ceilingTops, marks: placed, floorTextX: placeFloorText(y(0), step, tops, placed, frame) };
   };
-  const first = draw(TOP);
-  return first.marks.some((m) => m.textY < LINE_HEIGHT) ? draw(TOP_WITH_MARKS) : first;
+  const first = draw(frame.top);
+  return first.marks.some((m) => m.textY < LINE_HEIGHT * scale) ? draw(frame.topWithMarks) : first;
 }

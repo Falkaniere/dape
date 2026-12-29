@@ -50,7 +50,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
   const end = useRef<HTMLDivElement>(null);
   // Braces on purpose: recent Chrome returns a promise from scrollIntoView, and React would call it as the effect's cleanup.
   useEffect(() => {
-    void end.current?.scrollIntoView({ block: 'end' });
+    void end.current?.scrollIntoView({ block: 'nearest' });
   }, [messages.length, pending, failure]);
 
   async function onSend(text: string) {
@@ -85,9 +85,9 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
         {latest !== undefined && <SimulationChips simulation={latest} onSend={(t) => void onSend(t)} onStart={(t) => field.current?.start(t)} disabled={thinking} />}
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
-        {error !== null && <p role="alert" className="rounded-xl bg-white px-4 py-3">{error}</p>}
+        {error !== null && <p role="alert" className="rounded-xl border border-line bg-white px-4 py-3">{error}</p>}
         {failure !== null && (
-          <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl bg-white p-4">
+          <section aria-label="Lançar manualmente" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
             <p role="alert">{failure.text}</p>
             <TransactionForm paymentMethods={paymentMethods} initial={{ description: failure.description }} onChange={() => router.refresh()} />
           </section>

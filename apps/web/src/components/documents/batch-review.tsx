@@ -128,7 +128,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       <h2 id="title-review" className="m-0 pb-2.5 font-heading text-[28px] leading-[1.1] font-bold text-balance">{reviewTitle({ ...batch, items })}</h2>
       <p className="m-0 pb-4 text-base leading-[1.4] text-muted">Desmarque o que estiver repetido ou não for seu.</p>
       {batch.warnings.map((w) => <p key={w} className="m-0 mb-3 rounded-xl bg-sky-2 px-3.5 py-2.5 text-[15px] leading-[1.4]">{w}</p>)}
-      <ul ref={list} tabIndex={-1} aria-label="Linhas do documento" className="m-0 list-none scroll-mt-16 p-0">
+      <ul ref={list} tabIndex={-1} aria-label="Linhas do documento" className="m-0 list-none scroll-mt-16 lg:scroll-mt-36 p-0">
         {visible.map((item) => <ReviewLine key={item.proposalId} item={item} checked={checked.has(item.proposalId)} onToggle={() => toggle(item.proposalId)} />)}
       </ul>
       {hidden > 0 && (

@@ -27,6 +27,13 @@
   --focus-ring: var(--color-plum);
 }
 
+/* The bar that stays at the top in the computer layout must not cover what gets the focus. */
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-top: 4rem;
+  }
+}
+
 body {
   background: var(--color-sky);
   color: var(--color-text);

@@ -33,3 +33,11 @@ const isUnder = (path: string, href: string): boolean => path === href || path.s
 export function activeTab(currentPath: string, href: string): boolean {
   return [href, ...(OPENED_FROM[href] ?? [])].some((own) => isUnder(currentPath, own));
 }
+
+/** On a wide screen the Conversa has no tab: it is beside Agora. */
+export const WIDE_TABS: readonly AppTab[] = TABS_APP.filter((tab) => tab.href !== CHAT_HREF);
+
+/** The chat's own page, and what opens from it, belong to Agora there. */
+export function activeWideTab(currentPath: string, href: string): boolean {
+  return activeTab(currentPath, href) || (href === '/now' && activeTab(currentPath, CHAT_HREF));
+}

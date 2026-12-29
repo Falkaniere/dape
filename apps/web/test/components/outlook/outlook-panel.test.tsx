@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -12,29 +12,37 @@ import { noMarks, outlookView as view } from '../../fixtures/outlook-view';
 
 const scrolled = vi.fn();
 beforeAll(() => { Element.prototype.scrollIntoView = scrolled; });
+/** Both layouts are in the page and the width shows one: these tests read one at a time. */
+const layout = (name: 'phone' | 'wide') => within(document.querySelector<HTMLElement>(`[data-layout=${name}]`)!);
 const show = (outlook: Outlook) => render(<OutlookPanel outlook={outlook} settlement={null} send={vi.fn() as never} />);
 
 describe('OutlookPanel', () => {
   it('opens on the lowest month, with the answer in the title', () => {
     show(view);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O dinheiro acaba em fevereiro e volta ao azul em julho');
-    expect(screen.getByText('Abril, fundo do poço')).toBeInTheDocument();
+    expect(layout('phone').getByText('Abril, fundo do poço')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
-    expect(screen.getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    expect(layout('phone').getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     expect(screen.getByText('A reserva de R$ 3.000 não entra nesta projeção.')).toBeInTheDocument();
   });
   it('the arrows and the table move the same month', async () => {
     show(view);
     await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Maio: saem R$ 8.308');
-    await userEvent.click(screen.getByRole('button', { name: /^Dezembro/ }));
+    await userEvent.click(layout('phone').getByRole('button', { name: /^Dezembro/ }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
-    expect(screen.getByText('Dezembro', { selector: 'span' })).toBeInTheDocument();
+    expect(layout('phone').getByText('Dezembro', { selector: 'span' })).toBeInTheDocument();
     expect(scrolled).toHaveBeenCalled();
+  });
+  it('on a computer, the scenario is beside the basis and the table has the months as columns', async () => {
+    show(view);
+    expect(layout('wide').getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    await userEvent.click(layout('wide').getByRole('button', { name: /^Dezembro/ }));
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
   });
   it('a chosen month that is no longer in the list gives way to the lowest', async () => {
     const { rerender } = show(view);
-    await userEvent.click(screen.getByRole('button', { name: /^Janeiro/ }));
+    await userEvent.click(layout('phone').getByRole('button', { name: /^Janeiro/ }));
     const next = { ...view, steps: view.steps.slice(1) };
     rerender(<OutlookPanel outlook={next} settlement={null} send={vi.fn() as never} />);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem');

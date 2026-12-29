@@ -12,6 +12,15 @@ describe('OutlookChart', () => {
     expect(chart.querySelector('[data-scenario]')).not.toBeNull();
     for (const text of ['Acaba', 'Fundo do poço', 'Volta ao azul', 'chão, R$ 0', 'Jan', 'Dez']) expect(screen.getByText(text)).toBeInTheDocument();
   });
+  it('wide, writes the amount of each month on its step, in red only below zero', () => {
+    render(<OutlookChart outlook={view} label="resumo" onSelect={vi.fn()} wide />);
+    expect(screen.getByText('5.870')).toHaveAttribute('fill', '#3A1D28');
+    expect(screen.getByText('−1.318')).toHaveAttribute('fill', '#A82E18');
+  });
+  it('on a phone there is no room for the amounts', () => {
+    render(<OutlookChart outlook={view} label="resumo" onSelect={vi.fn()} />);
+    expect(screen.queryByText('5.870')).toBeNull();
+  });
   it('touching a step chooses the month', () => {
     const onSelect = vi.fn();
     const { container } = render(<OutlookChart outlook={view} label="resumo" onSelect={onSelect} />);
