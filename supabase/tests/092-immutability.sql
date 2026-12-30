@@ -28,6 +28,7 @@ select is(test.try('update app.transactions set date = date'), '42501', 'transac
 select is(test.try($$insert into app.installments (transaction_id, number, total, amount_cents, reference_month) values ('c5000000-0000-0000-0000-000000000001', 1, 1, 100, '2027-01-01')$$), 'ok', 'the user stores an installment');
 select is(test.try($$update app.installments set reference_month = '2027-02-01', statement_id = null$$), 'ok', 'an installment can go to another statement');
 select is((select reference_month from app.installments), '2027-02-01'::date, 'and it did');
+select is(test.try($$update app.installments set statement_id = gen_random_uuid()$$), '23503', 'only to a statement of the same user');
 select is(test.try('update app.installments set amount_cents = 1'), '42501', 'installments.amount_cents is immutable');
 select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 100)$$), 'ok', 'the user creates a ceiling');
 select is(test.try('update app.category_ceilings set amount_cents = null'), 'ok', 'category_ceilings.amount_cents is editable, also to remove it');

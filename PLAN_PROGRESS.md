@@ -536,14 +536,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-card-days.md`. Migração `0007` (uma policy e um grant de update em `installments.statement_id` e `installments.reference_month`); a aplicação em produção espera o sim de Jonatas.
 - **Comportamento:**
   - Em Contas, "Corrigir os dias de um cartão" troca o fechamento e o vencimento. Cada compra vai para a fatura em que teria entrado pela data dela, e as parcelas seguintes andam junto. A tela diz quantas compras mudaram de fatura.
-  - Fatura com pagamento anotado depois do fechamento não muda: nem as datas, nem as compras. Compra lida de um documento, ou com o mês escolhido à mão, também fica.
+  - Fatura com pagamento anotado depois do fechamento não muda: nem as datas, nem as compras. Compra lida de uma fatura do banco (também por foto), ou com o mês escolhido à mão, também fica.
+  - Também é recusada, com o que fazer, quando uma fatura com pagamento anotado ganharia ou perderia compras, ou quando um estorno se separaria da compra dele.
+  - Se uma compra vai para uma fatura já vencida, a tela avisa que ela está sem pagamento anotado.
   - Se as compras de hoje fossem cair em uma fatura já paga, a correção é recusada, diz qual fatura é e nada muda.
   - Nenhum valor, data de compra ou categoria muda.
 - **DoD verificado:** lint, typecheck, testes unitários, pgTAP (o dono muda o mês e a fatura, outro usuário não, o valor continua imutável), integração (ida e volta, cartão de outro usuário), build e e2e (`card-days.spec.ts`).
 - **Arquivos e testes:** core `statement/{card-days-correction,read-from-document}.ts`; web `use-cases/registry/correct-card-days.ts`, `adapters/db/card-days-repository-drizzle.ts` (teste de integração), `components/bills/{card-days-form,register-section}.tsx`, `use-cases/bills/get-bills.ts`, com os testes. `ports/card-days-repository.ts` só tem tipos; `app/api/cards/days/route.ts` só repassa ao caso de uso.
 - **Decisões:** o motor diz o que muda e o repositório só grava, tudo em uma transação do banco com a trava de escrita do usuário. Repetir o pedido não muda nada.
 - **SOLID / Clean Architecture:** porta nova e pequena (`CardDaysRepository`), sem engordar a de cadastros.
-- **Aberto:** o fechamento antecipado de um único mês (`fechamento_efetivo`) continua sem tela; se só os dias de uma fatura foram diferentes, esta correção não serve.
+- **Aberto:** o fechamento antecipado de um único mês (`fechamento_efetivo`) continua sem tela; se só os dias de uma fatura foram diferentes, esta correção não serve. Uma compra lida da fatura e depois editada no app passa a valer como lançada à mão, e muda pela data.
+- **Revisão antes do merge (superpowers):** 4 pontos importantes, corrigidos com teste: pagamento feito antes do fechamento ficava na fatura errada e o dinheiro contava duas vezes; estorno mudava de fatura sem a compra; compra lida de foto da fatura mudava; repetir os mesmos dias podia dizer que mudou sem gravar. Também: parcelamento cadastrado no meio, um update por mês e aviso de fatura vencida.
 
 ## Correção: fatura não paga e pagamento parcial (branch `fix/unpaid-statement`)
 

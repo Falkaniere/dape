@@ -12,7 +12,7 @@ import type { CardDaysDependencies } from '@/server/use-cases/registry/correct-c
 
 const A = 'ad888888-8888-4888-8888-888888888888';
 const B = 'bd888888-8888-4888-8888-888888888888';
-const [ACCOUNT, CARD, STATEMENT, PURCHASE] = [1, 2, 3, 4].map((n) => `cd888888-0000-4000-8000-00000000000${n}`) as [string, string, string, string];
+const [ACCOUNT, CARD, STATEMENT, PURCHASE, PRINTED, PROPOSAL] = [1, 2, 3, 4, 5, 6].map((n) => `cd888888-0000-4000-8000-00000000000${n}`) as [string, string, string, string, string, string];
 let admin: DbConnection;
 let dep: CardDaysDependencies;
 
@@ -26,6 +26,9 @@ beforeAll(async () => {
   await admin.begin(async (tx) => {
     await tx`insert into app.transactions (id, user_id, type, description, amount_cents, total_amount_cents, date, card_id) values (${PURCHASE}, ${A}, 'expense', 'Mercado', 700, 700, '2027-01-08', ${CARD})`;
     await tx`insert into app.installments (user_id, transaction_id, number, total, amount_cents, statement_id, reference_month) values (${A}, ${PURCHASE}, 1, 1, 700, ${STATEMENT}, '2027-02-01')`;
+    await tx`insert into app.proposals (id, user_id, data) values (${PROPOSAL}, ${A}, '{"statementMonth":"2027-02"}')`;
+    await tx`insert into app.transactions (id, user_id, type, description, amount_cents, total_amount_cents, date, card_id, source, proposal_id) values (${PRINTED}, ${A}, 'expense', 'Lida da foto', 300, 300, '2027-01-08', ${CARD}, 'photo', ${PROPOSAL})`;
+    await tx`insert into app.installments (user_id, transaction_id, number, total, amount_cents, statement_id, reference_month) values (${A}, ${PRINTED}, 1, 1, 300, ${STATEMENT}, '2027-02-01')`;
   });
   dep = {
     executor: new PostgresDbTransactionExecutor(createConnection(url, 4)), verifier: { verify: async (t) => ({ sub: t === 'a' ? A : B, role: 'authenticated' as const }) },
@@ -44,8 +47,9 @@ const stored = async () => (await admin`
 
 it('moves the purchase to the statement of its date, and back; nobody corrects the card of another user', async () => {
   expect((await correct(10, 20, 'b')).status).toBe(404);
-  expect(await correct(10, 20)).toEqual({ status: 200, body: { id: CARD, moved: 1 } });
+  expect(await correct(10, 20)).toEqual({ status: 200, body: { id: CARD, moved: 1, late: [] } });
   expect(await stored()).toEqual({ month: '2027-01-01', closes: '2027-01-10', due: '2027-01-20', installment: '2027-01-01', amount: 700, day: 10 });
-  expect((await correct(25, 5)).body).toEqual({ id: CARD, moved: 1 });
+  expect(await admin`select reference_month::text as month from app.installments where transaction_id = ${PRINTED}`).toEqual([{ month: '2027-02-01' }]);
+  expect((await correct(25, 5)).body).toEqual({ id: CARD, moved: 1, late: [] });
   expect(await stored()).toEqual({ month: '2027-02-01', closes: '2027-01-25', due: '2027-02-05', installment: '2027-02-01', amount: 700, day: 25 });
 });
