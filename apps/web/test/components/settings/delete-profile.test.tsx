@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DeleteProfile } from '@/components/settings/delete-profile';
-import type { Authenticator } from '@/client/authenticator';
+import type { Authenticator, SignOut } from '@/client/authenticator';
 
-const authenticator = (): Authenticator => ({ sendCode: vi.fn(async () => ({ ok: true as const })), verifyCode: vi.fn(async () => ({ ok: true as const })) });
+const authenticator = (): Authenticator & SignOut => ({ signOut: vi.fn(async () => undefined), sendCode: vi.fn(async () => ({ ok: true as const })), verifyCode: vi.fn(async () => ({ ok: true as const })) });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 describe('ExcluirConta', () => {
@@ -35,6 +35,7 @@ describe('ExcluirConta', () => {
     expect(url).toBe('/api/profile/delete');
     expect(JSON.parse(init.body as string)).toEqual({ confirmation: 'excluir', code: '123456' });
     expect(onDelete).toHaveBeenCalled();
+    expect(aut.signOut).toHaveBeenCalledOnce();
   });
 
   it('a wrong code shows the notice and does not sign out', async () => {
@@ -50,7 +51,7 @@ describe('ExcluirConta', () => {
   });
 
   it('a failure to send the code shows up as an alert', async () => {
-    const aut: Authenticator = { sendCode: async () => ({ ok: false, message: 'Não deu para enviar o código agora.' }), verifyCode: async () => ({ ok: true }) };
+    const aut: Authenticator & SignOut = { signOut: async () => undefined, sendCode: async () => ({ ok: false, message: 'Não deu para enviar o código agora.' }), verifyCode: async () => ({ ok: true }) };
     const user = userEvent.setup();
     render(<DeleteProfile email="a@b.com" authenticator={aut} />);
     await user.type(screen.getByLabelText(/Digite "excluir"/), 'excluir');

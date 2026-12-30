@@ -122,7 +122,7 @@ describe('without a connection, every writer says so and can be tried again', ()
   });
 
   it('account deletion', async () => {
-    const authenticator = { sendCode: async () => ({ ok: true as const }), verifyCode: async () => ({ ok: true as const }) };
+    const authenticator = { signOut: async () => undefined, sendCode: async () => ({ ok: true as const }), verifyCode: async () => ({ ok: true as const }) };
     const user = userEvent.setup();
     render(<DeleteProfile email="a@b.com" authenticator={authenticator} send={offline} onDelete={vi.fn()} />);
     await user.type(screen.getByLabelText(/Digite "excluir"/), 'excluir');
