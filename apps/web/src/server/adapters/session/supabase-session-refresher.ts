@@ -5,7 +5,11 @@ interface Config {
   url: string;
   publicKey: string;
   find?: typeof fetch;
+  waitMs?: number;
 }
+
+/** The library insists for 30 s when the service is down; the person is waiting for a page. */
+const WAIT_MS = 6000;
 
 /** Uses the public key only: the refresh token in the user's own cookie is the credential. Nothing is logged. */
 export class SupabaseSessionRefresher implements SessionRefresher {
@@ -23,8 +27,11 @@ export class SupabaseSessionRefresher implements SessionRefresher {
         },
       },
     });
-    await client.auth.getSession(); // Renews it when it has expired, and writes what changed to `setAll`.
-    return result;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((resolve) => { timer = setTimeout(resolve, this.config.waitMs ?? WAIT_MS); });
+    // `getSession` renews it when it has expired, and writes what changed to `setAll`.
+    await Promise.race([client.auth.getSession(), limit]).finally(() => clearTimeout(timer));
+    return { cookies: [...result.cookies], headers: { ...result.headers } };
   }
 }
 

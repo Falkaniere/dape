@@ -25,6 +25,13 @@ describe('SupabaseSessionRefresher', () => {
     expect(r.cookies).toMatchObject([{ name: NAME, value: '', options: { maxAge: 0 } }]);
   });
 
+  it('with the service down, gives up soon and leaves the session as it is', async () => {
+    const refresher = new SupabaseSessionRefresher({ url: 'https://abc.supabase.co', publicKey: 'public', waitMs: 50, find: async () => { throw new TypeError('fetch failed'); } });
+    const startedAt = performance.now();
+    expect(await refresher.refresh(cookies)).toEqual({ cookies: [], headers: {} });
+    expect(performance.now() - startedAt).toBeLessThan(1000);
+  });
+
   it('without a session cookie there is nothing to ask', async () => {
     const find = vi.fn();
     expect((await build(find as never).refresh({ other: 'x' })).cookies).toEqual([]);
