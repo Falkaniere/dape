@@ -75,6 +75,9 @@ describe('registryMatches: incomes', () => {
     expect(ids(s({ incomes: [salary], transactions: [received] }), income({ date: d('2027-02-26') }))).toEqual(['salary 2027-03']);
     expect(ids(s({ incomes: [salary], transactions: [received] }), income({ date: d('2027-02-08') }))).toEqual([]);
   });
+  it('a blank name is no name', () => {
+    expect(registryMatches(s({ incomes: [{ ...salary, description: ' ' }] }), income())).toMatchObject([{ id: 'salary', name: null }]);
+  });
   it('without a name registered, says so', () => {
     const { id, type, amount, floor, day, referenceMonth, end } = salary;
     expect(registryMatches(s({ incomes: [{ id, type, amount, floor, day, referenceMonth, start, end }] }), income())[0]?.name).toBeNull();

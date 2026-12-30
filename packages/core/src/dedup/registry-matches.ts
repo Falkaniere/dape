@@ -62,7 +62,7 @@ function incomeCandidates(s: Snapshot, entry: RegistryEntry, month: ReferenceMon
     const enough = entry.amount * 5 >= expected.amount * 4;
     const notTooMuch = expected.source === 'floor' || entry.amount * 5 <= expected.amount * 6;
     if (!enough || !notTooMuch) return [];
-    const name = i.description ?? null;
+    const name = i.description?.trim() || null;
     return [candidate(entry, { kind: 'income', id: i.id, name, referenceMonth: month, amount: expected.amount, dueAt: expected.date }, name !== null && sharesName(name, entry.description))];
   });
 }
