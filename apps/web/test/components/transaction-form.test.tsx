@@ -87,6 +87,23 @@ describe('FormularioLancamento', () => {
     expect(JSON.parse((send.mock.calls[1] as [string, RequestInit])[1].body as string).confirm_anyway).toBe(true);
     expect(await screen.findByText(/Salvei: ok/)).toBeInTheDocument();
   });
+  it('something already registered (409) asks which one it is, and keeps the earlier "Lançar mesmo assim"', async () => {
+    const match = { kind: 'bill', id: 'rent', name: 'Aluguel', reference_month: '2027-01', amount: 80000, due_at: '2027-01-20' };
+    const send = vi.fn()
+      .mockResolvedValueOnce(response(409, { suspicions: ['"Pix"'] }))
+      .mockResolvedValueOnce(response(409, { error: { message: 'x' }, matches: [match] }))
+      .mockResolvedValueOnce(response(201, { transaction_id: 'L2', summary: 'ok', effects: [] }));
+    const user = userEvent.setup();
+    render(<TransactionForm paymentMethods={paymentMethods} send={send as never} />);
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await user.click(await screen.findByRole('button', { name: 'Lançar mesmo assim' }));
+    await user.click(await screen.findByRole('button', { name: 'Sim, é esse' }));
+    const sent = send.mock.calls.map((c) => JSON.parse((c as [string, RequestInit])[1].body as string) as Record<string, unknown>);
+    expect(sent.map((b) => [b['confirm_anyway'], b['registry']])).toEqual([[false, undefined], [true, undefined], [true, { id: 'rent', reference_month: '2027-01' }]]);
+    expect(await screen.findByText(/Salvei: ok/)).toBeInTheDocument();
+    expect(screen.queryByText(/Você já cadastrou/)).not.toBeInTheDocument();
+  });
   it('with the categories, asks for the one of an expense and sends it, also one of the user', async () => {
     const send = vi.fn(async () => response(201, { transaction_id: 'L1', summary: 'x', effects: [] }));
     const user = userEvent.setup();

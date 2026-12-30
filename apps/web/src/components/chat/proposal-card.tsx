@@ -8,10 +8,13 @@ import type { CreatedTransaction, PaymentMethodOption } from '../accounts/transa
 import { categoryLabel } from '@/categories';
 import type { CategoryOption } from '@/categories';
 import type { ProposalCardData } from '@/server/use-cases/ai/proposal-card';
+import type { RegistryMatchView } from '@/server/use-cases/proposals/registry-question';
 import { dayAndMonth } from '../day-wording';
 import { shortBrl } from '../money';
 import { CheckIcon, WarningIcon } from '../now/icons';
 import { Button } from '../button';
+import { RegistryQuestion } from '../registry-question';
+import type { RegistryReply } from '../registry-question';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 import { CategoryPicker } from './category-picker';
 import { fitsInWords, overCeilingInWords } from './proposal-wording';
@@ -46,6 +49,7 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
   const [correctedSummary, setCorrectedSummary] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<{ matches: RegistryMatchView[]; anyway: boolean } | null>(null);
   // Opening, closing and saving a correction unmount the focused button: keyboard focus moves to what replaced it.
   const focusTarget = useRef<HTMLElement | null>(null);
   const moveFocus = useRef(false);
@@ -57,24 +61,25 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
     focusTarget.current?.focus();
   }, [state]);
 
-  async function confirm(anyway = false) {
+  async function confirm(anyway = false, registry?: RegistryReply) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const r = await requestJson<{ transaction_id: string; suspicions: string[] }>(send, `/api/proposals/${card.id}/confirm`, {
+    const r = await requestJson<{ transaction_id: string; suspicions: string[]; matches: RegistryMatchView[] }>(send, `/api/proposals/${card.id}/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key.current },
-      body: JSON.stringify({ confirm_anyway: anyway, ...(category !== originalCategory && { category }) }),
+      body: JSON.stringify({ confirm_anyway: anyway, ...(category !== originalCategory && { category }), ...(registry !== undefined && { registry }) }),
     });
     const { body } = r;
     setBusy(false);
+    setRegistered(r.status === 409 && body.matches ? { matches: body.matches, anyway } : null);
     if (r.status === 201 || r.status === 200) {
       setTransactionId(body.transaction_id ?? null);
       setState('confirmed');
       onChange?.();
     } else if (r.status === 409 && body.suspicions) {
       setError(`Parece que isso já foi lançado: ${body.suspicions.join(' ')}`);
-    } else setError(body.error?.message ?? 'Não deu para confirmar agora.');
+    } else if (!body.matches) setError(body.error?.message ?? 'Não deu para confirmar agora.');
   }
 
   function corrected(saved: CreatedTransaction) {
@@ -87,6 +92,7 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
 
   function toggleCorrection(open: boolean) {
     setError(null);
+    setRegistered(null);
     moveFocus.current = true;
     setState(open ? 'correcting' : 'pending');
   }
@@ -137,7 +143,8 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
           )}
         </>
       )}
-      {state === 'pending' && (
+      {state === 'pending' && registered !== null && <RegistryQuestion matches={registered.matches} busy={busy} onAnswer={(reply) => void confirm(registered.anyway, reply)} />}
+      {state === 'pending' && registered === null && (
         <div className="flex gap-2">
           <Button type="button" className="h-12 flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
           <button type="button" className={`${BUTTON_CONTORNO} h-12 flex-1`} disabled={busy} onClick={() => toggleCorrection(true)} ref={takeFocus}>Corrigir</button>

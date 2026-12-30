@@ -8,7 +8,10 @@ import type { CategoryOption } from '@/categories';
 import { Button } from '../button';
 import { CategoryField } from '../category-field';
 import { dayAndMonth } from '../day-wording';
+import { RegistryQuestion } from '../registry-question';
+import type { RegistryReply } from '../registry-question';
 import { BUTTON_CONTORNO, BUTTON_TEXT, FIELD, LABEL, TITLE_SECAO } from '../styles';
+import type { RegistryMatchView } from '@/server/use-cases/proposals/registry-question';
 import type { TransactionDraft, UnreadField } from '@/server/validation/transaction-input';
 
 export interface PaymentMethodOption {
@@ -59,6 +62,8 @@ export function TransactionForm({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<string[] | null>(null);
+  const [registered, setRegistered] = useState<{ matches: RegistryMatchView[]; confirmAnyway: boolean } | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [created, setCreated] = useState<CreatedTransaction | null>(null);
   const [undone, setUndone] = useState(false);
   const [type, setType] = useState(initial.type ?? 'expense');
@@ -90,15 +95,16 @@ export function TransactionForm({
     </>
   );
 
-  async function save(e: FormEvent<HTMLFormElement>, confirmAnyway = false) {
-    e.preventDefault();
-    if (sending) return;
-    const f = new FormData(e.currentTarget);
+  /** `confirmAnyway`: it is not a duplicate. `registry`: whether it is something already registered. */
+  async function save(confirmAnyway = false, registry?: RegistryReply) {
+    if (sending || form.current === null) return;
+    const f = new FormData(form.current);
     const text = (k: string) => String(f.get(k) ?? '').trim() || null;
     setSending(true);
     setError(null);
     setDuplicate(null);
-    const r = await requestJson<{ transaction_id: string; summary: string; effects: string[]; suspicions: string[]; repeated?: boolean }>(send, '/api/transactions', {
+    setRegistered(null);
+    const r = await requestJson<{ transaction_id: string; summary: string; effects: string[]; suspicions: string[]; matches: RegistryMatchView[]; repeated?: boolean }>(send, '/api/transactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -106,6 +112,7 @@ export function TransactionForm({
         description: String(f.get('description') ?? ''), date_text: text('date'), payment_method_id: text('paymentMethod'), destination_id: null, installments_text: text('installments'),
         interest_text: text('interest'), category: sameType ? (categories === undefined ? (initial.category ?? null) : category) : null, reversed_transaction_id: null,
         link_id: keepLink ? linkId : null, nickname_counterpart: keepCounterpart ? counterpart : null,
+        ...(registry !== undefined && { registry }),
         ...(replacesProposalId !== undefined && { replaces_proposal_id: replacesProposalId }),
         ...(replacesTransactionId !== undefined && { replaces_transaction_id: replacesTransactionId }),
       }),
@@ -122,7 +129,13 @@ export function TransactionForm({
       onSaved?.(saved);
       onChange?.();
     } else if (r.status === 409 && body.suspicions) setDuplicate(body.suspicions);
+    else if (r.status === 409 && body.matches) setRegistered({ matches: body.matches, confirmAnyway });
     else setError(body.error?.message ?? 'Não deu para salvar agora.');
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void save();
   }
 
   async function undo() {
@@ -137,7 +150,7 @@ export function TransactionForm({
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
       <h2 id={`${id}-title`} className={TITLE_SECAO}>{title}</h2>
-      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-2">
         {!isKnownExpense && typeField}
         <label htmlFor={`${id}-amount`} className={LABEL}>Valor</label>
         <input id={`${id}-amount`} className={FIELD} name="amount" inputMode="decimal" placeholder="84,90" defaultValue={initial.amountText} required />
@@ -184,11 +197,12 @@ export function TransactionForm({
         {duplicate && (
           <div role="alert" className="flex flex-col gap-2 rounded-xl bg-sky px-4 py-3">
             <p className="m-0">Parece que isso já foi lançado: {duplicate.join(' ')}</p>
-            <Button type="button" onClick={(ev) => void save({ preventDefault: () => undefined, currentTarget: ev.currentTarget.form } as unknown as FormEvent<HTMLFormElement>, true)}>
+            <Button type="button" onClick={() => void save(true)}>
               Lançar mesmo assim
             </Button>
           </div>
         )}
+        {registered && <RegistryQuestion matches={registered.matches} busy={sending} onAnswer={(reply) => void save(registered.confirmAnyway, reply)} />}
         {error !== null && <p role="alert" className="rounded-xl bg-sky px-4 py-3">{error}</p>}
       </form>
       {created && !undone && (
