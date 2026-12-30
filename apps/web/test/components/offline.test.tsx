@@ -70,7 +70,7 @@ describe('without a connection, every writer says so and can be tried again', ()
   });
 
   it('proposal card, confirming and undoing', async () => {
-    const card = { id: 'p1', status: 'pending' as const, transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null, category: null, counterpart: null, isToday: false, preview: null, correction: null };
+    const card = { id: 'p1', status: 'pending' as const, transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null, category: null, counterpart: null, isToday: false, preview: null, balanceNote: null, correction: null };
     const user = userEvent.setup();
     const pending = render(<ProposalCard card={card} send={offline} />);
     await user.click(screen.getByRole('button', { name: 'Está certo' }));

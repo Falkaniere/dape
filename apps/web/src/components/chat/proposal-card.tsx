@@ -134,6 +134,7 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
             {installments > 1 && <Row label="Parcelas">{preview === null ? `${installments}x` : `${installments}x de ${shortBrl(preview.installment)}`}</Row>}
             {preview !== null && preview.dueAt !== null && <Row label="Fatura">{installments > 1 ? 'Começa' : 'Entra'} na que vence em {dayAndMonth(preview.dueAt)}</Row>}
           </dl>
+          {card.balanceNote !== null && (waiting || state === 'confirmed') && <p className="m-0 text-[15px] leading-[1.35] text-muted">{card.balanceNote}</p>}
           {card.amount === null && <p className="m-0 text-muted">Falta o valor.</p>}
           {waiting && (fits !== null || over !== null) && (
             <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
