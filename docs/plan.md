@@ -351,7 +351,7 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 ### Storage, exportação, exclusão e retenção
 
 - **Bucket privado `documents`**, com caminho `{user_id}/{document_id}` e policy `(storage.foldername(name))[1] = (select auth.uid())::text`. A URL de upload é assinada com o JWT do usuário. 🔶 A validade dessa URL ainda precisa ser confirmada.
-- **Arquivo apagado** até 24 h depois de o lote ser decidido, ou em 7 dias se o lote for abandonado. A linha em `documents` fica, só com hash e datas.
+- **Arquivo apagado** até 48 h depois de o lote ser decidido (prazo de 24 h e limpeza uma vez por dia), ou em 7 dias se o lote for abandonado. A linha em `documents` fica, só com hash e datas.
 - **Exportar:** JSON com todas as tabelas, mais um CSV de lançamentos, gerado sob demanda e em streaming.
 - **Excluir conta:**
   1. apaga o prefixo do usuário no Storage;

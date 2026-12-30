@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { TERMS_VERSION } from '@/server/use-cases/ai/usage-control';
 import { createConnection } from '@/server/adapters/db/connection';
 import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
@@ -73,7 +74,7 @@ describe('chat (integration, fake AI)', () => {
   });
 
   it('"mercado 84,90" → proposta pendente → confirmar → o Mapa muda (versao_dados +1)', async () => {
-    await executor.withUserDbTransaction(CLAIMS, (tx) => chat.usage.usage.acceptConsent(tx, 'v1'), { write: true });
+    await executor.withUserDbTransaction(CLAIMS, (tx) => chat.usage.usage.acceptConsent(tx, TERMS_VERSION), { write: true });
     const before = await version();
     const r = await converse(chat, CLAIMS, 'mercado 84,90');
     expect(r.type).toBe('response');

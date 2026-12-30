@@ -21,22 +21,22 @@ function build(current = false) {
 
 describe('handleConsent', () => {
   it('without a session → 401', async () => {
-    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v1' }, credentials: { authorization: null, cookies: {} } })).status).toBe(401);
+    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v2' }, credentials: { authorization: null, cookies: {} } })).status).toBe(401);
   });
   it('accepts the current terms version and records the event', async () => {
     const m = build();
-    expect((await handleConsent(m.dep, { method: 'POST', body: { version: 'v1' }, credentials: good })).status).toBe(200);
-    expect(m.records).toEqual(['aceitar v1']);
+    expect((await handleConsent(m.dep, { method: 'POST', body: { version: 'v2' }, credentials: good })).status).toBe(200);
+    expect(m.records).toEqual(['aceitar v2']);
     expect(m.events).toEqual(['accept']);
   });
   it('already accepted: does not duplicate', async () => {
     const m = build(true);
-    await handleConsent(m.dep, { method: 'POST', body: { version: 'v1' }, credentials: good });
+    await handleConsent(m.dep, { method: 'POST', body: { version: 'v2' }, credentials: good });
     expect(m.records).toEqual([]);
   });
   it('old version or strange body → 422', async () => {
-    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v0' }, credentials: good })).status).toBe(422);
-    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v1', user_id: 'x' }, credentials: good })).status).toBe(422);
+    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v1' }, credentials: good })).status).toBe(422);
+    expect((await handleConsent(build().dep, { method: 'POST', body: { version: 'v2', user_id: 'x' }, credentials: good })).status).toBe(422);
   });
   it('DELETE retira o aceite', async () => {
     const m = build(true);

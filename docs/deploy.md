@@ -11,7 +11,7 @@ Passo a passo para colocar o app no ar. Tudo aqui é feito **por uma pessoa**, c
 ## 1. Supabase
 
 1. Crie o projeto na região **South America (São Paulo)**. Guarde a senha do banco no seu gerenciador de senhas.
-2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql`, `0003_*.sql` e `0005_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
+2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql`, `0003_*.sql` e de `0005_*.sql` a `0008_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
 3. **Bucket de documentos.** Em Storage, crie o bucket **privado** `documents` e a policy abaixo (cada usuário só enxerga a própria pasta `{user_id}/`):
 
    ```sql
@@ -22,7 +22,9 @@ Passo a passo para colocar o app no ar. Tudo aqui é feito **por uma pessoa**, c
 
 4. **Auth.** Em Authentication → Providers, deixe só **Email** com código OTP de 6 dígitos (desligue "Confirm email" por link e "Secure password change"). Em Email Templates, o template "Magic Link"/"Confirm signup" deve mostrar `{{ .Token }}`. Confira se o projeto usa chaves JWT assimétricas (JWKS): se sim, deixe `SUPABASE_JWT_SECRET` em branco; se ainda usa o segredo legado, preencha-o.
 5. **SMTP.** Em Authentication → SMTP Settings, use o SMTP do Resend (seção 3) para o e-mail de login não depender do limite do SMTP padrão do Supabase.
-6. Copie: URL do projeto, chave pública (publishable), chave `service_role` e a string de conexão do pooler em **modo transação** (porta 6543).
+6. **Conexão criptografada.** Em Database → Settings → SSL Configuration, ligue "Enforce SSL on incoming connections". O app já exige a criptografia do lado dele (`createConnection`); isso recusa qualquer outro cliente sem ela.
+7. **Backup.** O plano gratuito não tem backup diário. Passe para o Pro antes de abrir para outras pessoas. Ao ligar o backup, diga em `privacy.md` por quantos dias ele guarda dados já excluídos.
+8. Copie: URL do projeto, chave pública (publishable), chave `service_role` e a string de conexão do pooler em **modo transação** (porta 6543).
 
 ## 2. Anthropic
 
@@ -66,4 +68,4 @@ Verifique o domínio (registros SPF/DKIM), crie uma chave de API e use-a como se
 
 - T43: rodar a avaliação (`pnpm eval --rota texto --limite-usd 5 …`) e escolher modelo e effort.
 - T47: processar uma fatura real do Itaú com senha e rodar a avaliação de documentos.
-- T50: testers reais, medição de custo e, antes de abrir para outras pessoas, um canal de contato em `privacy.md` e a confirmação do prazo de retenção da Anthropic.
+- T50: testers reais, medição de custo e conferir de novo o prazo de retenção da Anthropic citado em `privacy.md` e em `ai-terms-v2.md`.

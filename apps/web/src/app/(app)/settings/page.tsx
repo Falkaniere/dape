@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { RichText } from '@/components/rich-text';
+import { AiConsent } from '@/components/settings/ai-consent';
 import { DataExport } from '@/components/settings/data-export';
 import { DeleteProfile } from '@/components/settings/delete-profile';
 import { TOUR_HREF } from '@/components/tour/steps';
 import { readContent } from '@/server/content/read-content';
+import { loadAiConsent } from '@/server/session/load-ai-consent';
 import { requireSession } from '@/server/session/user-data';
 import { BUTTON_CONTORNO, CARD, TITLE_SECAO } from '@/components/styles';
 
@@ -13,6 +15,7 @@ const SUMMARY = 'flex min-h-11 cursor-pointer items-center py-2 font-bold';
 
 export default async function Page() {
   const claims = await requireSession();
+  const consented = await loadAiConsent();
   return (
     <main className="flex-1 bg-mist pb-[72px] lg:pb-0">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pt-3 pb-8 lg:pt-8">
@@ -22,6 +25,7 @@ export default async function Page() {
           <p className="m-0 leading-[1.4]">Um passeio rápido pelas telas, em menos de um minuto.</p>
           <Link href={TOUR_HREF} className={`${BUTTON_CONTORNO} self-start`}>Ver o tour</Link>
         </section>
+        <AiConsent terms={readContent('ai-terms-v2')} consented={consented} />
         <DataExport />
         <section aria-labelledby="title-texts" className={CARD}>
           <h2 id="title-texts" className={TITLE_SECAO}>Privacidade e termos</h2>
