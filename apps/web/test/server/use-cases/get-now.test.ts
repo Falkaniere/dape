@@ -61,6 +61,11 @@ describe('getNow', () => {
     expect(h.left).toBeGreaterThan(0);
     expect(h.monthShortfall).toEqual({ referenceMonth: '2027-01', endBalance: reais(-85), estimate: 0 });
   });
+  it('still says it on the closing day, when the statement shown is already the next one', () => {
+    const h = statementOf(aboveCeilingSnapshot, d('2027-01-25'));
+    expect(h.referenceMonth).toBe('2027-03');
+    expect(h.monthShortfall).toMatchObject({ referenceMonth: '2027-02', endBalance: reais(-407) });
+  });
 
   it('sums the cards due in the same month and names the statement already closed', () => {
     const s: Snapshot = {
