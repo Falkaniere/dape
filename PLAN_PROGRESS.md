@@ -711,3 +711,14 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Comportamento:** `/` leva para `/now`. Antes, quem estava com a sessão aberta via um 404; sem sessão, continua indo para `/sign-in`.
 - **DoD verificado:** o e2e novo falhou com o 404 e passou com a correção; lint, typecheck, testes unitários, build e `navigation.spec.ts`.
 - **Arquivos e testes:** `src/app/page.tsx` (`test/app/page.test.ts`), `e2e/navigation.spec.ts`.
+
+## Telas mais claras, parte 1: Agora e Gastos (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** Agora dentro do teto mostra um cartão com o ritmo ("Você gasta" × "Para caber") e como o mês terminaria; sem histórico, só o que cabe e o link para enviar a fatura. Acima do teto compara "Se parar hoje" × "No ritmo atual" e abre a Conversa com a pergunta escrita. Gastos diz o total que ainda cabe e usa "abaixo do teto" em tom neutro.
+- **DoD verificado:** testes unitários, typecheck, lint, test:db e e2e de Agora, Gastos, computador, tour e bloqueios de lançamento.
+- **Arquivos e testes:** `packages/core/src/statement/spending-pace.ts` (`perDay`), `get-now.ts`, `get-spending.ts`, `get-conversation.ts`, `components/now/*` (`pace-card.tsx` substitui `pace-warning.tsx`), `components/spending/*`, `components/chat/{cover-draft.ts,chat-client.tsx,message-field.tsx}`, `app/(app)/chat/*`, cada um com seu teste.
+- **Decisões:** "Para caber" continua dividindo pelos dias até o fechamento contando hoje, e "Você gasta" é a mediana por dia; no limite, os dois podem diferir por um dia. Com um mês anterior negativo, o cartão não elogia. O valor da pergunta não vai na URL.
+- **SOLID:** números calculados no core e nos casos de uso; componentes só apresentam.
+- **Aberto:** não testado em aparelho real.
+

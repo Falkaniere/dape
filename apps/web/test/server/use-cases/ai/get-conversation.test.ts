@@ -40,5 +40,6 @@ describe('getConversation', () => {
       conversations, snapshot: { load: async () => ({ snapshot: nowSnapshot, dataVersion: 1 }) }, ceilings: { load: async () => [] }, clock: { today: () => TODAY, now: () => new Date() },
     }, {} as Tx, 'new');
     expect(r.left).toBe(reais(323));
+    expect(r.dueMonth).toBe('2027-02');
   });
 });

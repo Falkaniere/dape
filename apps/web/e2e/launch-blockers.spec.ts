@@ -54,7 +54,7 @@ test('Agora says that the month ends below zero even when the next statement fit
   await page.goto(`${BRIEF_URL}/now`);
   await expect(page.getByText('Vai faltar dinheiro em janeiro')).toBeVisible();
   await expect(page.getByText(/O mês termina em/)).toContainText('−R$ 600');
-  await expect(page.getByText('Dentro do teto')).toBeHidden();
+  await expect(page.getByText('No ritmo atual, fica dentro do teto')).toBeHidden();
   await page.screenshot({ path: 'test-results/now-month-shortfall.png' });
 });
 

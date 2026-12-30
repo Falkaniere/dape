@@ -20,6 +20,8 @@ export interface SpendingPace {
   /** How many closed cycles it is based on (1 to 3). */
   cycles: number;
   perCycle: Cents;
+  /** The median of one day, which `upcoming` repeats over the days left. */
+  perDay: Cents;
   /** From tomorrow until the end of the current cycle. */
   upcoming: Cents;
 }
@@ -37,7 +39,8 @@ function paceOf(history: readonly CycleSpending[], daysLeft: number): SpendingPa
   const recent = history.slice(0, CYCLES);
   const perCycle = medianOfRatios(recent.map((c) => ({ amount: c.amount, days: 1 })), 1);
   const upcoming = medianOfRatios(recent, daysLeft);
-  return perCycle === null || upcoming === null ? null : { cycles: recent.length, perCycle, upcoming };
+  const perDay = medianOfRatios(recent, 1);
+  return perCycle === null || perDay === null || upcoming === null ? null : { cycles: recent.length, perCycle, perDay, upcoming };
 }
 
 /** Date of the first purchase the user recorded by hand: before it, the app did not see everything. */

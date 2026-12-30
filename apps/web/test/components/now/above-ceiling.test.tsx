@@ -17,19 +17,21 @@ describe('AboveCeiling', () => {
     expect(screen.getByText('A fatura está em R$ 4.610. O teto é R$ 4.203.')).toBeInTheDocument();
     expect(screen.getByText('Até o teto, R$ 4.203')).toBeInTheDocument();
     expect(screen.getByText('R$ 407 além do teto')).toBeInTheDocument();
-    expect(screen.getByText(/Se a fatura fechar assim, fevereiro termina em/)).toHaveTextContent(
-      'Se a fatura fechar assim, fevereiro termina em −R$ 407. Cada real gasto no cartão antes de segunda, 25, aumenta essa falta.');
+    expect(screen.getByText('Fevereiro termina em')).toBeInTheDocument();
+    expect(screen.getByText('Se parar hoje').parentElement).toHaveTextContent('−R$ 407');
+    expect(screen.getByText('No ritmo atual').parentElement).toHaveTextContent('−R$ 1.619,75');
+    expect(screen.getByText(/O ritmo é uma estimativa/)).toHaveTextContent('O ritmo é uma estimativa: cerca de R$ 110,25 por dia até segunda, 25.');
     expect(screen.getByRole('link', { name: 'Ver o que está pesando' })).toHaveAttribute('href', '/spending');
-    expect(screen.getByRole('link', { name: 'Planejar fevereiro na conversa' })).toHaveAttribute('href', '/chat');
+    expect(screen.getByRole('link', { name: 'Perguntar como cobrir os R$ 407' })).toHaveAttribute('href', '/chat?ask=cover');
   });
-  it('says in sight how much of the ceiling is an estimate, and opens the sum that gives it', () => {
+  it('without history says only how the month ends if nothing else is bought', () => {
+    render(<AboveCeiling highlight={{ ...highlight, pace: null }} />);
+    expect(screen.getByText('Se parar hoje')).toBeInTheDocument();
+    expect(screen.queryByText('No ritmo atual')).not.toBeInTheDocument();
+  });
+  it('says in sight how much of the ceiling is an estimate', () => {
     render(<AboveCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);
     expect(screen.getByText('Estimativa: o teto já desconta R$ 474 de gastos fora do cartão.')).toBeInTheDocument();
-    expect(screen.getByText('Entra em fevereiro')).toBeInTheDocument();
-  });
-  it('with statements of more than one card, speaks of all of them', () => {
-    render(<AboveCeiling highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY, overdue: false, partlyPaid: false }] }} />);
-    expect(screen.getByText(/Se as faturas fecharem assim/)).toBeInTheDocument();
   });
   it('with a ceiling below zero, says that the month already lacks money without the statement', () => {
     render(<AboveCeiling highlight={{ ...highlight, ceiling: reais(-100), current: reais(300), left: reais(-400) }} />);

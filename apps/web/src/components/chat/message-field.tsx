@@ -19,11 +19,13 @@ interface Props {
   /** Mostra o clipe "Enviar foto, PDF ou planilha". */
   onAnexar?: () => void;
   attachmentAberto?: boolean;
+  /** Already written when the Conversa opens. */
+  initialText?: string;
 }
 
 /** The design's message bar: paperclip, rounded field and yellow button with the arrow. */
-export function MessageField({ ref, onSend, disabled = false, waiting = null, onAnexar, attachmentAberto = false }: Props) {
-  const [text, setText] = useState('');
+export function MessageField({ ref, onSend, disabled = false, waiting = null, onAnexar, attachmentAberto = false, initialText = '' }: Props) {
+  const [text, setText] = useState(initialText);
   const blocked = disabled || waiting !== null;
   const field = useRef<HTMLInputElement>(null);
 

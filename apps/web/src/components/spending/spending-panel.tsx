@@ -19,7 +19,7 @@ import { PersonSection } from './person-section';
 import { TransactionList } from './transaction-list';
 import { TransactionRow } from './transaction-row';
 import { usePost } from '../use-post';
-import { headline, periodInWords, totalInWords } from './wording';
+import { headline, leftInTotal, periodInWords, totalInWords } from './wording';
 
 type Open =
   | { type: 'ceiling'; category: SpendingCategory | null }
@@ -49,12 +49,14 @@ export function SpendingPanel({ spending, discrepancies = [], today, paymentMeth
   };
   const undoPayment = usePost(send, () => finish('Pagamento desfeito.'));
   const { categories, categoryOptions: options, people } = spending;
+  const total = leftInTotal(spending);
   const accounts = paymentMethods.filter((m) => m.type === 'account');
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-3 pb-8 lg:pt-6">
       <p className="m-0 pb-1.5 text-base text-muted">{periodInWords(spending)}</p>
       <h1 className="m-0 pb-4 font-heading text-[32px] leading-[1.15] font-bold text-balance break-words">{headline(spending)}</h1>
+      {total !== null && <p className="m-0 -mt-2 pb-4 text-base leading-[1.45]">{total}</p>}
       <p role="status" className={done === null ? 'sr-only' : 'm-0 mb-3 rounded-xl bg-sky px-4 py-3'}>{done}</p>
       <DiscrepancyList discrepancies={discrepancies} onChanged={() => router.refresh()} send={send} />
       {categories.length > 0 && (

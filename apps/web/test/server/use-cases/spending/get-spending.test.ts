@@ -12,6 +12,10 @@ const withTx = (...more: Snapshot['transactions']) => ({ transactions: [...nowSn
 const debt = { id: 'debt', transactionId: 'brother', amount: reais(240), combinedDate: null, paidOffAt: null };
 
 describe('getSpending', () => {
+  it('says how much still fits in total, the same number as Agora', () => {
+    expect(of().left).toBe(reais(323));
+    expect(of({ cards: [], statements: [], installments: [], transactions: [] }).left).toBeNull();
+  });
   it('gives the numbers of the approved screen, the categories over the ceiling first', () => {
     const view = of();
     expect(view.categories.map((x) => [x.label, x.spent, x.ceiling])).toEqual([

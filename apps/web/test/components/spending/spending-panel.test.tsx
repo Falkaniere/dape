@@ -31,6 +31,10 @@ describe('SpendingPanel', () => {
     const text = document.body.textContent;
     expect(text.indexOf('Saída planejada')).toBeLessThan(text.indexOf('De Irmão: R$ 240'));
   });
+  it('says under the title what still fits in total and who used the room of the others', () => {
+    show();
+    expect(screen.getByText('No total, ainda cabem R$ 323 nesta fatura. Mercado e Comer fora já usaram R$ 142 do espaço das outras.')).toBeInTheDocument();
+  });
   it('tapping a category changes its ceiling, closes and reloads', async () => {
     const send = show();
     await userEvent.click(screen.getByRole('button', { name: /^Mercado/ }));
