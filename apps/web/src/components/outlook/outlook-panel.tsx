@@ -45,7 +45,10 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
     <>
       <div className="px-5 pt-3 pb-3">
         <h1 className="m-0 pb-1.5 font-heading text-[28px] leading-[1.15] font-bold lg:text-[42px]">{headline}</h1>
-        <p className="m-0 text-base leading-[1.35] text-muted">{basisInWords(outlook)}</p>
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          <p className="m-0 text-base leading-[1.35] text-muted">{basisInWords(outlook)}</p>
+          {atCeiling !== null && <p className="m-0 hidden lg:flex items-center gap-2.5 text-base"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-plum" />{scenarioInWords(atCeiling)}</p>}
+        </div>
         {missingFromEstimate(estimate).map((text) => <p key={text} className="m-0 mt-3 rounded-xl bg-white px-4 py-3 text-[15px] leading-[1.4]">{text}</p>)}
       </div>
       <div data-layout="phone" className="lg:hidden">
@@ -58,7 +61,6 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
         <div className="px-5"><OutlookTable steps={steps} marks={marks} index={index} onSelect={selectInTable} /></div>
       </div>
       <div data-layout="wide" className="hidden flex-col gap-4 px-5 lg:flex">
-        {atCeiling !== null && <p className="m-0 flex items-center gap-2.5 text-base"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-plum" />{scenarioInWords(atCeiling)}</p>}
         <OutlookChart outlook={outlook} label={label} onSelect={setChosen} wide />
         <OutlookWideTable steps={steps} marks={marks} index={index} onSelect={selectInTable} />
       </div>

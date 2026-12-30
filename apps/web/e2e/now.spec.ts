@@ -31,6 +31,12 @@ test('Agora shows how much still fits and an expense above it turns the screen i
 
   await page.getByRole('button', { name: 'Lançar gasto' }).click();
   const sheet = page.getByRole('dialog', { name: 'Lançar gasto' });
+  await expect(sheet.getByText('Entra na fatura que vence em 5 de fevereiro.')).toBeVisible();
+  await expect(sheet.getByLabel('Parcelas (opcional)')).toBeHidden();
+  await page.screenshot({ path: 'test-results/now-sheet.png' });
+  await sheet.getByText('Mais detalhes: data, categoria, parcelas').click();
+  await expect(sheet.getByLabel('Parcelas (opcional)')).toBeVisible();
+  await page.screenshot({ path: 'test-results/now-sheet-details.png' });
   await sheet.getByLabel('Valor').fill('730');
   await sheet.getByLabel('O que foi').fill('Loja');
   await sheet.getByRole('button', { name: 'Salvar' }).click();

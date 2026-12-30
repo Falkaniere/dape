@@ -44,7 +44,7 @@ const NO_CARD_BALANCE: Guide = {
   why: 'A conta parte do dinheiro que você tem hoje.',
 };
 
-const ACTION = 'mt-2 min-h-13 text-[17px]';
+const ACTION = 'min-h-13 w-full text-[17px]';
 
 function Row({ label, value }: { label: string; value: string | null }) {
   return (
@@ -61,7 +61,7 @@ export function MissingData({ highlight: { missing, known, monthEnd, usesCard },
   const { income, bills, balance } = known;
   const withCard = missing.includes('card') || missing.includes('card_account') ? null : 'cadastrado';
   return (
-    <div className="flex flex-col gap-4 px-5 pt-3">
+    <div className="flex flex-1 flex-col gap-4 px-5 pt-3 xl:flex-none">
       <h2 className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">{title}</h2>
       <p className="m-0 text-base leading-[1.5]">{why}</p>
       <ul className="m-0 list-none border-t border-line p-0">
@@ -76,9 +76,11 @@ export function MissingData({ highlight: { missing, known, monthEnd, usesCard },
           {monthEnd.estimate > 0 && ` ${estimateInWords(monthEnd.estimate)}`}
         </p>
       )}
-      {action.href === undefined
-        ? <Button className={ACTION} onClick={onAddCard}>{action.label}</Button>
-        : <Link href={action.href} className={`${ACTION} flex items-center justify-center rounded-xl bg-accent px-6 font-bold text-plum no-underline`}>{action.label}</Link>}
+      <div className="mt-auto pt-2 xl:mt-0">
+        {action.href === undefined
+          ? <Button className={ACTION} onClick={onAddCard}>{action.label}</Button>
+          : <Link href={action.href} className={`${ACTION} flex items-center justify-center rounded-xl bg-accent px-6 font-bold text-plum no-underline`}>{action.label}</Link>}
+      </div>
     </div>
   );
 }

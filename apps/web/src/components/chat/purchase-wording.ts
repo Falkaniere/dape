@@ -24,6 +24,8 @@ export interface PurchaseRow {
   /** `amount` is null when no negative month gets worse. */
   worst: { months: string; amount: string | null; negative: boolean };
   back: string;
+  /** The balance comes back after it would without the purchase. */
+  later: boolean;
 }
 
 const isNegative = ({ alreadyNegative, runsOut }: BalanceImpact['turns']): boolean => alreadyNegative || runsOut !== null;
@@ -45,6 +47,14 @@ function howInWords({ kind, nInstallments, installment, date }: PurchaseOption, 
   return kind === 'now' ? `À vista ${method}, agora` : `À vista ${method} em ${monthFrom(from, date.slice(0, 7) as ReferenceMonth)}`;
 }
 
+/** A negative balance that comes back after `without` does, or never. */
+function comesBackLater({ turns }: BalanceImpact, without: BalanceImpact): boolean {
+  if (!isNegative(turns)) return false;
+  if (!isNegative(without.turns)) return true;
+  if (without.turns.recovers === null) return false;
+  return turns.recovers === null || turns.recovers > without.turns.recovers;
+}
+
 /** The payment falls after the last month: the comparison did not see it. */
 const isUnseen = (o: PurchaseOption): boolean => o.firstMonth === null;
 
@@ -53,10 +63,10 @@ export function purchaseRows(simulation: PurchaseSimulation): PurchaseRow[] {
   const { comparison } = simulation;
   const { from, without, options, later } = comparison;
   return [
-    { how: 'Sem a compra', note: 'para comparar', worst: worstInWords(without, from), back: backInWords(without, comparison) },
+    { how: 'Sem a compra', note: 'para comparar', worst: worstInWords(without, from), back: backInWords(without, comparison), later: false },
     ...options.map((o): PurchaseRow => {
       if (isUnseen(o)) {
-        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta conta', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}` };
+        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta conta', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}`, later: false };
       }
       const atOnce = o.turns.alreadyNegative && !without.turns.alreadyNegative ? 'fica negativo na hora; volta: ' : '';
       const kept = !o.worsens && o.lowest.endBalance < 0;
@@ -65,6 +75,7 @@ export function purchaseRows(simulation: PurchaseSimulation): PurchaseRow[] {
       return {
         how: howInWords(o, simulation), note: o.kind === 'later' && later === 'found' ? 'primeiro mês em que cabe' : null,
         worst: kept ? { months: 'nenhum mês negativo piora', amount: null, negative: false } : worstInWords(o, from), back: `${atOnce}${backInWords(o, comparison)}${ends}`,
+        later: comesBackLater(o, without),
       };
     }),
   ];

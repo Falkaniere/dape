@@ -10,14 +10,15 @@
   --color-sky-2: #E3EFF8;
   --color-sky-3: #A9C4D8;
   --color-mist: #F3F8FC;
-  --color-line: #C9D9E5;
+  --color-line: #D6E2EB;
   --color-line-light: #DCE7EF;
   --color-field-border: #6A8090;
   --color-muted: #69525C;
   --color-green: #1B6B4A;
   --color-alert: #A82E18;
-  --color-installments: #8A6070;
-  --color-green-soft: #CDE6D8;
+  --color-installments: #8A6372;
+  --color-green-soft: #CFE8DA;
+  --color-alert-soft: #F6D9D3;
   --font-heading: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
 }
@@ -37,6 +38,7 @@
 body {
   background: var(--color-sky);
   color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The ring is drawn outside the control, so its color follows the surface around it (the parent), not the control itself. */

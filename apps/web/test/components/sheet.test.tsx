@@ -25,4 +25,8 @@ describe('Sheet', () => {
     sheet.unmount();
     expect(screen.getByRole('button', { name: 'abrir' })).toHaveFocus();
   });
+  it('leaves the closing to its content when that has its own button', () => {
+    render(<Sheet label="Novo gasto" onDismiss={vi.fn()} closeInContent><p>conteúdo</p></Sheet>);
+    expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull();
+  });
 });
