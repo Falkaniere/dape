@@ -693,3 +693,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID / Clean Architecture:** o core aponta as candidatas; os casos de uso recusam sem resposta; a renovação fica atrás de `SessionRefresher`.
 - **Revisão antes do merge (superpowers):** renda cadastrada sem nome aparecia como "a renda , de R$ 3.000"; com duas linhas iguais no documento e uma desmarcada, a pergunta voltava na linha errada e não dava para anotar; "não" em uma linha não levava a pergunta para a outra; com o Supabase fora do ar, a página esperava até 30 s. Corrigidos com teste.
 - **Aberto:** renda recebida em partes menores que 80% do valor continua contando à parte. Lançamentos repetidos antes desta versão não são ligados ao cadastro: é preciso desfazer e lançar de novo. A duração da sessão no Supabase de produção não foi conferida. O clique em "Sair da conta" não está no e2e, porque o build do e2e não tem o endereço do Supabase. IA real, faturas reais e aparelhos reais continuam sem teste.
+
+## Endereço puro abre o app (branch `fix/root-page`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Comportamento:** `/` leva para `/now`. Antes, quem estava com a sessão aberta via um 404; sem sessão, continua indo para `/sign-in`.
+- **DoD verificado:** o e2e novo falhou com o 404 e passou com a correção; lint, typecheck, testes unitários, build e `navigation.spec.ts`.
+- **Arquivos e testes:** `src/app/page.tsx` (`test/app/page.test.ts`), `e2e/navigation.spec.ts`.

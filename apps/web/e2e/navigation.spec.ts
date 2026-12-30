@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signInAsNewUser } from './support';
 
 test('on /onboarding, "Começar" leads to /sign-in without a session', async ({ page }) => {
   await page.goto('/onboarding');
@@ -17,6 +18,16 @@ test('"Já tenho conta" opens the sign-in screen for a returning person', async 
 test('without a session, an app page redirects to /sign-in', async ({ page }) => {
   await page.goto('/outlook');
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('the bare address opens the app for who is signed in, and /sign-in for who is not', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await signInAsNewUser(context, 'e2e00000-0000-4000-8000-000000000095');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/(now|first-run)$/);
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await expect(page.getByText('This page could not be found.')).toHaveCount(0);
 });
 
 test('without a session, the API answers 401', async ({ request }) => {
