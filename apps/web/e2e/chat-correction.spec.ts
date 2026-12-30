@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { db, signInAsNewUser } from './support';
+import { TERMS_VERSION } from '../src/server/use-cases/ai/usage-control';
 
 const USER = 'e2e00000-0000-4000-8000-0000000000c1';
 const ACCOUNT = 'e2e00000-0000-4000-8000-0000000c1c01';
@@ -12,7 +13,7 @@ test.beforeAll(async () => {
   const sql = db();
   await sql`insert into auth.users (id, email) values (${USER}, 'correcao@test.dev') on conflict do nothing`;
   await sql`insert into app.accounts (id, user_id, name, type) values (${ACCOUNT}, ${USER}, 'Conta corrente', 'checking')`;
-  await sql`insert into app.consents (user_id, terms_version) values (${USER}, 'v1')`;
+  await sql`insert into app.consents (user_id, terms_version) values (${USER}, ${TERMS_VERSION})`;
   await sql`insert into app.conversations (id, user_id) values (${CONVERSATION}, ${USER})`;
   const older = Array.from({ length: 30 }, (_, i) => ({
     user_id: USER, conversation_id: CONVERSATION, role: i % 2 ? 'assistant' : 'user', text: `Mensagem ${i + 1}`, created_at: new Date(Date.UTC(2027, 0, 4, 12, i)),
@@ -64,4 +65,16 @@ test('Settings downloads the data', async ({ page, context }) => {
     await page.getByRole('link', { name }).click();
     expect(await (await download).failure()).toBeNull();
   }
+});
+
+test('Settings withdraws the AI acceptance and the conversation asks for it again', async ({ page, context }) => {
+  await signInAsNewUser(context, USER);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Retirar o aceite' }).click();
+  await expect(page.getByText('Aceite retirado.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/settings-ai-withdrawn.png', fullPage: true });
+  await page.getByRole('link', { name: 'Ler e aceitar na Conversa' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de conversar' })).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: 'Retirar o aceite' })).toHaveCount(0);
 });

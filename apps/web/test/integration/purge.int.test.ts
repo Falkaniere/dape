@@ -72,6 +72,22 @@ describe('retention and usage count (integration)', () => {
     expect(Object.keys(r).sort()).toEqual(['ai_usage', 'idempotency_keys', 'messages', 'proposals']);
   });
 
+  it('deletes a message older than 90 days even when a proposal came from it, and keeps the proposal and the recent message', async () => {
+    const D = 'd9999999-9999-4999-8999-999999999999';
+    const conversation = 'd9999999-1111-4000-8000-000000000001';
+    const old = 'd9999999-2222-4000-8000-000000000001';
+    const recent = 'd9999999-2222-4000-8000-000000000002';
+    await admin`insert into auth.users (id, email) values (${D}, 'd9@test.dev')`;
+    await admin`insert into app.conversations (id, user_id) values (${conversation}, ${D})`;
+    await admin`insert into app.messages (id, user_id, conversation_id, role, text, created_at) values
+      (${old}, ${D}, ${conversation}, 'user', 'old', now() - interval '91 days'), (${recent}, ${D}, ${conversation}, 'user', 'recent', now() - interval '89 days')`;
+    await admin`insert into app.proposals (user_id, message_id, data, status, created_at) values
+      (${D}, ${old}, '{}', 'expired', now() - interval '91 days'), (${D}, ${recent}, '{}', 'discarded', now() - interval '89 days')`;
+    await new PurgeRepositorySql(admin).purgeRecords();
+    expect((await admin`select id from app.messages where user_id = ${D}`).map((m) => m['id'])).toEqual([recent]);
+    expect((await admin`select message_id from app.proposals where user_id = ${D} order by created_at`).map((p) => p['message_id'])).toEqual([null, recent]);
+  });
+
   it('usagesInLastMinute counts only the user\'s recent rows', async () => {
     const C = 'c9999999-9999-4999-8999-999999999999';
     await admin`insert into auth.users (id, email) values (${C}, 'c9@test.dev')`;

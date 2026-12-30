@@ -4,7 +4,7 @@ import { createConnection } from '@/server/adapters/db/connection';
 import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
 import { AiUsageRepositorySql } from '@/server/adapters/db/ai-usage-repository-sql';
-import { withUsageControl } from '@/server/use-cases/ai/usage-control';
+import { TERMS_VERSION, withUsageControl } from '@/server/use-cases/ai/usage-control';
 
 const A = 'a7777777-7777-4777-8777-777777777777';
 let admin: DbConnection;
@@ -33,12 +33,12 @@ describe('AI consent and limit (integration)', () => {
   });
 
   it('aceitar/revogar o termo muda o consentimento vigente', async () => {
-    await run((tx) => dep.usage.acceptConsent(tx, 'v1'));
-    expect(await run((tx) => dep.usage.currentConsent(tx, 'v1'))).toBe(true);
+    await run((tx) => dep.usage.acceptConsent(tx, TERMS_VERSION));
+    expect(await run((tx) => dep.usage.currentConsent(tx, TERMS_VERSION))).toBe(true);
     expect(await run((tx) => dep.usage.currentConsent(tx, 'v0'))).toBe(false);
     await run((tx) => dep.usage.revokeConsent(tx));
-    expect(await run((tx) => dep.usage.currentConsent(tx, 'v1'))).toBe(false);
-    await run((tx) => dep.usage.acceptConsent(tx, 'v1'));
+    expect(await run((tx) => dep.usage.currentConsent(tx, TERMS_VERSION))).toBe(false);
+    await run((tx) => dep.usage.acceptConsent(tx, TERMS_VERSION));
   });
 
   it('reserve 600; the second 600 exceeds the limit of 1000 (zero calls); settlement records the real cost and releases the difference', async () => {

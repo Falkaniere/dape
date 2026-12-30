@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { BRIEF_URL, seedBrief } from './brief-seed';
 import { db, signInAsNewUser } from './support';
+import { TERMS_VERSION } from '../src/server/use-cases/ai/usage-control';
 
 const CONVERSATION = 'e2e00080-0000-4000-8000-0000000d0001';
 const GROCERIES = 'e2e00080-0000-4000-8000-0000000e0001';
@@ -13,7 +14,7 @@ test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 test.beforeAll(async () => {
   const sql = db();
   brief = await seedBrief(sql, 'e2e00080');
-  await sql`insert into app.consents (user_id, terms_version) values (${brief.user}, 'v1')`;
+  await sql`insert into app.consents (user_id, terms_version) values (${brief.user}, ${TERMS_VERSION})`;
   await sql`insert into app.conversations (id, user_id) values (${CONVERSATION}, ${brief.user})`;
   await sql`insert into app.messages (id, user_id, conversation_id, role, text, created_at) values (${GROCERIES}, ${brief.user}, ${CONVERSATION}, 'user', 'mercado 84,90', '2027-01-13T12:00:00Z')`;
   const data = {

@@ -33,7 +33,7 @@ export function Consent({ terms, version, send = (...a) => fetch(...a) }: { term
       <form onSubmit={(e) => void accept(e)} className="flex flex-col gap-3">
         <label className="flex min-h-11 items-start gap-3 leading-[1.4]">
           <input type="checkbox" className="mt-0.5 size-5 flex-none accent-plum" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-          <span>Li e aceito que meus textos, fotos e PDFs passem pela IA da Anthropic.</span>
+          <span>Li e aceito que meus textos, fotos, PDFs e os números usados nas respostas passem pela IA da Anthropic.</span>
         </label>
         <Button type="submit" className="h-[52px] text-lg" disabled={!accepted || sending}>Aceitar e continuar</Button>
         {error !== null && <p role="alert" className="rounded-xl border border-line bg-white px-4 py-3">{error}</p>}

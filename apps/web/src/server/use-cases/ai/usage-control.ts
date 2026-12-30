@@ -3,7 +3,7 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { Clock } from '../../ports/clock';
 import type { UsageDetail, AiUsageRepository } from '../../ports/ai-usage-repository';
 
-export const TERMS_VERSION = 'v1';
+export const TERMS_VERSION = 'v2';
 
 export interface UsageDependencies {
   usage: AiUsageRepository;

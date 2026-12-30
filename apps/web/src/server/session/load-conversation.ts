@@ -12,7 +12,7 @@ export async function loadConversation(): Promise<LoadedConversation> {
   const claims = await requireSession();
   const { chat } = chatDependencies();
   const consented = await chat.executor.withUserDbTransaction(claims, (tx) => verifyConsent(chat.usage, tx));
-  if (!consented) return { consented, terms: readContent('ai-terms-v1'), version: TERMS_VERSION };
+  if (!consented) return { consented, terms: readContent('ai-terms-v2'), version: TERMS_VERSION };
   const conversation = await chat.executor.withUserDbTransaction(
     claims,
     (tx) => getConversation({ conversations: chat.conversations, ...chat.tools.numbers }, tx, chat.ids()),
