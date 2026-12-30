@@ -20,7 +20,7 @@ describe('RichText', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(container).toHaveTextContent('<img src=x>');
   });
-  it.each(['ai-terms-v1', 'privacy', 'terms'] as const)('%s shows no leftover markup', (name) => {
+  it.each(['ai-terms-v2', 'privacy', 'terms'] as const)('%s shows no leftover markup', (name) => {
     const { container } = render(<RichText text={readFileSync(resolve(import.meta.dirname, `../../src/content/${name}.md`), 'utf8')} />);
     expect(container.textContent).not.toMatch(/\*\*|^#|\n#|^>|\n- /);
   });

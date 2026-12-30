@@ -454,6 +454,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar.
 
+## Segurança e privacidade (branch `fix/security-privacy`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Comportamento:**
+  - O app exige conexão criptografada com o banco; só um banco na própria máquina fica de fora. `sslmode=verify-ca` ou `verify-full` na URL continuam valendo.
+  - Ajustes tem "Uso da IA": o termo, se ele está aceito e "Retirar o aceite". Aceitar de novo é na Conversa.
+  - Política e termo dizem tudo o que vai para a Anthropic, os prazos dela, os fornecedores, o acesso técnico de quem administra e o contato. O termo passou para a versão `v2`: quem aceitou a `v1` aceita de novo.
+  - O prazo dos arquivos passou de 24 para até 48 horas no texto, porque a limpeza roda uma vez por dia.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e (`chat-correction.spec.ts`: retirar o aceite desliga a Conversa). Conexão testada com um Postgres local com TLS (TLSv1.3).
+- **Arquivos e testes:** `adapters/db/connection.ts`, `session/load-ai-consent.ts`, `components/settings/ai-consent.tsx`, `content/{ai-terms-v2,privacy}.md`, com os testes de cada um. `settings/page.tsx` só liga as peças (e2e).
+- **Decisões:** `require` criptografa, mas não confere o certificado: o do Supabase é assinado por uma autoridade própria. Para conferir, use `sslmode=verify-full` com `sslrootcert`.
+- **Aberto:** não testado contra o pooler real do Supabase. Falta ligar "Enforce SSL" e passar para o plano com backup, nos painéis.
+
 ## Tour do app no primeiro acesso (branch `feat/first-access-tour`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Desenho em `docs/superpowers/specs/2026-12-30-first-access-tour-design.md`. Sem migração.

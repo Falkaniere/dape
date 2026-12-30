@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { TERMS_VERSION } from '@/server/use-cases/ai/usage-control';
 import { createConnection } from '@/server/adapters/db/connection';
 import type { DbConnection } from '@/server/adapters/db/connection';
 import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db-transaction';
@@ -57,7 +58,7 @@ beforeAll(async () => {
     ai: { converse: async () => response(statement) }, usage: { usage, clock },
     proposals: { repo: proposalsRepo, snapshot, clock, ids: newId }, ids: newId,
   };
-  await executor.withUserDbTransaction(CLAIMS, (tx) => usage.acceptConsent(tx, 'v1'), { write: true });
+  await executor.withUserDbTransaction(CLAIMS, (tx) => usage.acceptConsent(tx, TERMS_VERSION), { write: true });
   await executor.withUserDbTransaction(CLAIMS, (tx) => documents.insert(tx, { id: DOC, path: `${A}/${DOC}`, mime: 'application/pdf', bytes: 20, sha256: 'c'.repeat(64), deleteAt: new Date('2099-03-08T12:00:00Z') }), { write: true });
 });
 afterAll(async () => {

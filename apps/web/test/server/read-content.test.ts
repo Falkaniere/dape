@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const base = join(__dirname, '../../src/content');
 
 describe('readContent', () => {
-  const terms = readContent('ai-terms-v1', base);
+  const terms = readContent('ai-terms-v2', base);
   it('brings the AI terms in plain language', () => {
     expect(terms).toContain('Como a IA do dápé usa os seus dados');
   });
@@ -14,15 +14,33 @@ describe('readContent', () => {
     expect(terms).toContain('Estados Unidos');
     expect(terms).toContain('não é usado para treinar modelos');
   });
-  it('lists the retention periods (90 days, 24 hours, 7 days)', () => {
+  it('lists the retention periods (90 days, 48 hours, 7 days)', () => {
     expect(terms).toMatch(/90 dias/);
-    expect(terms).toMatch(/24 horas/);
+    expect(terms).toMatch(/48 horas/);
     expect(terms).toMatch(/7 dias/);
   });
   it('warns not to send a bank password, card number or CPF', () => {
     expect(terms).toContain('senha de banco, número de cartão ou CPF');
   });
-  it.each(['ai-terms-v1', 'privacy', 'terms'] as const)('shows %s as a final text, without draft marks', (name) => {
+  it.each(['ai-terms-v2', 'privacy', 'terms'] as const)('shows %s as a final text, without draft marks', (name) => {
     expect(readContent(name, base)).not.toMatch(/rascunho|revisão humana|a preencher|🔶/i);
+  });
+  it.each(['ai-terms-v2', 'privacy'] as const)('%s says everything that goes to the AI and how long Anthropic keeps it', (name) => {
+    const text = readContent(name, base);
+    expect(text).toMatch(/nomes das suas contas e cartões/);
+    expect(text).toMatch(/saldo/);
+    expect(text).toMatch(/últimas mensagens/);
+    expect(text).toMatch(/30 dias/);
+    expect(text).toMatch(/2 anos/);
+  });
+  it('the policy brings the contact, the suppliers and who can technically read the data', () => {
+    const privacy = readContent('privacy', base);
+    expect(privacy).toContain('jfsdever@gmail.com');
+    for (const supplier of ['Supabase', 'Vercel', 'Resend', 'Anthropic']) expect(privacy).toContain(supplier);
+    expect(privacy).toMatch(/não é de ponta a ponta/);
+  });
+  it('both say where to withdraw the acceptance', () => {
+    expect(terms).toMatch(/em Ajustes/);
+    expect(readContent('privacy', base)).toMatch(/retirar o aceite/);
   });
 });

@@ -36,7 +36,7 @@ export default async function Page() {
         {consented ? (
           <StatementImport today={today} accounts={payersOf(firstRun.accounts)} cards={firstRun.cards.map(({ id, label }) => ({ id, name: label }))} pending={pending} next={NEXT[afterStatement(firstRun)]} />
         ) : (
-          <Consent terms={readContent('ai-terms-v1')} version={TERMS_VERSION} />
+          <Consent terms={readContent('ai-terms-v2')} version={TERMS_VERSION} />
         )}
       </div>
     </main>

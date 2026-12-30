@@ -3,6 +3,7 @@ import { purchaseText } from '../src/components/chat/purchase-wording';
 import { tvSimulation } from '../test/fixtures/purchase-simulation';
 import { BRIEF_URL, seedBrief } from './brief-seed';
 import { db, signInAsNewUser } from './support';
+import { TERMS_VERSION } from '../src/server/use-cases/ai/usage-control';
 
 const CONVERSATION = 'e2e00073-0000-4000-8000-0000000d0001';
 const GROCERIES = 'e2e00073-0000-4000-8000-0000000e0001';
@@ -15,7 +16,7 @@ test.beforeAll(async () => {
   const sql = db();
   brief = await seedBrief(sql, 'e2e00073');
   await sql`insert into app.category_ceilings (user_id, category, amount_cents) values (${brief.user}, 'mercado', 110000)`;
-  await sql`insert into app.consents (user_id, terms_version) values (${brief.user}, 'v1')`;
+  await sql`insert into app.consents (user_id, terms_version) values (${brief.user}, ${TERMS_VERSION})`;
   await sql`insert into app.conversations (id, user_id) values (${CONVERSATION}, ${brief.user})`;
   await sql`insert into app.messages (id, user_id, conversation_id, role, text, created_at) values (${GROCERIES}, ${brief.user}, ${CONVERSATION}, 'user', 'mercado 84,90', '2027-01-13T12:00:00Z')`;
   const data = {

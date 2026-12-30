@@ -5,17 +5,20 @@ Para ler o que você escreve, uma foto ou um PDF e transformar em lançamento, o
 ## O que vai para a IA
 
 - Os textos que você digita no chat, as fotos e os PDFs que você envia passam pela API da Anthropic, que fica nos Estados Unidos.
+- Junto com a sua mensagem vão as últimas mensagens da conversa e os nomes das suas contas e cartões, para a IA entender do que você fala.
+- Quando a resposta precisa, vão também cadastros e números que o app já calculou, como saldo, faturas, gastos por categoria, contas, dívidas e projeção.
 - Os números que aparecem no app (saldos, projeções, mês de saída) **não** são calculados pela IA: quem calcula é o próprio app. A IA só lê e explica.
 
 ## O que a Anthropic faz com isso
 
 - Pelas regras comerciais da API, o que é enviado **não é usado para treinar modelos** sem a sua permissão expressa.
-- Conteúdo que seja sinalizado por segurança pode ser guardado por mais tempo pela Anthropic, conforme as regras dela.
+- A Anthropic apaga o que recebe e o que responde em até 30 dias.
+- Se os sistemas de segurança dela sinalizarem um conteúdo, ele pode ficar guardado por até 2 anos. A lei também pode exigir um prazo maior.
 
 ## Por quanto tempo o dápé guarda cada coisa
 
 - Mensagens do chat: 90 dias, depois são apagadas.
-- Fotos e PDFs: o arquivo é apagado até 24 horas depois de você decidir o que fazer com ele (ou em 7 dias, se você abandonar). Fica só o registro de que ele existiu, com a data e um código que não revela o conteúdo.
+- Fotos e PDFs: o arquivo é apagado até 48 horas depois de você decidir o que fazer com ele (ou cerca de 7 dias depois do envio, se você abandonar). Fica só o registro de que ele existiu, com a data e um código que não revela o conteúdo.
 - Propostas que você não confirmou: 7 dias.
 - Lançamentos confirmados e cadastros: ficam até você excluir a sua conta.
 
@@ -27,4 +30,4 @@ Para ler o que você escreve, uma foto ou um PDF e transformar em lançamento, o
 ## Você decide
 
 - Sem esse aceite, o chat fica desligado, mas o lançamento manual continua funcionando.
-- Você pode retirar o aceite quando quiser.
+- Você pode retirar o aceite quando quiser, em Ajustes. A partir daí nada mais é enviado à IA. O que já foi enviado segue os prazos da Anthropic, acima.

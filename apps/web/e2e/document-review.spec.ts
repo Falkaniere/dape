@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { BRIEF_URL, seedBrief } from './brief-seed';
 import { db, signInAsNewUser } from './support';
+import { TERMS_VERSION } from '../src/server/use-cases/ai/usage-control';
 
 const USER = 'e2e00000-0000-4000-8000-0000000000d1';
 const ACCOUNT = 'e2e00000-0000-4000-8000-0000000d1c01';
@@ -18,7 +19,7 @@ test.beforeAll(async () => {
   const sql = db();
   await sql`insert into auth.users (id, email) values (${USER}, 'revisao@test.dev') on conflict do nothing`;
   await sql`insert into app.accounts (id, user_id, name, type) values (${ACCOUNT}, ${USER}, 'Conta corrente', 'checking')`;
-  await sql`insert into app.consents (user_id, terms_version) values (${USER}, 'v1')`;
+  await sql`insert into app.consents (user_id, terms_version) values (${USER}, ${TERMS_VERSION})`;
   await sql`insert into app.documents (id, user_id, path, mime, bytes, sha256, status, delete_at)
     values (${DOCUMENT}, ${USER}, ${`${USER}/${DOCUMENT}`}, 'application/pdf', 10, ${sha256}, 'processed', now() + interval '7 days')`;
   await sql`insert into app.batches (id, user_id, document_id, source) values (${BATCH}, ${USER}, ${DOCUMENT}, 'pdf')`;
