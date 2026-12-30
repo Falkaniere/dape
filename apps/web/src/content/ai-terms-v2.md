@@ -13,13 +13,13 @@ Para ler o que você escreve, uma foto ou um PDF e transformar em lançamento, o
 
 - Pelas regras comerciais da API, o que é enviado **não é usado para treinar modelos** sem a sua permissão expressa.
 - A Anthropic apaga o que recebe e o que responde em até 30 dias.
-- Se os sistemas de segurança dela sinalizarem um conteúdo, ele pode ficar guardado por até 2 anos. A lei também pode exigir um prazo maior.
+- Se os sistemas de segurança dela sinalizarem um conteúdo, ele pode ficar guardado por até 2 anos, e a nota de segurança dele por até 7 anos. A lei também pode exigir um prazo maior.
 
 ## Por quanto tempo o dápé guarda cada coisa
 
 - Mensagens do chat: 90 dias, depois são apagadas.
-- Fotos e PDFs: o arquivo é apagado até 48 horas depois de você decidir o que fazer com ele (ou cerca de 7 dias depois do envio, se você abandonar). Fica só o registro de que ele existiu, com a data e um código que não revela o conteúdo.
-- Propostas que você não confirmou: 7 dias.
+- Fotos e PDFs: o arquivo é apagado até 48 horas depois de você decidir o que fazer com ele (ou cerca de 7 dias depois do envio, se você abandonar). Ficam o registro de que ele existiu e o que foi lido dele, como lançamentos e total, até você excluir a sua conta.
+- Propostas que você não confirmou: perdem a validade em 7 dias e não contam em nada. O registro delas fica até você excluir a sua conta.
 - Lançamentos confirmados e cadastros: ficam até você excluir a sua conta.
 
 ## O que NÃO enviar

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requestJson } from '../../client/request-json';
 import { RichText } from '../rich-text';
 import { BUTTON_CONTORNO, CARD, TITLE_SECAO } from '../styles';
@@ -12,6 +12,9 @@ export function AiConsent({ terms, consented, send = (...a) => fetch(...a) }: { 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = consented && !withdrawn;
+  const status = useRef<HTMLParagraphElement>(null);
+  // The button that had the focus is gone.
+  useEffect(() => { if (withdrawn) status.current?.focus(); }, [withdrawn]);
 
   async function withdraw() {
     setBusy(true);
@@ -25,10 +28,10 @@ export function AiConsent({ terms, consented, send = (...a) => fetch(...a) }: { 
   return (
     <section aria-labelledby="title-ai" className={CARD}>
       <h2 id="title-ai" className={TITLE_SECAO}>Uso da IA</h2>
-      <p role="status" className="m-0 leading-[1.4]">
+      <p ref={status} role="status" tabIndex={-1} className="m-0 leading-[1.4]">
         {withdrawn && 'Aceite retirado. '}
         {active
-          ? 'Você aceitou que a IA da Anthropic leia o que você manda na Conversa.'
+          ? 'Você aceitou que a IA da Anthropic leia suas mensagens, fotos e PDFs, e os números usados nas respostas.'
           : 'A IA está desligada: nada seu é enviado a ela. O lançamento manual continua funcionando.'}
       </p>
       <details className="border-t border-line-light">

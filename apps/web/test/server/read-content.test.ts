@@ -39,6 +39,11 @@ describe('readContent', () => {
     for (const supplier of ['Supabase', 'Vercel', 'Resend', 'Anthropic']) expect(privacy).toContain(supplier);
     expect(privacy).toMatch(/não é de ponta a ponta/);
   });
+  it('does not promise to delete what was read from a document or a proposal, which stays until the account is deleted', () => {
+    expect(terms).toMatch(/perdem a validade em 7 dias/);
+    expect(terms).toMatch(/o que foi lido/);
+    expect(readContent('privacy', base)).toMatch(/o que foi lido/);
+  });
   it('both say where to withdraw the acceptance', () => {
     expect(terms).toMatch(/em Ajustes/);
     expect(readContent('privacy', base)).toMatch(/retirar o aceite/);

@@ -1,14 +1,14 @@
 # Política de privacidade do dápé
 
-**O que guardamos.** Os dados que você mesmo informa: contas, cartões, dívidas, rendas, lançamentos, suas conversas com o assistente e os documentos que você envia (fotos, PDFs e planilhas).
+**O que guardamos.** O seu e-mail de entrada e os dados que você mesmo informa: contas, cartões, dívidas, rendas, lançamentos, suas conversas com o assistente e os documentos que você envia (fotos, PDFs e planilhas). Também guardamos quando você aceitou o termo da IA e o quanto a usou.
 
 **Para que usamos.** Só para o app funcionar para você: montar o seu mapa, registrar lançamentos e ler documentos quando você pedir. Não vendemos dados e não usamos seus dados financeiros para publicidade.
 
-**O que vai para a IA.** Só depois do seu aceite, a conversa usa a IA da Anthropic, nos Estados Unidos. Vão para ela o texto, a foto ou o PDF que você manda, as últimas mensagens da conversa, os nomes das suas contas e cartões e, quando a resposta precisa, cadastros e números que o app já calculou, como saldo, faturas, gastos e dívidas. A Anthropic apaga isso em até 30 dias, ou em até 2 anos se os sistemas de segurança dela sinalizarem o conteúdo. Planilhas são lidas pelo próprio app, sem passar pela IA. Os cálculos de dinheiro são feitos pelo próprio app, nunca pela IA. Você pode retirar o aceite quando quiser, em Ajustes.
+**O que vai para a IA.** Só depois do seu aceite, a conversa usa a IA da Anthropic, nos Estados Unidos. Vão para ela o texto, a foto ou o PDF que você manda, as últimas mensagens da conversa, os nomes das suas contas e cartões e, quando a resposta precisa, cadastros e números que o app já calculou, como saldo, faturas, gastos e dívidas. A Anthropic apaga isso em até 30 dias, ou em até 2 anos se os sistemas de segurança dela sinalizarem o conteúdo, ou por mais tempo se a lei exigir. Planilhas são lidas pelo próprio app, sem passar pela IA. Os cálculos de dinheiro são feitos pelo próprio app, nunca pela IA. Você pode retirar o aceite quando quiser, em Ajustes.
 
 **Quem mais participa.** O app depende de três outros fornecedores: a Supabase guarda os dados e os arquivos, em São Paulo; a Vercel hospeda o app; e a Resend envia o código de entrada para o seu e-mail.
 
-**Por quanto tempo.** Mensagens da conversa: 90 dias. Arquivos enviados: apagados até 48 horas depois de você decidir sobre o documento (ou cerca de 7 dias depois do envio, se você abandonar). Lançamentos e cadastros ficam até você excluir a conta.
+**Por quanto tempo.** Mensagens da conversa: 90 dias. Arquivos enviados: apagados até 48 horas depois de você decidir sobre o documento (ou cerca de 7 dias depois do envio, se você abandonar). Lançamentos, cadastros e o que foi lido dos documentos ficam até você excluir a conta.
 
 **Seus direitos.** Em Ajustes você pode baixar todos os seus dados (JSON e CSV) e excluir a conta. A exclusão apaga tudo o que o dápé guarda e não dá para desfazer. O que já foi para a IA segue os prazos da Anthropic, acima.
 

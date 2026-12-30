@@ -456,16 +456,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 ## Segurança e privacidade (branch `fix/security-privacy`)
 
-- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Status:** DONE (pedido avulso, fora do plano principal). Migração `0008_purge_linked_messages.sql`: aplicar na produção.
 - **Comportamento:**
-  - O app exige conexão criptografada com o banco; só um banco na própria máquina fica de fora. `sslmode=verify-ca` ou `verify-full` na URL continuam valendo.
+  - O app exige conexão criptografada com o banco; só um banco na própria máquina fica de fora. `sslmode=verify-ca` ou `verify-full` na URL também conferem o certificado.
   - Ajustes tem "Uso da IA": o termo, se ele está aceito e "Retirar o aceite". Aceitar de novo é na Conversa.
   - Política e termo dizem tudo o que vai para a Anthropic, os prazos dela, os fornecedores, o acesso técnico de quem administra e o contato. O termo passou para a versão `v2`: quem aceitou a `v1` aceita de novo.
   - O prazo dos arquivos passou de 24 para até 48 horas no texto, porque a limpeza roda uma vez por dia.
 - **DoD verificado:** lint, typecheck, testes unitários, integração, build e e2e (`chat-correction.spec.ts`: retirar o aceite desliga a Conversa). Conexão testada com um Postgres local com TLS (TLSv1.3).
 - **Arquivos e testes:** `adapters/db/connection.ts`, `session/load-ai-consent.ts`, `components/settings/ai-consent.tsx`, `content/{ai-terms-v2,privacy}.md`, com os testes de cada um. `settings/page.tsx` só liga as peças (e2e).
+- **Revisão antes do merge (superpowers):** 3 pontos importantes, corrigidos com teste. Uma senha com `#` na URL do banco derrubaria o app e poderia aparecer no log; uma mensagem de mais de 90 dias que gerou proposta travava a limpeza diária de todos (migração `0008`); os textos prometiam apagar propostas e o que foi lido dos documentos, que ficam até a exclusão da conta. Também: `sslmode` repetido, foco do teclado ao retirar o aceite e prazos que faltavam nos textos.
 - **Decisões:** `require` criptografa, mas não confere o certificado: o do Supabase é assinado por uma autoridade própria. Para conferir, use `sslmode=verify-full` com `sslrootcert`.
-- **Aberto:** não testado contra o pooler real do Supabase. Falta ligar "Enforce SSL" e passar para o plano com backup, nos painéis.
+- **Aberto:** quem aceitou a `v1` vê o termo de novo sem um aviso de que ele mudou. Não testado contra o pooler real do Supabase. Falta ligar "Enforce SSL" e passar para o plano com backup, nos painéis.
 
 ## Tour do app no primeiro acesso (branch `feat/first-access-tour`)
 

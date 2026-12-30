@@ -20,8 +20,21 @@ describe('createConnection', () => {
   it.each(['disable', 'allow', 'prefer', 'require'])('does not let sslmode=%s allow a plain connection', (mode) => {
     expect(sslFor(`${REMOTE}?sslmode=${mode}`)).toBe('require');
   });
-  it('keeps the stricter mode of the URL, which also checks the certificate', () => {
-    expect(sslFor(`${REMOTE}?sslmode=verify-full`)).toBe('verify-full');
+  it.each(['verify-ca', 'verify-full'])('checks the certificate when the URL asks for it (%s)', (mode) => {
+    expect(sslFor(`${REMOTE}?sslmode=${mode}`)).toBe('verify-full');
+  });
+  it('the last sslmode is the one that counts, and a plain one never wins', () => {
+    expect(sslFor(`${REMOTE}?sslmode=verify-full&sslmode=disable`)).toBe('require');
+  });
+  it('accepts a password with characters that a strict URL refuses, without an error that carries it', () => {
+    expect(sslFor('postgresql://user:p#ss@pooler.example.com:6543/postgres')).toBe('require');
+    expect(sslFor('postgresql://user:p#s@s@localhost:5432/dape_test')).toBe(false);
+  });
+  it('a password that looks like a local host does not turn the encryption off', () => {
+    expect(sslFor('postgresql://user:@localhost@pooler.example.com:6543/postgres')).toBe('require');
+  });
+  it('requires encryption when one of several hosts is remote', () => {
+    expect(sslFor('postgresql://user:pass@localhost,pooler.example.com/postgres')).toBe('require');
   });
   it.each(['localhost', '127.0.0.1', '[::1]'])('leaves the database of the machine itself (%s) without encryption', (host) => {
     expect(sslFor(`postgresql://user:pass@${host}:5432/dape_test`)).toBe(false);

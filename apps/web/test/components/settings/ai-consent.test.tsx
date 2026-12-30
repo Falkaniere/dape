@@ -17,6 +17,7 @@ describe('AiConsent', () => {
     await user.click(screen.getByRole('button', WITHDRAW));
     expect(send).toHaveBeenCalledWith('/api/ai/consent', { method: 'DELETE' });
     expect(await screen.findByRole('status')).toHaveTextContent('Aceite retirado.');
+    expect(screen.getByRole('status')).toHaveFocus();
     expect(screen.queryByRole('button', WITHDRAW)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ler e aceitar na Conversa' })).toHaveAttribute('href', '/chat');
   });

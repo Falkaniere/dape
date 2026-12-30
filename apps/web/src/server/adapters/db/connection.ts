@@ -3,18 +3,21 @@ import type { Sql } from 'postgres';
 
 export type DbConnection = Sql;
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-/** Modes that encrypt and also check the certificate: stricter than what the app requires. */
-const CHECKED_MODES = new Set(['verify-ca', 'verify-full']);
+type SslMode = 'require' | 'verify-full';
+
+/** The only host of the URL is the machine itself. The last `@` ends the password, as postgres.js reads it. */
+const LOCAL_HOST = /^\w+:\/\/(?:[^/?]*@)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?]|$)/i;
+const OTHER_HOST = /[?&]host=/i;
 
 /**
- * Financial data never crosses the network in plain text: postgres.js does not encrypt unless told to. `undefined` leaves the
- * URL in charge, for a database on the machine itself (development and tests) or a mode that also checks the certificate.
+ * Financial data never crosses the network in plain text: postgres.js does not encrypt unless told to. `undefined` only for a
+ * database on the machine itself (development and tests). A URL that asks to check the certificate gets the full check.
+ * Read by pattern, not with `new URL`: it refuses passwords postgres.js accepts, and its error carries the whole URL.
  */
-function requiredSsl(url: string): 'require' | undefined {
-  const { hostname, searchParams } = new URL(url);
-  if (CHECKED_MODES.has(searchParams.get('sslmode') ?? '')) return undefined;
-  return LOCAL_HOSTS.has(hostname) && !searchParams.has('host') ? undefined : 'require';
+function requiredSsl(url: string): SslMode | undefined {
+  const mode = [...url.matchAll(/[?&]sslmode=([^&]*)/g)].at(-1)?.[1];
+  if (mode === 'verify-ca' || mode === 'verify-full') return 'verify-full';
+  return LOCAL_HOST.test(url) && !OTHER_HOST.test(url) ? undefined : 'require';
 }
 
 /**
