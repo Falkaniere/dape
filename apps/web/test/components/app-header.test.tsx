@@ -37,6 +37,11 @@ describe('AppHeader', () => {
     render(<AppHeader />);
     expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page');
   });
+  it('on Settings the Conversa that came along can still be closed', () => {
+    path.current = '/settings';
+    render(<ChatDockProvider><AppHeader /></ChatDockProvider>);
+    expect(screen.getByRole('button', { name: 'Abrir conversa' })).toBeInTheDocument();
+  });
   it('the settings are an icon with a name and a touch target of 44px', () => {
     render(<AppHeader />);
     const link = screen.getByRole('link', { name: 'Ajustes' });

@@ -27,6 +27,10 @@ describe('MoveReserve', () => {
     expect(JSON.parse(send.mock.calls[0]?.[1]?.body as string)).toMatchObject({ direction: 'use', amount_text: '400' });
     expect(onDone).toHaveBeenCalled();
   });
+  it('says that what is recorded today is already inside these balances', () => {
+    show();
+    expect(screen.getByText('Estes passam a ser os saldos de hoje. O que você anotar hoje não muda nenhum dos dois.')).toBeInTheDocument();
+  });
   it('putting money in goes the other way', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Guardar nela' }));

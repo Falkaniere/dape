@@ -16,7 +16,7 @@ describe('PaceCard', () => {
   it('puts the pace beside what fits per day when the month would pass the ceiling', () => {
     show(highlight);
     expect(screen.getByText('Se continuar assim, passa R$ 889,75 do teto')).toBeInTheDocument();
-    expect(screen.getByText('Você está gastando').parentElement).toHaveTextContent('R$ 110,25 por dia');
+    expect(screen.getByText('Você costuma gastar').parentElement).toHaveTextContent('R$ 110,25 por dia');
     expect(screen.getByText('Para não passar').parentElement).toHaveTextContent('R$ 26,91 por dia');
     expect(screen.getByText(/^Estimativa/)).toHaveTextContent('Estimativa. Fevereiro terminaria em −R$ 889,75.');
     expect(screen.getByRole('link', { name: 'Ver a projeção' })).toHaveAttribute('href', '/outlook');

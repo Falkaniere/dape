@@ -58,7 +58,7 @@ export function ReviewLine({ item, checked, answer, onToggle, onAnswer, owner, o
             : <s className="text-[17px] whitespace-nowrap text-muted">{formatBrl(item.amount)}</s>
         )}
       </label>
-      {checked && item.canBeThirdParty && onOwner && <LineOwner line={item.description || 'linha sem descrição'} owner={owner} onOwner={onOwner} />}
+      {checked && item.canBeThirdParty && onOwner && <LineOwner line={item.description || 'linha sem descrição'} owner={owner} onOwner={onOwner} installment={item.installment} />}
       {checked && item.registered !== null && <RegisteredChoice match={item.registered} answer={answer} onAnswer={onAnswer} />}
     </li>
   );

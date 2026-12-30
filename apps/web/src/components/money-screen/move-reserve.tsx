@@ -102,6 +102,7 @@ export function MoveReserve({ reserves, accounts, onDone, onCancel, send = (...a
         <input className={`${FIELD} text-[22px] font-normal`} inputMode="decimal" autoComplete="off" value={text} onChange={(e) => edit(() => setText(e.target.value))} />
       </label>
       <table className="w-full border-collapse text-base"><tbody>{row('Reserva fica com', reserved - moved)}{row('Conta fica com', held + moved)}</tbody></table>
+      <p className="m-0 text-[14px] leading-[1.4] text-muted">Estes passam a ser os saldos de hoje. O que você anotar hoje não muda nenhum dos dois.</p>
       {error !== null && <p role="alert" className="m-0 flex gap-1.5 text-[15px] text-alert"><WarningIcon />{error}</p>}
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" className={`${BUTTON_CONTORNO} h-12 bg-white`} onClick={onCancel}>Cancelar</button>

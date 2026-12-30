@@ -89,7 +89,7 @@ test('what does not match the total stays as a pending discrepancy in Gastos unt
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('inclui R$ 41,90 de outras pessoas')).toBeVisible();
   await page.screenshot({ path: 'test-results/document-review-third-party.png' });
-  await page.getByRole('button', { name: 'Anotar 43 e deixar R$ 47 pendentes' }).click();
+  await page.getByRole('button', { name: 'Anotar 43 e deixar uma pendência de R$ 47' }).click();
   await expect(page.getByRole('status')).toContainText('43 lançamentos anotados e 1 linha fora. Ficou uma pendência de R$ 47,00');
   await page.getByRole('link', { name: 'Ver em Gastos' }).click();
   const pending = page.getByRole('region', { name: 'Pendências' });

@@ -46,7 +46,7 @@ describe('NowPanel', () => {
   it('above the ceiling: what passed, without the card of who is within it', () => {
     show(aboveCeilingSnapshot);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Passou R$ 407 do teto desta fatura');
-    expect(screen.queryByText('Você está gastando')).not.toBeInTheDocument();
+    expect(screen.queryByText('Você costuma gastar')).not.toBeInTheDocument();
   });
   it('records an expense in a sheet, with the card already chosen, and updates the screen', async () => {
     const send = show(nowSnapshot);

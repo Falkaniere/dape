@@ -28,7 +28,7 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-3">
-        {!inSettings && <ChatDockToggle />}
+        <ChatDockToggle />
         <Link href="/settings" {...check(inSettings)} className={`${STYLE_LINK} justify-end lg:justify-center ${inSettings ? STYLE_CURRENT : ''}`}>
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A1D28" strokeWidth="2" strokeLinecap="round">
             <path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.5" /><circle cx="8" cy="16" r="2.5" />

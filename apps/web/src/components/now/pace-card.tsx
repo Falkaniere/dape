@@ -50,7 +50,7 @@ export function PaceCard({ highlight }: { highlight: StatementHighlight }) {
         <>
           <Title monthEnd={pace.monthEnd} praise={monthShortfall === null} />
           <div className="grid grid-cols-2 gap-3 py-2">
-            <PerDay label="Você está gastando" amount={pace.perDay} alert={pace.monthEnd < 0} />
+            <PerDay label="Você costuma gastar" amount={pace.perDay} alert={pace.monthEnd < 0} />
             <PerDay label="Para não passar" amount={highlight.perDay} />
           </div>
           <p className="m-0 text-[14px] leading-[1.35] text-muted">

@@ -133,6 +133,12 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       list.current?.querySelector<HTMLInputElement>(`[data-line="${unanswered}"] input[type=radio]`)?.focus();
       return setError(others.length === 0 ? 'Falta responder a pergunta de 1 linha marcada.' : `Falta responder a pergunta de ${others.length + 1} linhas marcadas.`);
     }
+    // A name typed and not saved would leave the purchase counted as the user's.
+    const draft = [...(list.current?.querySelectorAll<HTMLInputElement>('input[data-owner-draft]') ?? [])].find((e) => e.value.trim() !== '');
+    if (draft !== undefined) {
+      draft.focus();
+      return setError('Salve ou apague o nome de quem é a compra.');
+    }
     const registry = questions.flatMap((id) => { const reply = answers.get(id); return reply === undefined ? [] : [{ proposal_id: id, registry: reply }]; });
     const thirdParties = [...owners].filter(([id]) => checked.has(id)).map(([id, nickname]) => ({ proposal_id: id, nickname }));
     void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry, ...(thirdParties.length > 0 && { third_parties: thirdParties }) });
@@ -184,7 +190,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
         {pending ? (
           <>
             <button type="button" className={`${BUTTON_CONTORNO} min-h-12 bg-white !px-3 disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>
-              Anotar {checked.size} e deixar {shortBrl(cents(Math.abs(check.difference as Cents)))} pendentes
+              Anotar {checked.size} e deixar uma pendência de {shortBrl(cents(Math.abs(check.difference as Cents)))}
             </button>
             <Button className="min-h-12" disabled={busy} onClick={checkNow}>Revisar as linhas</Button>
             <p className="m-0 text-[15px] leading-[1.4] text-muted">
