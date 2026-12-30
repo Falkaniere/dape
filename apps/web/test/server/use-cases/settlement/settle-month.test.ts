@@ -34,7 +34,7 @@ function build(card: { cards: object[]; statements: object[]; transactions: obje
       lock: async (_t: Tx, id: string) => stored.get(id) ?? null,
       markConfirmed: async () => undefined, siblingReceivables: async () => [],
     },
-    transactions: { insert: async (_t: Tx, l: NewTransaction) => void inserted.push(l) },
+    transactions: { insert: async (_t: Tx, l: NewTransaction) => void inserted.push(l), setReportedTotal: async () => undefined },
     snapshot: {
       load: async () => ({
         dataVersion: 1,

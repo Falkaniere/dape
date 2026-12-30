@@ -2,12 +2,12 @@ import type { CivilDate, Payable } from '@dape/core';
 import { shortBrl } from '../money';
 import { BUTTON_CONTORNO } from '../styles';
 import { DayBadge } from './day-badge';
-import { payableName, payableNote } from './wording';
+import { payableNote, payableTitle } from './wording';
 
 /** One thing to pay: the day, what it is, how much, and "Já paguei" when there is a payment to record. */
 export function PayableRow({ item, today, onPay }: { item: Payable; today: CivilDate; onPay: () => void }) {
   const note = payableNote(item, today);
-  const name = payableName(item);
+  const name = payableTitle(item, today);
   return (
     <li className="flex min-h-[76px] items-center gap-4 border-t border-line-light py-3">
       <DayBadge date={item.dueAt} />{' '}

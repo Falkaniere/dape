@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { civilDate, detectDuplicates, formatBrDate, formatBrl, parseBrlAmount, referenceMonthOf } from '@dape/core';
-import type { CivilDate, Payable, Snapshot } from '@dape/core';
+import { ZERO, add, civilDate, detectDuplicates, formatBrDate, formatBrl, nationalBankHolidays, parseBrlAmount, referenceMonthOf, statementDepartures } from '@dape/core';
+import type { Cents, CivilDate, Payable, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import { getRequestUser } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
@@ -12,6 +12,8 @@ import { payableMonths } from './get-bills';
 const schema = z.strictObject({
   idempotency_key: z.uuid(), kind: z.enum(['bill', 'statement', 'debt']), id: z.uuid(), reference_month: z.string().regex(/^\d{4}-\d{2}$/),
   amount_text: z.string(), date: z.iso.date(), account_id: z.uuid(), confirm_anyway: z.boolean().optional(),
+  /** Only for a statement paid with less than the app calculates: the bank charged just this. Otherwise the rest stays owed. */
+  settles: z.boolean().optional(),
 });
 type Payment = z.infer<typeof schema>;
 
@@ -41,6 +43,14 @@ function similarExpenses(s: Snapshot, payment: Payment, date: CivilDate): string
     .flatMap(({ transactionId }) => expenses.filter((t) => t.id === transactionId).map((t) => `"${t.description}" de ${formatBrl(t.totalAmount)} em ${formatBrDate(t.date)}`));
 }
 
+/** All that was paid of a statement when the user says that a smaller payment settled it; null when they did not. */
+function chargedByBank(s: Snapshot, item: Payable, payment: Payment): Cents | null {
+  const amount = parseBrlAmount(payment.amount_text);
+  const statement = s.statements.find((f) => f.id === item.id);
+  if (item.kind !== 'statement' || payment.settles !== true || statement === undefined || !amount.ok || amount.value >= item.amount) return null;
+  return add(statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth)?.advance ?? ZERO, amount.value);
+}
+
 const alreadyThere = (suspicions: string[]): ResponseHttp =>
   ({ status: 409, body: { error: { field: 'duplicate', message: 'Parece que esse pagamento já foi lançado.' }, suspicions } });
 
@@ -59,8 +69,10 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
     date_text: formatBrDate(date), payment_method_id: payment.account_id, destination_id: null, installments_text: null, interest_text: null, category: null,
     reversed_transaction_id: null, link_id: item.id, nickname_counterpart: null,
   }, { confirmAnyway: payment.confirm_anyway === true, ...(item.kind === 'bill' && { billMonth: item.referenceMonth }) });
+  const charged = chargedByBank(s, item, payment);
   switch (r.type) {
     case 'created':
+      if (charged !== null) await dep.transactions.setReportedTotal(tx, item.id, charged);
       await dep.operation.recordIdempotency(tx, payment.idempotency_key, '/api/bills/payments', 201, r.transactionId);
       await dep.operation.recordEvent(tx, 'create', 'transaction', r.transactionId);
       return { status: 201, body: { transaction_id: r.transactionId } };

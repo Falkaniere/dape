@@ -1,4 +1,4 @@
-import { calculatedStatements, formatBrDate, formatBrl, nationalBankHolidays } from '@dape/core';
+import { ZERO, formatBrDate, formatBrl, nationalBankHolidays, statementDepartures } from '@dape/core';
 import type { Cents, CivilDate, Snapshot } from '@dape/core';
 import type { UserClaims } from '../../ports/db-transaction-executor';
 import { confirmProposal } from '../proposals/confirm-proposal';
@@ -13,21 +13,20 @@ export interface PayStatementDependencies extends BatchReadDependencies {
   confirmation: ConfirmationDependencies;
 }
 
-/** The statement still owed for a card and month: its calculated total, leaving from the card's account. */
+/** What is still owed in the statement of a card and month, leaving from the card's account. */
 export function statementToPay(s: Snapshot, cardId: string, month: string): { statementId: string; accountId: string; total: Cents } | null {
   const card = s.cards.find((c) => c.id === cardId);
-  const statement = calculatedStatements(s, nationalBankHolidays).find((f) => f.cardId === cardId && f.referenceMonth === month);
-  const statementId = statement?.statementId ?? null;
-  if (!card || !statement || statementId === null || statement.total <= 0) return null;
-  const paid = s.transactions.some((l) => l.type === 'statement_payment' && l.statementId === statementId);
-  return paid ? null : { statementId, accountId: card.paymentAccountId, total: statement.total };
+  const statement = s.statements.find((f) => f.cardId === cardId && f.referenceMonth === month);
+  if (!card || !statement) return null;
+  const owed = statementDepartures(s, nationalBankHolidays)(cardId, statement.referenceMonth)?.owed ?? ZERO;
+  return owed > 0 ? { statementId: statement.id, accountId: card.paymentAccountId, total: owed } : null;
 }
 
 export type PayResult = { type: 'paid' | 'scheduled' | 'nothing_to_pay' | 'invalid_date' | 'not_found' };
 
 /**
  * "I already paid this statement" records the payment today, so it is not taken from the balance a second time.
- * "I will pay on `payOn`" records it on that day: an overdue statement would otherwise be left out of the projection.
+ * "I will pay on `payOn`" records it on that day, instead of the due date.
  */
 export async function payStatement(dep: PayStatementDependencies, claims: UserClaims, batchId: string, payOn: CivilDate | null = null): Promise<PayResult> {
   if (payOn !== null && payOn <= dep.proposals.clock.today()) return { type: 'invalid_date' };

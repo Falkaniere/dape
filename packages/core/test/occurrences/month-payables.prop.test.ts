@@ -16,17 +16,25 @@ const scenario = fc.record({
   debts: fc.array(fc.record({ balance: amount, rate: fc.integer({ min: 0, max: 200_000 }), planned: amount, dueDay: fc.option(day), paid: fc.option(amount) }), { maxLength: 3 }),
   purchases: fc.array(amount, { maxLength: 3 }),
   ahead: fc.array(amount, { maxLength: 2 }),
+  /** On the statement of December, that nobody confirmed; `latePaid` is what was paid of it. */
+  late: fc.array(amount, { maxLength: 2 }),
+  latePaid: fc.option(amount),
 });
 
 function snapshot(x: typeof scenario extends fc.Arbitrary<infer T> ? T : never): Snapshot {
   return {
     ...snapshotEmpty(), accounts: [checkingAccount()], cards: [creditCard()],
-    statements: [{ id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-25'), dueAt: d('2027-02-05'), reportedTotal: null }],
-    reportedBalances: [{ accountId: 'cc', debtId: null, date: today, amount: R(100) }, ...x.debts.map((b, i) => ({ accountId: null, debtId: `d${i}`, date: d('2027-01-01'), amount: b.balance }))],
+    statements: [
+      { id: 'late', cardId: 'card', referenceMonth: c('2026-12'), closesAt: d('2026-11-25'), dueAt: d('2026-12-07'), reportedTotal: null },
+      { id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-25'), dueAt: d('2027-02-05'), reportedTotal: null },
+    ],
+    reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2026-12-01'), amount: R(1) }, { accountId: 'cc', debtId: null, date: today, amount: R(100) }, ...x.debts.map((b, i) => ({ accountId: null, debtId: `d${i}`, date: d('2027-01-01'), amount: b.balance }))],
     bills: x.bills.map((b, i) => ({ id: `b${i}`, description: `b${i}`, amount: b.amount, recurrence: 'monthly' as const, dueDay: b.dueDay, dueMonth: null, start: d('2026-01-01'), end: null })),
     debts: x.debts.map((b, i) => ({ id: `d${i}`, description: `d${i}`, rate: ppm(b.rate), plannedPayment: b.planned, dueDay: b.dueDay, priority: i, paidOffAt: null })),
     installments: x.purchases.map((a, i) => installment(`p${i}`, 1, 1, a, c('2027-02'))),
     transactions: [
+      ...x.late.map((a, i) => tx(`l${i}`, { cardId: 'card', date: d('2026-11-10'), amount: a })),
+      ...(x.latePaid === null ? [] : [tx('lp', { type: 'statement_payment', accountId: 'cc', statementId: 'late', date: d('2026-12-07'), amount: x.latePaid })]),
       ...x.purchases.map((a, i) => tx(`p${i}`, { cardId: 'card', date: d('2027-01-10'), amount: a })),
       ...x.ahead.map((a, i) => tx(`a${i}`, { accountId: 'cc', date: d('2027-01-20'), amount: a })),
       ...x.bills.flatMap((b, i) => (!b.paid ? [] : [tx(`bp${i}`, { accountId: 'cc', billId: `b${i}`, referenceMonth: c('2027-01'), date: d('2027-01-12'), amount: b.amount })])),

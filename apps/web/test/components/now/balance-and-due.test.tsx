@@ -20,6 +20,10 @@ describe('BalanceAndDue', () => {
     expect(screen.getByRole('link', { name: 'Conta vencida, sex 8 Luz R$ 245 Já pagou? Anote em Contas' })).toBeInTheDocument();
     expect(screen.getByText('−R$ 50').className).toMatch(/text-alert/);
   });
+  it('one from long ago says the month', () => {
+    render(<BalanceAndDue balance={reais(1)} nextDue={{ kind: 'statement', description: 'Fatura Nubank', amount: reais(100), due: civilDate('2026-12-07'), daysLeft: -37 }} />);
+    expect(screen.getByRole('link', { name: 'Fatura vencida, 7 dez Fatura Nubank R$ 100 Já pagou? Anote em Contas' })).toBeInTheDocument();
+  });
   it('a statement leads to Contas too, where it is marked as paid', () => {
     render(<BalanceAndDue balance={reais(1)} nextDue={{ kind: 'statement', description: 'Fatura Nubank', amount: reais(100), due: civilDate('2027-01-12'), daysLeft: -1 }} />);
     expect(screen.getByRole('link', { name: 'Fatura vencida, ter 12 Fatura Nubank R$ 100 Já pagou? Anote em Contas' })).toHaveAttribute('href', '/accounts');

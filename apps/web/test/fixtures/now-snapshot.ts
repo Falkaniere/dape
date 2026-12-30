@@ -4,11 +4,11 @@ import { c, d, installment, tx } from '../../../../packages/core/test/projection
 
 export { TODAY, reais };
 
-/** Closed cycles at R$ 110,25 per day: the pace that takes the brief's statement to R$ 5.203. */
+/** Closed cycles at R$ 110,25 per day: the pace that takes the brief's statement to R$ 5.203. `installments`: also charged in it. */
 const CYCLES = [
-  { id: 'cycle-nov', date: '2026-10-10', amount: 3307.5, month: '2026-11', closesAt: '2026-10-25', dueAt: '2026-11-05' },
-  { id: 'cycle-dec', date: '2026-11-10', amount: 3417.75, month: '2026-12', closesAt: '2026-11-25', dueAt: '2026-12-07' },
-  { id: 'cycle-jan', date: '2026-12-10', amount: 3307.5, month: '2027-01', closesAt: '2026-12-25', dueAt: '2027-01-05' },
+  { id: 'cycle-nov', date: '2026-10-10', amount: 3307.5, month: '2026-11', closesAt: '2026-10-25', dueAt: '2026-11-05', installments: 0 },
+  { id: 'cycle-dec', date: '2026-11-10', amount: 3417.75, month: '2026-12', closesAt: '2026-11-25', dueAt: '2026-12-07', installments: 0 },
+  { id: 'cycle-jan', date: '2026-12-10', amount: 3307.5, month: '2027-01', closesAt: '2026-12-25', dueAt: '2027-01-05', installments: 1128 },
 ];
 
 /** The brief's data with 3 closed statements read from PDFs, all paid. The January balance already had everything. */
@@ -18,7 +18,7 @@ export const nowSnapshot: Snapshot = {
   transactions: [
     ...briefSnapshot.transactions.filter((t) => t.id !== 'december' && t.id !== 'payment'),
     ...CYCLES.map((x) => tx(x.id, { cardId: 'card', date: d(x.date), amount: reais(x.amount), source: 'pdf' })),
-    ...CYCLES.map((x) => tx(`paid-${x.id}`, { type: 'statement_payment', accountId: 'cc', statementId: x.month, date: d(x.dueAt), amount: reais(x.amount) })),
+    ...CYCLES.map((x) => tx(`paid-${x.id}`, { type: 'statement_payment', accountId: 'cc', statementId: x.month, date: d(x.dueAt), amount: reais(x.amount + x.installments) })),
   ],
   installments: [...briefSnapshot.installments, ...CYCLES.map((x) => installment(x.id, 1, 1, reais(x.amount), c(x.month)))],
 };

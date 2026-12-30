@@ -24,6 +24,14 @@ describe('getMoney', () => {
     expect(getMoney(s, TODAY).monthEnd?.after).toEqual(['Fatura Cartão principal']);
   });
 
+  it('a late statement says its month', () => {
+    const s: Snapshot = {
+      ...nowSnapshot, bills: nowSnapshot.bills.slice(0, 3), transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-dec'),
+      reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2026-12-01'), amount: reais(1) }, ...nowSnapshot.reportedBalances],
+    };
+    expect(getMoney(s, TODAY).monthEnd?.after).toEqual(['Fatura Cartão principal de dezembro']);
+  });
+
   it('nothing left to pay: the month ends with what there is', () => {
     const s: Snapshot = { ...nowSnapshot, bills: nowSnapshot.bills.slice(0, 3) };
     expect(getMoney(s, TODAY).monthEnd).toMatchObject({ balance: reais(1245), after: [] });

@@ -1,4 +1,4 @@
-import { billOccurrence, billPayments, incomeReceipts, monthIncome, nationalBankHolidays, referenceMonthOf, unpaidStatements } from '@dape/core';
+import { billOccurrence, billPayments, incomeReceipts, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, referenceMonthOf } from '@dape/core';
 import type { Cents, CivilDate, ReferenceMonth, Snapshot } from '@dape/core';
 
 /** A bill, card statement or income of the month that the reported balance may already have. */
@@ -56,11 +56,11 @@ function pendingBills(s: Snapshot, month: ReferenceMonth, { date: balanceDate, a
   });
 }
 
-/** Closed statements due in the month and not paid. One still open on the day of the balance could not have been settled by then. */
-function pendingStatements(s: Snapshot, month: ReferenceMonth, balanceDate: CivilDate): SettlementItem[] {
-  return unpaidStatements(s, nationalBankHolidays).flatMap((f) => {
+/** Closed statements that leave the cash this month and were not paid, the late ones of other months included. One still open on the day of the balance could not have been settled by then. */
+function pendingStatements(s: Snapshot, today: CivilDate, balanceDate: CivilDate): SettlementItem[] {
+  return leavingStatements(s, today, nationalBankHolidays).flatMap((f) => {
     const settledOn = earlier(f.dueAt, balanceDate);
-    if (f.statementId === null || referenceMonthOf(f.dueAt) !== month || settledOn <= f.closesAt) return [];
+    if (f.statementId === null || leavingMonth(f.dueAt, today) !== referenceMonthOf(today) || settledOn <= f.closesAt) return [];
     const card = s.cards.find((c) => c.id === f.cardId)?.name ?? '';
     return [{ id: f.statementId, type: 'statement' as const, description: `Fatura ${card}`.trim(), amount: f.owed, date: f.dueAt, settledOn, accountId: f.accountId }];
   });
@@ -77,7 +77,8 @@ function expectedIncomes(s: Snapshot, month: ReferenceMonth, { date: balanceDate
 }
 
 /**
- * What to ask about the current month: the unpaid bills and statements and the expected incomes that the reported balance may already have.
+ * What to ask about the current month: the unpaid bills, the unpaid statements (late ones too) and the expected incomes that the
+ * reported balance may already have.
  * Null when there is nothing to ask, or when the balance is from another month (it cannot have this month's bills).
  * With balances of different days there is no question: recording a bill in the wrong account would inflate the cash,
  * so the balances of today are asked for first.
@@ -90,7 +91,7 @@ export function getMonthSettlement(s: Snapshot, today: CivilDate): MonthSettleme
   if (referenceMonthOf(latest.date) !== month) return null;
   const oldestBalance = anchors.map((a) => a.date).reduce(earlier);
 
-  const outflows = [...pendingBills(s, month, latest), ...pendingStatements(s, month, latest.date)].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const outflows = [...pendingBills(s, month, latest), ...pendingStatements(s, today, latest.date)].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const items = [...outflows, ...expectedIncomes(s, month, latest, oldestBalance)];
   if (items.length === 0) return null;
   const sameDay = oldestBalance === latest.date;

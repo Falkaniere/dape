@@ -1,6 +1,6 @@
 import {
   referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, formatRate, generateInstallments,
-  parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths,
+  parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths, statementDepartures,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
@@ -194,9 +194,11 @@ function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, sou
           if (statementMonth !== null) {
             const which = isStatementPlan ? `Parcela ${printed.number} de ${printed.total} na` : 'Entra na';
             effects.push(`${which} fatura de ${monthInWords(statementMonth)}.`);
+            if (isSettled(s, card.id, statementMonth)) effects.push(SETTLED_STATEMENT);
           } else {
             const f = purchaseStatement(date, card, s.statements.filter((x) => x.cardId === card.id), nationalBankHolidays);
             effects.push(`Entra na fatura de ${monthInWords(f.referenceMonth)}, que vence em ${formatBrDate(f.dueAt)}.`);
+            if (isSettled(s, card.id, f.referenceMonth)) effects.push(SETTLED_STATEMENT);
           }
           if (installmentsEffect) effects.push(installmentsEffect);
           effects.push('Não sai dinheiro da conta agora: o cartão só debita no vencimento da fatura.');
@@ -209,7 +211,15 @@ function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, sou
         break;
       case 'income': effects.push(`Entra na conta ${paymentMethodName} em ${formatBrDate(date)}.`); break;
       case 'transfer': if (destinationId) effects.push(`Sai de ${paymentMethodName} e entra em ${destinationName} em ${formatBrDate(date)}.`); break;
-      case 'statement_payment': if (statement) effects.push(`Paga a fatura de ${monthInWords(statement.referenceMonth)}: não é uma despesa nova.`); break;
+      case 'statement_payment': {
+        if (!statement) break;
+        const owed = date > statement.closesAt ? (statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth)?.owed ?? 0) : 0;
+        const month = monthInWords(statement.referenceMonth);
+        effects.push(amount < owed
+          ? `Paga parte da fatura de ${month}: ${formatBrl((owed - amount) as Cents)} continuam em aberto. Não é uma despesa nova.`
+          : `Paga a fatura de ${month}: não é uma despesa nova.`);
+        break;
+      }
       case 'debt_payment': if (debt) effects.push(`Reduz a dívida ${debt.description} em ${formatBrDate(date)}.`); break;
       case 'reversal': effects.push('Devolve o valor ao mesmo meio da compra original.'); break;
     }
@@ -242,6 +252,15 @@ function describeSuspicion(type: string, l: Snapshot['transactions'][number]): s
   if (type === 'same_external_id') return `Já existe um lançamento com o mesmo código do banco: ${base}.`;
   if (type === 'known_installment') return `Essa parcela já está lançada em ${base}.`;
   return `Parece com ${base}.`;
+}
+
+/** Never silent: the purchase counts as spending, but no money leaves for it. */
+const SETTLED_STATEMENT = 'Essa fatura já está paga no app: esse valor não sai do saldo de novo. Se o banco ainda vai cobrar, desfaça o pagamento e anote o valor certo.';
+
+function isSettled(s: Snapshot, cardId: string, month: ReferenceMonth): boolean {
+  const leaves = statementDepartures(s, nationalBankHolidays)(cardId, month);
+  const statement = s.statements.find((f) => f.cardId === cardId && f.referenceMonth === month);
+  return leaves !== null && leaves.paid !== null && statement !== undefined && statement.reportedTotal !== null;
 }
 
 /**

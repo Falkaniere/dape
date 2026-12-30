@@ -18,6 +18,7 @@ const purchase = {
 function build(extra: Partial<Snapshot> = {}) {
   const inserted: NewTransaction[] = [];
   const events: string[] = [];
+  const totals: [string, number | null][] = [];
   const idem = new Map<string, { status: number; resourceId: string | null }>();
   const stored = new Map<string, Record<string, unknown>>();
   let n = 0;
@@ -43,14 +44,17 @@ function build(extra: Partial<Snapshot> = {}) {
       insert: async (_t: Tx, p: { id: string }) => void stored.set(p.id, { ...p, status: 'pending', transactionId: null }),
       lock: async (_t: Tx, id: string) => stored.get(id) ?? null, markConfirmed: async () => undefined, siblingReceivables: async () => [],
     },
-    transactions: { insert: async (_t: Tx, l: NewTransaction) => void inserted.push(l) },
+    transactions: {
+      insert: async (_t: Tx, l: NewTransaction) => void inserted.push(l),
+      setReportedTotal: async (_t: Tx, id: string, total: number | null) => void totals.push([id, total]),
+    },
     snapshot: { load: async () => ({ dataVersion: 1, snapshot: { ...snapshot, transactions: [...snapshot.transactions, ...inserted] } }) },
     clock: { today: () => d('2027-01-13'), now: () => new Date() }, ids: () => `id-${++n}`,
   } as unknown as ProposalsHandlerDependencies;
   const pay = (body: object = {}) => handlePayItem(dep, {
     body: { idempotency_key: KEY, kind: 'bill', id: POWER, reference_month: '2027-01', amount_text: '245', date: '2027-01-13', account_id: ACCOUNT, ...body }, credentials,
   });
-  return { dep, inserted, events, pay };
+  return { dep, inserted, events, totals, pay };
 }
 
 describe('handlePayItem', () => {
@@ -67,6 +71,25 @@ describe('handlePayItem', () => {
     const late = build();
     await late.pay({ reference_month: '2026-12' });
     expect(late.inserted).toMatchObject([{ referenceMonth: '2026-12' }]);
+  });
+  it('paying less than the statement leaves the rest owed; saying it was settled keeps what the bank charged', async () => {
+    const partial = { kind: 'statement', id: STATEMENT, amount_text: '500' };
+    const m = build();
+    await m.pay(partial);
+    await m.pay({ ...partial, idempotency_key: uuid(12), amount_text: '150', settles: true });
+    expect(m.inserted.map((t) => t.totalAmount)).toEqual([50000, 15000]);
+    expect(m.totals).toEqual([[STATEMENT, 65000]]);
+    const full = build();
+    await full.pay({ ...partial, amount_text: '700', settles: true });
+    expect(full.totals).toEqual([[STATEMENT, 70000]]);
+  });
+  it('a late statement of an older month can still be paid', async () => {
+    const old = { id: STATEMENT, cardId: CARD, referenceMonth: '2026-10', closesAt: d('2026-10-03'), dueAt: d('2026-10-13'), reportedTotal: null };
+    const m = build({
+      statements: [old] as never, transactions: [{ ...purchase, date: d('2026-10-01') }] as never,
+      reportedBalances: ['2026-10-01', '2027-01-10'].map((date) => ({ accountId: ACCOUNT, debtId: null, date: d(date), amount: cents(1) })),
+    });
+    expect((await m.pay({ kind: 'statement', id: STATEMENT, amount_text: '700', reference_month: '2026-10' })).status).toBe(201);
   });
   it('a statement and a debt are payments, not new expenses', async () => {
     const m = build();

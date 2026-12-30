@@ -1,6 +1,6 @@
 import {
   referenceMonthOf, statementDefaultDates, nationalBankHolidays, generateInstallments,
-  formatBrl, formatBrDate, addMonths, lastValidDay,
+  formatBrl, formatBrDate, addMonths, lastValidDay, add, statementDepartures,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
@@ -109,6 +109,18 @@ function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Sn
 }
 
 /**
+ * A payment of all that was owed says how much the bank charged. Kept, a purchase recorded later in that statement does not
+ * open it again as if it had not been paid. Null for an advance or a part of it.
+ */
+function totalWhenSettled(payment: NewTransaction, s: Snapshot): { statementId: string; total: Cents } | null {
+  const statement = payment.type === 'statement_payment' ? find(s.statements, payment.statementId) : undefined;
+  if (!statement || payment.date <= statement.closesAt) return null;
+  const leaves = statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth);
+  if (leaves === null || leaves.owed <= 0 || payment.totalAmount < leaves.owed) return null;
+  return { statementId: statement.id, total: add(leaves.advance, payment.totalAmount) };
+}
+
+/**
  * Confirmation, inside the user transaction ALREADY locked (`app.lock_user()`):
  * `select … for update` on the proposal → if not pending, returns the previous result (idempotent) → revalidates →
  * `detectDuplicates` again (409 without `confirmAnyway`) → inserts transaction, installments and new statements →
@@ -155,6 +167,8 @@ export async function confirmProposal(
   const transaction = buildTransaction(d, transactionId, proposalId, snapshot, duplicateOfId, options.billMonth ?? referenceMonthOf(d.date as CivilDate));
   const { installments, newStatements } = buildInstallments(d, transactionId, snapshot, dep.ids);
   await dep.transactions.insert(tx, transaction, installments, newStatements);
+  const settledFor = totalWhenSettled(transaction, snapshot);
+  if (settledFor !== null) await dep.transactions.setReportedTotal(tx, settledFor.statementId, settledFor.total);
   await dep.proposals.markConfirmed(tx, proposalId, transactionId);
 
   for (const sibling of await dep.proposals.siblingReceivables(tx, proposalId)) {

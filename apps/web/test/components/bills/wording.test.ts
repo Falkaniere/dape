@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, civilDate, referenceMonth } from '@dape/core';
 import type { Payable, Ppm } from '@dape/core';
 import {
-  balanceNote, billsHeadline, billsSubtitle, debtLines, differentAmountNote, otherMonthSummary, paidSummary, payableName, payableNote, planDetail, rangeInWords, reliefDetail, reliefHeadline,
+  balanceNote, billsHeadline, billsSubtitle, debtLines, differentAmountNote, otherMonthSummary, paidSummary, payableName, payableNote, payableTitle, planDetail, rangeInWords, reliefDetail, reliefHeadline,
 } from '@/components/bills/wording';
 import { TODAY, billsView as view, reais } from '../../fixtures/bills-view';
 
@@ -35,7 +35,13 @@ describe('bills wording', () => {
     expect(payableNote({ ...power, kind: 'debt', dueAt: null }, TODAY)).toBe('Pagamento planejado da dívida');
     expect(payableNote({ ...power, kind: 'installment', thirdParties: power.amount }, TODAY)).toBe('Compra de outra pessoa, sai da conta no dia');
     expect(payableNote({ ...statement, thirdParties: reais(240) }, TODAY)).toBe('Vence em 2 dias. R$ 240 são de outras pessoas');
+    expect(payableNote({ ...statement, alreadyPaid: reais(500) }, TODAY)).toBe('Vence em 2 dias. Você já pagou R$ 500, falta esse valor');
     expect(payableName(statement)).toBe('Fatura Nubank');
+  });
+  it('a statement from a month that is over says which one it is', () => {
+    const late: Payable = { ...statement, referenceMonth: m('2026-12'), dueAt: civilDate('2026-12-07') };
+    expect(payableNote(late, TODAY)).toBe('Venceu em 7 de dezembro');
+    expect([late, statement, { ...power, dueAt: civilDate('2026-12-07') }].map((p) => payableTitle(p, TODAY))).toEqual(['Fatura Nubank de dezembro', 'Fatura Nubank', 'Luz']);
   });
   it('says whether the balance changes with the payment', () => {
     const account = { id: 'cc', name: 'Conta', balanceDate: TODAY };
@@ -45,7 +51,8 @@ describe('bills wording', () => {
     expect(balanceNote(TODAY, undefined)).toBeNull();
   });
   it('a statement paid only in part, or in excess, is never silent', () => {
-    expect(differentAmountNote(statement, reais(500))).toContain('Ficam R$ 200 sem pagar');
+    expect(differentAmountNote(statement, reais(500))).toContain('Ficam R$ 200 em aberto');
+    expect(differentAmountNote(statement, reais(500), true)).toContain('O app tem R$ 200 a mais do que o banco cobrou');
     expect(differentAmountNote(statement, reais(750))).toContain('São R$ 50 a mais');
     expect(differentAmountNote(statement, reais(700))).toBeNull();
     expect(differentAmountNote(statement, null)).toBeNull();

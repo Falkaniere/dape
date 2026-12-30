@@ -9,6 +9,8 @@ import { PostgresDbTransactionExecutor } from '@/server/adapters/db/with-user-db
 import { newId } from '@/server/infra/ids';
 import { SaoPauloClock } from '@/server/infra/sao-paulo-clock';
 import { handlePayItem } from '@/server/use-cases/bills/pay-item';
+import { handleSettleStatement } from '@/server/use-cases/bills/settle-statement';
+import { handleUndo } from '@/server/use-cases/proposals/proposals-handler';
 import type { ProposalsHandlerDependencies } from '@/server/use-cases/proposals/proposals-handler';
 
 const A = 'ae777777-7777-4777-8777-777777777777';
@@ -51,6 +53,29 @@ describe('bill payments (integration)', () => {
     const statuses = (await Promise.all([pay(), pay()])).map((r) => r.status).sort();
     expect(statuses).toEqual([201, 409]);
     expect(await admin`select reference_month::text as month, date::text from app.transactions where user_id = ${A}`).toEqual([{ month: '2027-02-01', date: '2027-01-13' }]);
+  });
+  it('a partial statement payment keeps the rest owed; the bank total is stored when settled and forgotten when undone', async () => {
+    const [CARD, STATEMENT] = [4, 5].map((n) => `ce777777-0000-4000-8000-00000000000${n}`) as [string, string];
+    await admin`insert into app.cards (id, user_id, name, closing_day, due_day, payment_account_id) values (${CARD}, ${A}, 'Nubank', 3, 10, ${ACCOUNT})`;
+    await admin`insert into app.statements (id, user_id, card_id, reference_month, closes_at, due_at) values (${STATEMENT}, ${A}, ${CARD}, '2027-01-01', '2027-01-03', '2027-01-11')`;
+    await admin`insert into app.transactions (user_id, type, description, amount_cents, total_amount_cents, date, card_id) values (${A}, 'expense', 'Mercado', 70000, 70000, '2027-01-02', ${CARD})`;
+    const total = async () => (await admin`select reported_total_cents::int as total from app.statements where id = ${STATEMENT}`)[0]?.['total'];
+    const statement = { kind: 'statement', id: STATEMENT, reference_month: '2027-01' };
+    expect((await pay({ ...statement, amount_text: '500' })).status).toBe(201);
+    expect(await total()).toBeNull();
+    const settle = (settled: boolean, user = 'a') => handleSettleStatement(dep, { body: { id: STATEMENT, settled }, credentials: as(user) });
+    expect((await settle(true, 'b')).status).toBe(409);
+    expect([(await settle(true)).status, await total()]).toEqual([200, 50000]);
+    expect([(await settle(false)).status, await total()]).toEqual([200, null]);
+    const last = await pay({ ...statement, amount_text: '150', settles: true });
+    expect([last.status, await total()]).toEqual([201, 65000]);
+    await handleUndo(dep, { transactionId: (last.body as { transaction_id: string }).transaction_id, credentials: as('a') });
+    expect(await total()).toBeNull();
+    // Paid in full, a purchase recorded later does not open it again.
+    expect((await pay({ ...statement, amount_text: '200' })).status).toBe(201);
+    expect(await total()).toBe(70000);
+    await admin`insert into app.transactions (user_id, type, description, amount_cents, total_amount_cents, date, card_id) values (${A}, 'expense', 'Esquecida', 30000, 30000, '2027-01-02', ${CARD})`;
+    expect((await pay({ ...statement, amount_text: '300' })).status).toBe(409);
   });
   it('the same request twice is one payment; undone, the bill can be paid again', async () => {
     const key = newId();

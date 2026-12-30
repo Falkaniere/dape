@@ -5,8 +5,8 @@ import { calculatedStatements } from '../projection/effects';
 import { billPayments } from '../projection/project';
 import type { HolidaysByYear, Snapshot, TransactionSnapshot } from '../projection/snapshot';
 import { statementBreakdown, takeFrom } from '../statement/statement-breakdown';
-import { statementDepartures } from '../statement/statement-departures';
-import { unpaidStatements } from '../statement/unpaid-statements';
+import { paymentsAfterClosing, statementDepartures } from '../statement/statement-departures';
+import { leavingMonth, leavingStatements, unpaidStatements } from '../statement/unpaid-statements';
 import type { UnpaidStatement } from '../statement/unpaid-statements';
 import { ZERO, add, cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
@@ -28,6 +28,10 @@ export interface Payable {
   openUntil: CivilDate | null;
   /** Part of a statement, or a whole installment, that belongs to someone else. */
   thirdParties: Cents;
+  /** Paid of a closed statement up to today, without settling it. */
+  alreadyPaid: Cents;
+  /** A partly paid statement whose rest the user can say is not owed. */
+  canSettle: boolean;
   /** A payment can be recorded. An installment leaves the account by itself; an open statement is not settled by a payment; a debt
    * payment counts in the month it is made, so next month's cannot be recorded ahead. */
   canPay: boolean;
@@ -62,7 +66,7 @@ function unpaidBills(s: Snapshot, month: ReferenceMonth, holidaysByYear: Holiday
   return s.bills.flatMap((b): Payable[] => {
     const occurrence = billOccurrence(b, month, payments, holidays);
     if (occurrence === null || occurrence.paid) return [];
-    return [{ kind: 'bill', id: b.id, name: b.description, referenceMonth: month, amount: occurrence.amount, dueAt: occurrence.due, accountId: null, openUntil: null, thirdParties: ZERO, canPay: true }];
+    return [{ kind: 'bill', id: b.id, name: b.description, referenceMonth: month, amount: occurrence.amount, dueAt: occurrence.due, accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canSettle: false, canPay: true }];
   });
 }
 
@@ -75,11 +79,16 @@ function dueStatements(s: Snapshot, today: CivilDate, month: ReferenceMonth, hol
     const advanced = takeFrom({ spending, installments, thirdParties: thirdPartyTotal }, statement.total - owed);
     return cents(Math.max(0, thirdPartyTotal - advanced.thirdParties));
   };
-  return unpaidStatements(s, holidaysByYear).filter((f) => referenceMonthOf(f.dueAt) === month).map((f) => {
+  const leaving = new Set(leavingStatements(s, today, holidaysByYear).map((f) => `${f.cardId}|${f.referenceMonth}`));
+  const monthOf = (f: UnpaidStatement): ReferenceMonth => (leaving.has(`${f.cardId}|${f.referenceMonth}`) ? leavingMonth(f.dueAt, today) : referenceMonthOf(f.dueAt));
+  const paidUntilToday = (id: string | null): Cents =>
+    total(s.transactions.filter((t) => t.type === 'statement_payment' && id !== null && t.statementId === id && t.date <= today).map((t) => ({ amount: t.totalAmount })));
+  return unpaidStatements(s, holidaysByYear).filter((f) => monthOf(f) === month).map((f) => {
     const open = f.closesAt >= today;
     return {
       kind: 'statement', id: f.statementId ?? f.cardId, name: s.cards.find((c) => c.id === f.cardId)?.name ?? '', referenceMonth: f.referenceMonth, amount: f.owed,
-      dueAt: f.dueAt, accountId: f.accountId, openUntil: open ? f.closesAt : null, thirdParties: ofOthers(f), canPay: f.statementId !== null && !open,
+      dueAt: f.dueAt, accountId: f.accountId, openUntil: open ? f.closesAt : null, thirdParties: ofOthers(f),
+      alreadyPaid: open ? ZERO : paidUntilToday(f.statementId), canSettle: !open && f.statementId !== null && paymentsAfterClosing(s, f.statementId).length > 0, canPay: f.statementId !== null && !open,
     };
   });
 }
@@ -92,7 +101,7 @@ function accountInstallments(s: Snapshot, today: CivilDate, month: ReferenceMont
     : s.installments.filter((i) => i.transactionId === t.id).map((i) => ({ dueAt: i.dueAt ?? t.date, amount: i.amount }));
   return s.transactions.filter((t) => t.type === 'expense' && t.accountId !== null && inCash.has(t.accountId) && t.billId === null).flatMap((t) =>
     leaving(t).filter((i) => i.dueAt > today && referenceMonthOf(i.dueAt) === month).map(({ dueAt, amount }): Payable => ({
-      kind: 'installment', id: t.id, name: t.description, referenceMonth: month, amount, dueAt, accountId: t.accountId, openUntil: null, thirdParties: t.counterpart === null ? ZERO : amount, canPay: false,
+      kind: 'installment', id: t.id, name: t.description, referenceMonth: month, amount, dueAt, accountId: t.accountId, openUntil: null, thirdParties: t.counterpart === null ? ZERO : amount, alreadyPaid: ZERO, canSettle: false, canPay: false,
     })));
 }
 
@@ -105,7 +114,7 @@ function plannedDebtPayments(s: Snapshot, today: CivilDate, month: ReferenceMont
     if (planned === 0) return [];
     return [{
       kind: 'debt', id: d.id, name: d.description, referenceMonth: month, amount: planned, dueAt: d.dueDay === null ? null : lastValidDay(month, d.dueDay),
-      accountId: null, openUntil: null, thirdParties: ZERO, canPay: month === current,
+      accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canSettle: false, canPay: month === current,
     }];
   });
 }
@@ -121,13 +130,15 @@ function paidItems(s: Snapshot, month: ReferenceMonth, holidaysByYear: HolidaysB
     const card = s.cards.find((c) => c.id === statement?.cardId);
     if (!statement || !card) return [];
     const dueAt = departure(card.id, statement.referenceMonth)?.dueAt;
-    return dueAt !== undefined && referenceMonthOf(dueAt) === month ? [item('statement', t, card.name)] : [];
+    // Paid after its month was over, it is in the month the money left.
+    return dueAt !== undefined && leavingMonth(dueAt, t.date) === month ? [item('statement', t, card.name)] : [];
   });
 }
 
 /**
  * What has to be paid in a month, and what already was. The same months as the projection: a bill belongs to its reference
- * month, everything else to the month it is due. A month that is over only has the bills and statements nobody recorded as paid.
+ * month, a late statement to the current one, everything else to the month it is due. A month that is over only has the bills
+ * nobody recorded as paid, and the statements from before the first reported balance.
  */
 export function monthPayables(s: Snapshot, today: CivilDate, month: ReferenceMonth, holidaysByYear: HolidaysByYear = nationalBankHolidays): MonthPayables {
   const ahead = month < referenceMonthOf(today) ? [] : [...accountInstallments(s, today, month), ...plannedDebtPayments(s, today, month)];

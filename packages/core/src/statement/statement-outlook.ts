@@ -14,7 +14,7 @@ import type { OpenStatement } from './open-statement';
 import type { SpendingEstimates } from './spending-pace';
 import { statementBreakdown, takeFrom } from './statement-breakdown';
 import { statementDepartures } from './statement-departures';
-import { leavingStatements } from './unpaid-statements';
+import { leavingMonth, leavingStatements } from './unpaid-statements';
 
 export type MissingData = 'card' | 'card_account' | 'income' | 'balance';
 
@@ -147,17 +147,15 @@ export function statementOutlook(
 
 /** What the statement has so far, without what was paid in advance. */
 function owedNow(s: Snapshot, open: OpenStatement, holidaysByYear: HolidaysByYear): Cents {
-  const total = calculatedStatements(s, holidaysByYear).find((f) => f.cardId === open.cardId && f.referenceMonth === open.referenceMonth)?.total ?? ZERO;
-  const advance = statementDepartures(s, holidaysByYear)(open.cardId, open.referenceMonth)?.advance ?? ZERO;
-  return advance > 0 ? cents(Math.max(0, total - advance)) : total;
+  return statementDepartures(s, holidaysByYear)(open.cardId, open.referenceMonth)?.owed ?? ZERO;
 }
 
-/** What is owed in every statement due in the month: the open ones and any other not yet paid. Recorded payments stay out. */
+/** What is owed in every statement that leaves in the month: the open ones and any other not yet paid, late ones included. Recorded payments stay out. */
 function owedInMonth(
   s: Snapshot, today: CivilDate, next: { month: ReferenceMonth; statements: OpenStatement[] }, holidaysByYear: HolidaysByYear,
 ): Pick<StatementOutlook, 'current' | 'currentParts'> {
   const keyOf = (f: { cardId: string; referenceMonth: ReferenceMonth }): string => `${f.cardId}|${f.referenceMonth}`;
-  const others = leavingStatements(s, today, holidaysByYear).filter((f) => referenceMonthOf(f.dueAt) === next.month);
+  const others = leavingStatements(s, today, holidaysByYear).filter((f) => leavingMonth(f.dueAt, today) === next.month);
   const owed = new Map([
     ...others.map((f): [string, Cents] => [keyOf(f), f.owed]),
     ...next.statements.map((o): [string, Cents] => [keyOf(o), owedNow(s, o, holidaysByYear)]),
