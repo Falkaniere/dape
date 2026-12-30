@@ -454,6 +454,15 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar.
 
+## Tour do app no primeiro acesso (branch `feat/first-access-tour`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Desenho em `docs/superpowers/specs/2026-12-30-first-access-tour-design.md`. Sem migração.
+- **Comportamento:** ao terminar o primeiro acesso, um tour de seis passos destaca partes da tela Agora e das abas. Dá para voltar, pular e rever em Ajustes. Substitui o aviso de boas-vindas. O convite de instalação espera a próxima tela.
+- **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`tour.spec.ts`: em 390 px, 320 px e 1440 px o cartão cabe na tela e não cobre o que explica; `first-run.spec.ts`: o tour começa no fim do cadastro, com e sem cartão).
+- **Arquivos e testes:** `components/tour/{steps,place-card}.ts`, `components/tour/tour.tsx`, `now/now-panel.tsx`, `install/install-modal.tsx`, `app-tabs.tsx`, `app-header.tsx`, `bottom-navigation.tsx`, `chat/conversation-panel.tsx`, com os testes de cada um. Saiu `now/welcome.tsx`. Em `now/{within-ceiling,above-ceiling,month-end,missing-data}.tsx` só entrou a marca `data-tour`, e as páginas só ligam as peças (e2e).
+- **SOLID / Clean Architecture:** textos, posição e tela separados; o tour não conhece Agora, só recebe os passos e avisa quando acaba.
+- **Aberto:** não testado em aparelhos reais. Quem sai do cadastro por "Terminar depois" só vê o tour quando completar os dados ou abrir Ajustes.
+
 ## Redesenho, ajuste fino com o design (branch `fix/redesign-design-match`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). As 14 telas do artifact "dápé, redesenho" foram comparadas com o app rodando com os dados do brief. Todas já existiam; aqui entram as diferenças que sobraram. Sem migração.

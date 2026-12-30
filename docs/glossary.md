@@ -59,7 +59,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 
 - `reopen` (reabrir): a discarded or unfinished document batch goes back to review (`/api/batches/[id]/reopen`, `use-cases/documents/reopen-batch.ts`).
 - `registry` (cadastros): the manual registration of accounts, cards, bills, debts, incomes and balances (`/api/registry/[type]`, `use-cases/registry`).
-- `first-run` (primeiro acesso): the guided steps in `/first-run` (`incomes`, `card`, `bills`, `savings`) that end in Agora; `noCard` (não uso cartão) is a choice kept in the cookie `dape-no-card`, for which Agora answers with the `month_end`; `welcome` (boas-vindas) is the notice shown once at the end; `installment plan` (parcelas fixas) is what is left of a loan, stored as an installment expense.
+- `first-run` (primeiro acesso): the guided steps in `/first-run` (`incomes`, `card`, `bills`, `savings`) that end in Agora; `noCard` (não uso cartão) is a choice kept in the cookie `dape-no-card`, for which Agora answers with the `month_end`; `tour` (tour) starts once at the end, over Agora; `installment plan` (parcelas fixas) is what is left of a loan, stored as an installment expense.
 - `statement import` (envio da última fatura): the optional page `/first-run/statement`; `statement month` is the due-date month of the card statement a line was read from.
 - `handler` (portão): HTTP-agnostic entry point of a use case (`handleRegistry`, `handleMap`, …).
 - `payment method` / `paymentMethod` (meio): the account or card a transaction is paid with.
@@ -100,6 +100,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `spreadsheet` (planilha): `.csv` or `.xlsx`, read by code and never sent to the AI.
 - `money` (Seu dinheiro): the screen (`/money`, `getMoney`): balance, how the month ends (`monthEnd`, `after` what is left to pay) and the reserve. `saved` is what the reserve accounts hold, or null while one of them has no reported balance; `goal` (meta) is one month of bills.
 - `card days` (dias do cartão): the closing and due days of a card; `card days correction` is what changes when they were registered wrong (`moves` of installments, dates of statements). Route: `/api/cards/days`.
+- `tour` (tour do app): the walk over the real screen (`/now?tour=1`, `components/tour`), one lit part (`light`) per step; `data-tour` marks what a step (`target`) points at.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

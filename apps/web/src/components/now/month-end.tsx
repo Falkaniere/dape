@@ -13,7 +13,7 @@ export function MonthEnd({ highlight: { referenceMonth, endBalance, estimate, wi
   const amount = shortBrl(endBalance);
   return (
     <div className="flex flex-col gap-3 px-5">
-      <h2 className="m-0 flex flex-col font-heading text-[24px] leading-[1.15] xl:text-[30px] font-bold">
+      <h2 data-tour="number" className="m-0 flex flex-col font-heading text-[24px] leading-[1.15] xl:text-[30px] font-bold">
         <span>{fullMonth(referenceMonth)} termina {negative ? 'em' : 'com'}</span>{' '}
         <span className={`leading-none font-extrabold ${amountSize(amount)} ${negative ? 'text-alert' : ''}`}>{amount}</span>
       </h2>

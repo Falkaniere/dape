@@ -73,12 +73,14 @@ test('a new user answers the four steps, with a card, and ends in Agora', async 
   await page.screenshot({ path: 'test-results/first-run-balance.png' });
 
   await page.getByRole('link', { name: 'Ver como estou agora' }).click();
-  await expect(page.getByText('Pronto. Esta é a sua tela principal: quanto ainda cabe na fatura.')).toBeVisible();
+  const tour = page.getByRole('dialog');
+  await expect(tour).toContainText('Esta é a sua tela principal');
+  await expect(tour).toContainText('quanto ainda cabe na fatura');
   await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('Ainda cabem');
   await page.screenshot({ path: 'test-results/first-run-done.png' });
-  await page.getByRole('button', { name: 'Fechar aviso' }).click();
+  await page.getByRole('button', { name: 'Pular tour' }).click();
   await expect(page).toHaveURL(/\/now$/);
-  await expect(page.getByText(/^Pronto\./)).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
 
   const sql = db();
   const [{ n }] = (await sql`select count(*)::int as n from app.installments where user_id = ${WITH_CARD} and due_at >= '2027-01-18'`) as unknown as [{ n: number }];
@@ -99,7 +101,9 @@ test('who uses no card says so once and Agora answers with how the month ends', 
   await page.getByRole('link', { name: 'Ver como estou agora' }).click();
   // 2.000 today, less the rent of the 20th: the salary of the 5th is already in the balance.
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Janeiro termina com R$ 600');
-  await expect(page.getByText('Pronto. Esta é a sua tela principal: como o mês termina.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('como o mês termina');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/now-no-card.png' });
 
   await page.getByRole('button', { name: 'Adicionar cartão' }).click();

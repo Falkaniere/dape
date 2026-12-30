@@ -59,7 +59,7 @@ describe('FirstRunWizard', () => {
   });
   it('with every balance reported, ends in Agora, which says hello', () => {
     show({ accounts: [{ ...account, balance: cents(0) }], initialStep: 'savings' });
-    expect(screen.getByRole('link', { name: 'Ver como estou agora' })).toHaveAttribute('href', '/now?welcome=1');
+    expect(screen.getByRole('link', { name: 'Ver como estou agora' })).toHaveAttribute('href', '/now?tour=1');
   });
   it('reloads the data after a removal', async () => {
     show({ accounts: [account], incomes: [income] });
@@ -67,7 +67,7 @@ describe('FirstRunWizard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar remoção de Renda fixa' }));
     expect(refresh).toHaveBeenCalledOnce();
   });
-  it('a step opened from another screen goes back there, without the other steps nor the welcome', () => {
+  it('a step opened from another screen goes back there, without the other steps nor the tour', () => {
     render(<FirstRunWizard data={{ ...empty, accounts: [account], incomes: [income], initialStep: 'bills' }} from={{ href: '/accounts', label: 'Voltar para Contas' }} today="2027-01-05" send={fakeSend().send} />);
     expect(screen.getAllByRole('link', { name: 'Voltar para Contas' }).map((a) => a.getAttribute('href'))).toEqual(['/accounts', '/accounts']);
     expect(screen.queryByText(/Passo 3 de 4/)).not.toBeInTheDocument();
