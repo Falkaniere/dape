@@ -30,7 +30,7 @@ describe('DocumentReview', () => {
     const { send } = fakeSend({ status: 200, body: { confirmed: 4, discarded: 1, discrepancy: 4700 } });
     render(<DocumentReview batch={reviewBatch()} paymentMethods={paymentMethods} send={send} />);
     expect(screen.queryByRole('link')).toBeNull();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Deixar pendente' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Anotar 4 e deixar R$ 47 pendentes' }));
     expect(await screen.findByRole('link', { name: 'Ver em Gastos' })).toHaveAttribute('href', '/spending');
   });
 

@@ -28,9 +28,9 @@ export function itemDetail({ date, installment }: ItemBatch): string {
 }
 
 export function duplicateInWords(duplicate: PossibleDuplicate): string {
-  if (duplicate.type === 'same_document') return 'Possível duplicata: mesmo valor, mesmo dia';
-  if (duplicate.similar === null) return 'Possível duplicata: já há um lançamento parecido no app';
-  return `Possível duplicata: parece com “${duplicate.similar.description}”, de ${dayAndShortMonth(duplicate.similar.date)}, que já está no app`;
+  if (duplicate.type === 'same_document') return 'Possível repetição: mesmo valor, mesmo dia';
+  if (duplicate.similar === null) return 'Possível repetição: já há um lançamento parecido no app';
+  return `Possível repetição: parece com “${duplicate.similar.description}”, de ${dayAndShortMonth(duplicate.similar.date)}, que já está no app`;
 }
 
 /** "É Aluguel, a conta de R$ 800 que você cadastrou para 20 de janeiro?" */

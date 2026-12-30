@@ -4,6 +4,7 @@ import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 import type { RegistryMatchView } from '@/server/use-cases/proposals/registry-question';
 import { WarningIcon } from '../now/icons';
 import type { RegistryReply } from '../registry-question';
+import { LineOwner } from './line-owner';
 import { duplicateInWords, itemDetail, registeredInWords } from './review-wording';
 
 interface Props {
@@ -13,6 +14,9 @@ interface Props {
   answer?: RegistryReply | undefined;
   onToggle: () => void;
   onAnswer: (answer: RegistryReply) => void;
+  /** Who the purchase is of, when not the user. */
+  owner?: string | undefined;
+  onOwner?: (owner: string | null) => void;
 }
 
 /** Whether the line is something already registered: recorded apart, it would count twice. */
@@ -36,7 +40,7 @@ function RegisteredChoice({ match, answer, onAnswer }: { match: RegistryMatchVie
 }
 
 /** One line of the document. The whole row checks and unchecks it. */
-export function ReviewLine({ item, checked, answer, onToggle, onAnswer }: Props) {
+export function ReviewLine({ item, checked, answer, onToggle, onAnswer, owner, onOwner }: Props) {
   const detail = itemDetail(item);
   return (
     <li data-line={item.proposalId} className={`border-t border-line ${item.duplicate === null ? '' : '-mx-5 bg-sky-2 px-5'}`}>
@@ -54,6 +58,7 @@ export function ReviewLine({ item, checked, answer, onToggle, onAnswer }: Props)
             : <s className="text-[17px] whitespace-nowrap text-muted">{formatBrl(item.amount)}</s>
         )}
       </label>
+      {checked && item.canBeThirdParty && onOwner && <LineOwner line={item.description || 'linha sem descrição'} owner={owner} onOwner={onOwner} />}
       {checked && item.registered !== null && <RegisteredChoice match={item.registered} answer={answer} onAnswer={onAnswer} />}
     </li>
   );

@@ -25,6 +25,8 @@ export interface ItemBatch {
   duplicate: PossibleDuplicate | null;
   /** The registered bill or income it may be: the user has to say before it is recorded. */
   registered: RegistryMatchView | null;
+  /** Only a purchase can be someone else's. */
+  canBeThirdParty: boolean;
   /** Duplicates and incomplete lines start unchecked. */
   checkedByDefault: boolean;
 }
@@ -76,6 +78,7 @@ export function describeBatch(lines: readonly BatchProposal[], offers: ReadonlyM
       missing: line.missingFields.map((field) => ({ field, question: QUESTIONS[field] ?? 'Falta um dado.' })),
       duplicate,
       registered: offer === undefined ? null : (matchesForScreen([offer])[0] ?? null),
+      canBeThirdParty: d.type === 'expense',
       checkedByDefault: complete && duplicate === null,
     };
   });

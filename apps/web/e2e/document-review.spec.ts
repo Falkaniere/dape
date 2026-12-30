@@ -84,7 +84,12 @@ test('what does not match the total stays as a pending discrepancy in Gastos unt
   await expect(page.getByText('R$ 4.338,20')).toBeVisible();
   await page.screenshot({ path: 'test-results/document-review.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'Deixar pendente' }).click();
+  await page.getByRole('button', { name: 'De outra pessoa: Farmácia' }).click();
+  await page.getByLabel('De quem é?').fill('Bia');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('inclui R$ 41,90 de outras pessoas')).toBeVisible();
+  await page.screenshot({ path: 'test-results/document-review-third-party.png' });
+  await page.getByRole('button', { name: 'Anotar 43 e deixar R$ 47 pendentes' }).click();
   await expect(page.getByRole('status')).toContainText('43 lançamentos anotados e 1 linha fora. Ficou uma pendência de R$ 47,00');
   await page.getByRole('link', { name: 'Ver em Gastos' }).click();
   const pending = page.getByRole('region', { name: 'Pendências' });
@@ -96,6 +101,8 @@ test('what does not match the total stays as a pending discrepancy in Gastos unt
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(pending).toHaveCount(0);
 
+  const owed = await sql`select c.nickname from app.receivables r join app.counterparts c on c.id = r.counterpart_id where r.user_id = ${user} and c.nickname = 'Bia'`;
+  expect(owed).toHaveLength(1);
   const stored = await sql`select amount_cents::int as v, status from app.discrepancies where user_id = ${user}`;
   await sql.end();
   expect(stored).toEqual([expect.objectContaining({ v: 4700, status: 'resolved' })]);

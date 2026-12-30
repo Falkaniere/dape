@@ -16,15 +16,18 @@ function Row({ label, amount, strong = false }: { label: string; amount: Cents; 
 interface Props {
   batch: Pick<BatchView, 'source' | 'statementMonth' | 'documentTotal' | 'carried'>;
   check: DocumentCheck;
+  /** How much of the checked lines is of other people. */
+  thirdPartySum?: Cents;
 }
 
 /** What is checked against what the document says. A difference is said with an icon and words, never by the color alone. */
-export function ReviewTotals({ batch, check: { checkedSum, recordedSum, leftOutSum, difference } }: Props) {
+export function ReviewTotals({ batch, check: { checkedSum, recordedSum, leftOutSum, difference }, thirdPartySum }: Props) {
   const wording = difference === null || difference === 0 ? null : differenceInWords(difference, leftOutSum);
   return (
     <div className="flex flex-col gap-3">
       <dl aria-live="polite" className="m-0">
         <Row label="Soma das linhas marcadas" amount={checkedSum} />
+        {thirdPartySum !== undefined && thirdPartySum !== 0 && <div className="pb-1 text-[15px] text-muted">inclui {formatBrl(thirdPartySum)} de outras pessoas</div>}
         {recordedSum !== 0 && <Row label="Repetidas que já estão no app" amount={recordedSum} />}
         {batch.carried !== 0 && <Row label="Saldo da fatura anterior" amount={batch.carried} />}
         {batch.documentTotal !== null && <Row label={totalLabel(batch)} amount={batch.documentTotal} />}

@@ -722,3 +722,13 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID:** números calculados no core e nos casos de uso; componentes só apresentam.
 - **Aberto:** não testado em aparelho real.
 
+## Telas mais claras, parte 2: Conferir fatura (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** cada compra marcada pode ser dita "De outra pessoa": continua no total da fatura e vira um valor a receber, fora dos gastos do usuário. A soma diz quanto é de outras pessoas. Textos novos: "Possível repetição", "Anotar N e deixar R$ X pendentes", "Revisar as linhas".
+- **DoD verificado:** testes unitários (13 falhavam sem a implementação), typecheck, lint e e2e de revisão de documento, importação e fatura atrasada.
+- **Arquivos e testes:** `confirm-proposal.ts` (`counterpart`), `decide-batch.ts`, `documents-handler.ts` (`third_parties`), `batch-items.ts` (`canBeThirdParty`), `components/documents/{line-owner,review-line,review-totals,batch-review,review-wording}`, cada um com seu teste.
+- **Decisões:** a pessoa deve a compra inteira (`amount` nulo), inclusive as parcelas. O nome tem até 60 letras, o limite da coluna. Sem migração.
+- **SOLID:** a regra de quem pode ser de terceiro vem do caso de uso; `line-owner.tsx` só pergunta o nome.
+- **Aberto:** não testado com PDF real.
+

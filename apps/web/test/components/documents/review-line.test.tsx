@@ -17,7 +17,7 @@ it('the whole row is the target, and says what the line is', async () => {
 
 it('a possible duplicate says so in words, with the amount crossed out while unchecked', () => {
   const { container } = render(<ul><ReviewLine item={reviewItem({ duplicate: { type: 'same_document' } })} checked={false} onToggle={vi.fn()} onAnswer={vi.fn()} /></ul>);
-  expect(screen.getByText('Possível duplicata: mesmo valor, mesmo dia')).toBeInTheDocument();
+  expect(screen.getByText('Possível repetição: mesmo valor, mesmo dia')).toBeInTheDocument();
   expect(container.querySelector('s')).toHaveTextContent('R$ 287,60');
   expect(container.innerHTML).not.toContain('alert');
 });
@@ -42,4 +42,17 @@ it('while checked, asks if it is what is registered; the answer is not a click o
   expect(screen.getByRole('radio', { name: 'Não' })).toBeChecked();
   rerender(<ul><ReviewLine item={item} checked={false} onToggle={onToggle} onAnswer={onAnswer} /></ul>);
   expect(screen.queryByRole('radio')).toBeNull();
+});
+
+it('only a checked purchase can be said to be of someone else', async () => {
+  const onOwner = vi.fn();
+  const { rerender } = render(<ul><ReviewLine item={reviewItem()} checked onToggle={vi.fn()} onAnswer={vi.fn()} onOwner={onOwner} /></ul>);
+  await userEvent.click(screen.getByRole('button', { name: 'De outra pessoa: Supermercado' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+  expect(onOwner).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('De quem é?')).toHaveAttribute('maxlength', '60');
+  rerender(<ul><ReviewLine item={reviewItem()} checked={false} onToggle={vi.fn()} onAnswer={vi.fn()} onOwner={onOwner} /></ul>);
+  expect(screen.queryByRole('button', { name: /De outra pessoa/ })).toBeNull();
+  rerender(<ul><ReviewLine item={reviewItem({ canBeThirdParty: false })} checked onToggle={vi.fn()} onAnswer={vi.fn()} onOwner={onOwner} /></ul>);
+  expect(screen.queryByRole('button', { name: /De outra pessoa/ })).toBeNull();
 });
