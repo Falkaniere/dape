@@ -57,7 +57,7 @@ describe('simulate_purchase', () => {
   it('without installments, 10x is an example of the app and not something the user said', async () => {
     const { summary, simulation } = await summaryOf({ installments_text: null, amount_text: '1.800' });
     expect(simulation?.said).toBeNull();
-    expect(summary).toContain('Exemplo: 10x de R$ 180 é sem juros.');
+    expect(summary).toContain('Exemplo: 10x sem juros.');
   });
 
   it('interest said without installments is kept in the example', async () => {

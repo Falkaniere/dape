@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, civilDate, referenceMonth } from '@dape/core';
 import type { Payable, Ppm } from '@dape/core';
 import {
-  balanceNote, billsHeadline, billsSubtitle, debtLines, differentAmountNote, otherMonthSummary, paidSummary, payableName, payableNote, payableTitle, planDetail, rangeInWords, reliefDetail, reliefHeadline,
+  balanceNote, billsHeadline, billsSubtitle, debtLines, differentAmountNote, otherMonthSummary, paidSummary, payableName, payableNote, payableTitle, planProgress, rangeInWords, reliefDetail, reliefHeadline,
 } from '@/components/bills/wording';
 import { TODAY, billsView as view, reais } from '../../fixtures/bills-view';
 
@@ -59,7 +59,7 @@ describe('bills wording', () => {
     expect(differentAmountNote(power, reais(1))).toBeNull();
   });
   it('the relief: when, how much and which plans end', () => {
-    expect(reliefHeadline(view.installments, january)).toBe('Em junho caem R$ 848 por mês');
+    expect(reliefHeadline(view.installments, january)).toBe('A partir de junho, você paga R$ 848 a menos por mês');
     expect(reliefDetail(view.installments, january)).toBe('Geladeira e Notebook acabam em maio. Em fevereiro as parcelas somam R$ 1.128; falta pagar R$ 5.352.');
     expect(reliefDetail(view.installments, m('2027-02'))).toContain('Neste mês as parcelas somam');
     const ending = (n: number) => ({ ...view.installments, relief: { referenceMonth: m('2027-06'), amount: reais(1), ending: Array.from({ length: n }, () => fridge) } });
@@ -69,8 +69,8 @@ describe('bills wording', () => {
     expect([reliefHeadline(none, january), reliefDetail(none, january)]).toEqual(['Parcelas', '']);
   });
   it('each plan and each stretch of months, with the year when it is another one', () => {
-    expect(planDetail(fridge, january)).toBe('Parcela 7 de 10. Acaba em maio.');
-    expect(planDetail({ ...fridge, remaining: 1, endsAt: m('2028-02') }, january)).toBe('Última parcela, em fevereiro de 2028.');
+    expect(planProgress(fridge, january)).toEqual({ charged: '6 de 10 já cobradas', left: 'Faltam 4, acaba em maio' });
+    expect(planProgress({ ...fridge, remaining: 1, endsAt: m('2028-02') }, january)).toEqual({ charged: '9 de 10 já cobradas', left: 'Falta 1, acaba em fevereiro de 2028' });
     expect(rangeInWords({ from: m('2027-02'), to: m('2027-05'), amount: reais(1) }, january)).toBe('Fevereiro a maio');
     expect(rangeInWords({ from: m('2028-02'), to: m('2028-02'), amount: reais(1) }, january)).toBe('Fevereiro de 2028');
   });

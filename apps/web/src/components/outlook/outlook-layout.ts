@@ -23,8 +23,8 @@ export const WIDE: Frame = { width: 1360, height: 544, start: 50, base: 434, top
 
 const LINE_HEIGHT = 20;
 const EDGE = 6;
-/** Room for the yellow dot over the current month. */
-const DOT = 22;
+/** Room for the yellow dot over the current month and its "hoje". */
+const DOT = 36;
 
 type Balance = { referenceMonth: ReferenceMonth; endBalance: number };
 

@@ -42,8 +42,8 @@ test('registers a card, posts a TV in 10 installments, sees the installments on 
      where p.user_id = ${USER} order by p.number`;
   expect(statements.map((r) => r['c'])).toEqual(['2027-02-01', '2027-03-01', '2027-04-01', '2027-05-01', '2027-06-01', '2027-07-01', '2027-08-01', '2027-09-01', '2027-10-01', '2027-11-01']);
   expect(statements.every((r) => r['v'] === 18000)).toBe(true);
-  const installments = page.getByRole('region', { name: 'Em dezembro caem R$ 180 por mês' });
-  await expect(installments).toContainText('Parcela 1 de 10. Acaba em novembro.');
+  const installments = page.getByRole('region', { name: 'A partir de dezembro, você paga R$ 180 a menos por mês' });
+  await expect(installments).toContainText('0 de 10 já cobradas Faltam 10, acaba em novembro');
 
   // Undo: the installments disappear from the screen
   await post.getByRole('button', { name: 'Desfazer' }).click();

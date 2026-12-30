@@ -23,7 +23,7 @@ function show(responses: Response[] = [], bills: Bills = billsView) {
 describe('BillsPanel', () => {
   it('answers what is due and what ends, in this order', () => {
     show();
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(expect.arrayContaining(['R$ 430 ainda vencem em janeiro', 'Em junho caem R$ 848 por mês']));
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(expect.arrayContaining(['R$ 430 ainda vencem em janeiro', 'A partir de junho, você paga R$ 848 a menos por mês']));
     expect(screen.getByText(/^A pagar em fevereiro/).closest('details')).not.toHaveAttribute('open');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });

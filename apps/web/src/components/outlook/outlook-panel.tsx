@@ -29,6 +29,7 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
   const { steps, marks, atCeiling, estimate, reserve } = outlook;
   const [chosen, setChosen] = useState<ReferenceMonth | null>(null);
   const detail = useRef<HTMLElement>(null);
+  const phoneDetail = useRef<HTMLElement>(null);
   // The lowest month is the one that matters; without a hole, the current one.
   const at = (month: ReferenceMonth | undefined) => steps.findIndex((s) => s.referenceMonth === month);
   const index = [at(chosen ?? undefined), at(marks.lowest?.referenceMonth), 0].find((i) => i >= 0) ?? 0;
@@ -38,7 +39,9 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
   const label = `Saldo no fim de cada mês, em degraus. ${headline}. Os valores estão na tabela abaixo.`;
   const selectInTable = (i: number) => {
     select(i);
+    // Under the columns of a computer the detail is out of sight; on a phone it opens under the finger.
     detail.current?.scrollIntoView({ block: 'nearest' });
+    requestAnimationFrame(() => phoneDetail.current?.scrollIntoView({ block: 'nearest' }));
   };
 
   return (
@@ -47,25 +50,26 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
         <h1 className="m-0 pb-1.5 font-heading text-[28px] leading-[1.15] font-bold lg:text-[42px]">{headline}</h1>
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
           <p className="m-0 text-base leading-[1.35] text-muted">{basisInWords(outlook)}</p>
-          {atCeiling !== null && <p className="m-0 hidden lg:flex items-center gap-2.5 text-base"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-plum" />{scenarioInWords(atCeiling)}</p>}
+          {atCeiling !== null && <p className="m-0 hidden lg:flex items-center gap-2.5 text-base"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-installments" />{scenarioInWords(atCeiling)}</p>}
         </div>
         {missingFromEstimate(estimate).map((text) => <p key={text} className="m-0 mt-3 rounded-xl bg-white px-4 py-3 text-[15px] leading-[1.4]">{text}</p>)}
       </div>
       <div data-layout="phone" className="lg:hidden">
         <MonthStepper steps={steps} marks={marks} index={index} onChange={select} />
-        <OutlookChart outlook={outlook} label={label} onSelect={setChosen} />
+        <OutlookChart outlook={outlook} label={label} onSelect={setChosen} chosen={index} />
         <ul className="m-0 flex list-none flex-col gap-2 px-5 pt-3 pb-2 text-[15px] leading-[1.35]">
           <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-3 w-[22px] flex-none bg-plum" />{estimate.hasPace ? 'No ritmo atual' : 'Com o que já está anotado'}</li>
-          {atCeiling !== null && <li className="flex items-center gap-2.5"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-plum" />{scenarioInWords(atCeiling)}</li>}
+          {atCeiling !== null && <li className="flex items-center gap-2.5"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-installments" />{scenarioInWords(atCeiling)}</li>}
+          <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-2.5 w-[22px] flex-none rounded-full border-[1.5px] border-plum bg-accent" />Mês escolhido</li>
         </ul>
-        <div className="px-5"><OutlookTable steps={steps} marks={marks} index={index} onSelect={selectInTable} /></div>
+        <div className="px-5"><OutlookTable steps={steps} marks={marks} index={index} onSelect={selectInTable} detail={phoneDetail} /></div>
       </div>
       <div data-layout="wide" className="hidden flex-col gap-4 px-5 lg:flex">
         <OutlookChart outlook={outlook} label={label} onSelect={setChosen} wide />
         <OutlookWideTable steps={steps} marks={marks} index={index} onSelect={selectInTable} />
       </div>
       <div className="flex flex-col gap-4 px-5 pt-4 pb-8 *:lg:max-w-xl">
-        {step && <MonthOutflows step={step} ref={detail} />}
+        {step && <div data-layout="wide-detail" className="hidden lg:block"><MonthOutflows step={step} ref={detail} /></div>}
         {reserve !== null && <p className="m-0 text-[15px] text-muted">A reserva de {shortBrl(reserve)} não entra nesta projeção.</p>}
       </div>
     </>

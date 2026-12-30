@@ -732,3 +732,12 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID:** a regra de quem pode ser de terceiro vem do caso de uso; `line-owner.tsx` só pergunta o nome.
 - **Aberto:** não testado com PDF real.
 
+## Telas mais claras, parte 3: Contas, Projeção e resposta de compra (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** Contas mostra um bloco por parcela e "Faltam N, acaba em mês"; o título diz quanto se paga a menos. Na Projeção do celular o mês abre embaixo da própria linha, a renda igual em todos os meses vira uma frase, e o gráfico marca "hoje" e o mês escolhido. A resposta de compra começa por "Agora, piora o buraco. Em <mês>, não piora nenhum mês negativo." quando é esse o caso.
+- **DoD verificado:** testes unitários, typecheck, lint e e2e de Contas, Projeção, computador, conversa, lançamento manual, acerto do mês, navegação e tour.
+- **Arquivos e testes:** `components/bills/{installments-section,wording}`, `components/outlook/{outlook-table,outlook-panel,outlook-chart,outlook-layout,month-outflows}`, `components/chat/{purchase-card,purchase-wording}`, cada um com seu teste.
+- **Decisões:** o desenho dizia "pagas"; o app diz "já cobradas", porque nada é marcado como pago sem o usuário confirmar. "Sem a TV" do desenho continua "Sem a compra": o app não guarda o nome do item.
+- **Aberto:** resposta de compra não testada com a IA real.
+

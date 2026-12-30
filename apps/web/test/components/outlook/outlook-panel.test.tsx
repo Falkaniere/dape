@@ -13,7 +13,7 @@ import { noMarks, outlookView as view } from '../../fixtures/outlook-view';
 const scrolled = vi.fn();
 beforeAll(() => { Element.prototype.scrollIntoView = scrolled; });
 /** Both layouts are in the page and the width shows one: these tests read one at a time. */
-const layout = (name: 'phone' | 'wide') => within(document.querySelector<HTMLElement>(`[data-layout=${name}]`)!);
+const layout = (name: 'phone' | 'wide' | 'wide-detail') => within(document.querySelector<HTMLElement>(`[data-layout=${name}]`)!);
 const show = (outlook: Outlook) => render(<OutlookPanel outlook={outlook} settlement={null} send={vi.fn() as never} />);
 
 describe('OutlookPanel', () => {
@@ -21,16 +21,18 @@ describe('OutlookPanel', () => {
     show(view);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O dinheiro acaba em fevereiro e volta ao azul em julho');
     expect(layout('phone').getByText('Abril, fundo do poço')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
+    expect(layout('phone').getByText('Mês escolhido')).toBeInTheDocument();
+    expect(layout('phone').getByRole('region', { name: 'O que sai em abril' })).toBeInTheDocument();
     expect(layout('phone').getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     expect(screen.getByText('A reserva de R$ 3.000 não entra nesta projeção.')).toBeInTheDocument();
   });
   it('the arrows and the table move the same month', async () => {
     show(view);
     await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Maio: saem R$ 8.308');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Maio: saem R$ 8.308');
     await userEvent.click(layout('phone').getByRole('button', { name: /^Dezembro/ }));
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
     expect(layout('phone').getByText('Dezembro', { selector: 'span' })).toBeInTheDocument();
     expect(scrolled).toHaveBeenCalled();
   });
@@ -39,18 +41,18 @@ describe('OutlookPanel', () => {
     const basis = screen.getByText(/^Saldo na conta no fim de cada mês/);
     expect(within(basis.parentElement as HTMLElement).getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     await userEvent.click(layout('wide').getByRole('button', { name: /^Dezembro/ }));
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
   });
   it('a chosen month that is no longer in the list gives way to the lowest', async () => {
     const { rerender } = show(view);
     await userEvent.click(layout('phone').getByRole('button', { name: /^Janeiro/ }));
     const next = { ...view, steps: view.steps.slice(1) };
     rerender(<OutlookPanel outlook={next} settlement={null} send={vi.fn() as never} />);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem');
   });
   it('without a hole it opens on the current month', () => {
     show({ ...view, marks: noMarks, atCeiling: null, reserve: null });
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro: saem');
+    expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro: saem');
     expect(screen.queryByText(/Se parar no teto|reserva/)).toBeNull();
   });
   it('without history it does not call it the current pace, and says what is missing', () => {
