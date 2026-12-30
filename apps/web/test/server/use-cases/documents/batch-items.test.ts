@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { civilDate } from '@dape/core';
+import type { ReferenceMonth } from '@dape/core';
 import { checkBatch, describeBatch, signedAmount } from '@/server/use-cases/documents/batch-items';
 import type { BatchProposal } from '@/server/ports/batches-repository';
 import type { ProposalData } from '@/server/validation/transaction-input';
@@ -16,8 +17,15 @@ const line = (id: string, over: Partial<BatchProposal> = {}, d: Partial<Proposal
 describe('describeBatch', () => {
   it('a complete line starts checked, with its own fields', () => {
     expect(describeBatch([line('p1')])).toEqual([{
-      proposalId: 'p1', status: 'pending', description: 'Padaria', date: '2026-12-22', amount: 1850, installment: null, missing: [], duplicate: null, checkedByDefault: true,
+      proposalId: 'p1', status: 'pending', description: 'Padaria', date: '2026-12-22', amount: 1850, installment: null, missing: [], duplicate: null, registered: null, checkedByDefault: true,
     }]);
+  });
+
+  it('a line that may be something registered carries the question and stays checked', () => {
+    const match = { kind: 'bill' as const, id: 'b', name: 'Padaria', referenceMonth: '2026-12' as ReferenceMonth, amount: 1850 as never, dueAt: civilDate('2026-12-20') };
+    expect(describeBatch([line('p1')], new Map([['p1', match]]))[0]).toMatchObject({
+      registered: { kind: 'bill', id: 'b', name: 'Padaria', reference_month: '2026-12', amount: 1850, due_at: '2026-12-20' }, checkedByDefault: true,
+    });
   });
 
   it('the second equal line of the document is a possible duplicate and starts unchecked', () => {

@@ -102,7 +102,11 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `money` (Seu dinheiro): the screen (`/money`, `getMoney`): balance, how the month ends (`monthEnd`, `after` what is left to pay) and the reserve. `saved` is what the reserve accounts hold, or null while one of them has no reported balance; `goal` (meta) is one month of bills.
 - `card days` (dias do cartão): the closing and due days of a card; `card days correction` is what changes when they were registered wrong (`moves` of installments, dates of statements). Route: `/api/cards/days`.
 - `tour` (tour do app): the walk over the real screen (`/now?tour=1`, `components/tour`), one lit part (`light`) per step; `data-tour` marks what a step (`target`) points at.
-- `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
+- `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite, no Android), `shown` (já mostrado, no iPhone: uma vez por navegador, cookie `dape-install-shown`).
+- `registry match` (algo já cadastrado): the month of a registered bill or income a new transaction may be (`registryMatches`). The `registry answer` is that match or `apart` (à parte); without it nothing is recorded. `linked` is the match the user confirmed, `offer` the one shown on a line of a document.
+- `month shortfall` (falta dinheiro no mês): the first month before the one of the statement that ends below zero.
+- `balance note` (o saldo fica como está): why an entry dated up to the day of the reported balance does not move it.
+- `session refresh` (renovação da sessão): the proxy trades the refresh token for a new session. `sign out` (sair da conta) ends the session of this browser only.
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 
 ## Deliberately kept in Portuguese

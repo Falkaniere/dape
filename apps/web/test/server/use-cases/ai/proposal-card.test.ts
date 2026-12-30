@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { civilDate, paceEstimates } from '@dape/core';
+import { cents, civilDate, paceEstimates } from '@dape/core';
 import type { PreviewContext } from '@/server/use-cases/ai/proposal-preview';
 import { golden02 } from '../../ai/tools/support';
 import { buildProposalCard } from '@/server/use-cases/ai/proposal-card';
@@ -19,6 +19,13 @@ describe('buildProposalCard', () => {
   it('previews only what can still be confirmed', () => {
     expect(buildProposalCard(proposal(data()), paymentMethods, context)?.preview).not.toBeNull();
     expect(buildProposalCard(proposal(data(), { status: 'confirmed' }), paymentMethods, context)?.preview).toBeNull();
+  });
+
+  it('says when the balance will not move, only while it can still be confirmed', () => {
+    const snapshot = { ...golden02.snapshot, reportedBalances: [{ accountId: 'cc', debtId: null, date: civilDate('2027-01-05'), amount: cents(1000) }] };
+    const card = (status: ConversationProposal['status']) => buildProposalCard(proposal(data(), { status }), paymentMethods, { ...context, snapshot });
+    expect(card('pending')?.balanceNote).toContain('fica como está');
+    expect(card('confirmed')?.balanceNote).toBeNull();
   });
 
   it('draws amount, date and payment method from the stored data', () => {

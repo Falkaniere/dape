@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cents, civilDate, referenceMonth } from '@dape/core';
-import { differenceInWords, duplicateInWords, itemDetail, reviewTitle, totalLabel, visibleItems } from '@/components/documents/review-wording';
+import { differenceInWords, duplicateInWords, itemDetail, registeredInWords, reviewTitle, totalLabel, visibleItems } from '@/components/documents/review-wording';
 import { reviewBatch, reviewItem } from '../../fixtures/review-batch';
 
 describe('reviewTitle', () => {
@@ -43,4 +43,16 @@ it('names the total after where it is', () => {
 it('starts with 5 lines, and never hides one that needs attention', () => {
   const items = Array.from({ length: 12 }, (_, i) => reviewItem({ proposalId: `p${i}`, ...(i === 9 && { duplicate: { type: 'same_document' as const } }), ...(i === 11 && { status: 'needs_data' as const }) }));
   expect(visibleItems(items).map((i) => i.proposalId)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p9', 'p11']);
+});
+
+describe('registeredInWords', () => {
+  const salary = { kind: 'income' as const, id: 's', name: 'Salário', reference_month: referenceMonth('2027-02'), amount: cents(300000), due_at: civilDate('2027-02-05') };
+  it('asks about the income, with or without a name', () => {
+    expect(registeredInWords(salary)).toBe('É Salário, a renda de R$ 3.000 que você cadastrou para 5 de fevereiro?');
+    expect(registeredInWords({ ...salary, name: null })).toBe('É a renda de R$ 3.000 que você cadastrou para 5 de fevereiro?');
+  });
+  it('a line with a question is never behind a button', () => {
+    const items = Array.from({ length: 9 }, (_, i) => reviewItem({ proposalId: `p${i}`, registered: i === 7 ? salary : null }));
+    expect(visibleItems(items).map((i) => i.proposalId)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p7']);
+  });
 });

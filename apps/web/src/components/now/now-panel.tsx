@@ -19,6 +19,7 @@ import { BalanceAndDue } from './balance-and-due';
 import { PlusIcon } from './icons';
 import { MissingData } from './missing-data';
 import { MonthEnd } from './month-end';
+import { MonthShortfall } from './month-shortfall';
 import { PaceWarning } from './pace-warning';
 import { StatementDates } from './statement-dates';
 import { WithinCeiling } from './within-ceiling';
@@ -71,6 +72,7 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
       {/* On a phone everything is one column, so the button can stay in sight over all of it. */}
       <div data-group="context" className="contents xl:flex xl:flex-col xl:gap-3.5">
         <div className="flex flex-col gap-3 px-5 pb-3">
+          {isStatement && <MonthShortfall highlight={highlight} />}
           {isStatement && highlight.left >= 0 && <PaceWarning highlight={highlight} />}
           <MonthSettlementCard settlement={settlement?.needsAnswer ? settlement : null} send={send} onChange={update} />
           {isStatement && <StatementDates highlight={highlight} />}

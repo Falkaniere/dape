@@ -11,6 +11,8 @@ export interface Income {
   referenceMonth: ReferenceMonth | null;
   start: CivilDate;
   end: CivilDate | null;
+  /** Name the user gave it. No calculation depends on it. */
+  description?: string;
 }
 
 export interface Receipt {

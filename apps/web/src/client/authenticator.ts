@@ -5,3 +5,8 @@ export interface Authenticator {
   sendCode(email: string): Promise<AuthenticationResult>;
   verifyCode(email: string, code: string): Promise<AuthenticationResult>;
 }
+
+/** Ends the session of this browser. Never fails: leaving cannot depend on the network. */
+export interface SignOut {
+  signOut(): Promise<void>;
+}

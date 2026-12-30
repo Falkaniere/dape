@@ -5,7 +5,7 @@ import { getNow } from '@/server/use-cases/get-now';
 import { getOutlook } from '@/server/use-cases/get-outlook';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { creditCard, c, d, tx } from '../../../../../packages/core/test/projection/helpers';
-import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais } from '../../fixtures/now-snapshot';
+import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais, shortMonthSnapshot } from '../../fixtures/now-snapshot';
 
 const statementOf = (s: Snapshot, today = TODAY): StatementHighlight => {
   const { highlight } = getNow(s, today);
@@ -35,6 +35,7 @@ describe('getNow', () => {
       pace: { cycles: 3, excess: reais(889.75), monthEnd: reais(-889.75) },
       cardsWithoutPace: [],
       dueDateShortfall: 0,
+      monthShortfall: null,
     });
   });
 
@@ -53,6 +54,12 @@ describe('getNow', () => {
     expect(statementOf(rich).pace).toBeNull();
     const fresh: Snapshot = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.source !== 'pdf') };
     expect(statementOf(fresh)).toMatchObject({ pace: null, cardsWithoutPace: ['Cartão principal'] });
+  });
+
+  it('says when a month before the one of the statement ends below zero, even within the ceiling', () => {
+    const h = statementOf(shortMonthSnapshot);
+    expect(h.left).toBeGreaterThan(0);
+    expect(h.monthShortfall).toEqual({ referenceMonth: '2027-01', endBalance: reais(-85), estimate: 0 });
   });
 
   it('sums the cards due in the same month and names the statement already closed', () => {

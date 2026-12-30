@@ -90,6 +90,19 @@ describe('handleBatchReopening', () => {
     expect((await handleBatchDecision(dep, { batchId: UUID, body: lost, credentials: cred })).status).toBe(409);
   });
 
+  it('a line that may be something registered is a 409 with the question; an unreadable answer is a 422', async () => {
+    const dep = build();
+    const data = { type: 'expense', totalAmount: 5000, amount: 5000, date: '2027-01-04', description: 'Pix', paymentMethodId: 'acc', paymentMethodType: 'account', installments: 1, linkId: null, nicknameCounterpart: null, documentInstallment: null, source: 'pdf' };
+    const bills = [{ id: UUID, description: 'Aluguel', amount: 5000, recurrence: 'monthly', dueDay: 7, dueMonth: null, start: '2026-01-01', end: null }];
+    Object.assign(dep.decision, {
+      batches: { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data }] },
+      confirmation: { snapshot: { load: async () => ({ snapshot: { transactions: [], installments: [], incomes: [], bills }, dataVersion: 1 }) } },
+    });
+    const decide = (registry_answers: unknown) => handleBatchDecision(dep, { batchId: UUID, body: { mode: 'selected', ids: [UUID], acknowledged_duplicates: [], registry_answers }, credentials: cred });
+    expect(await decide([])).toMatchObject({ status: 409, body: { error: { field: 'registry' }, items: [{ registered: { id: UUID, reference_month: '2027-01' } }] } });
+    expect((await decide([{ proposal_id: UUID, registry: 'sim' }])).status).toBe(422);
+  });
+
   it('accepts a statement with more than 500 checked lines', async () => {
     const r = await handleBatchDecision(build(), { batchId: UUID, body: { mode: 'selected', ids: Array.from({ length: 501 }, () => UUID) }, credentials: cred });
     expect(r.status).toBe(404); // past the validation: the fake has no such batch

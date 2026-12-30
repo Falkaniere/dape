@@ -27,7 +27,7 @@ function build(reopened: boolean, transactions: unknown[] = [], lines: BatchProp
         stored = stored.map((l) => (l.id === id ? { ...l, hasDuplicateSuspicion: duplicateOf !== null } : l));
       },
     },
-    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], transactions, installments: [] } as unknown as Snapshot, dataVersion: 1 }) },
+    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], transactions, installments: [], bills: [], incomes: [] } as unknown as Snapshot, dataVersion: 1 }) },
   } as unknown as ReopenDependencies;
   return { dep, updates };
 }

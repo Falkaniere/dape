@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cents, civilDate } from '@dape/core';
-import type { Snapshot } from '@dape/core';
+import type { ReferenceMonth, Snapshot, TransactionSnapshot } from '@dape/core';
 import { confirmProposal } from '@/server/use-cases/proposals/confirm-proposal';
 import type { ConfirmationDependencies } from '@/server/use-cases/proposals/confirm-proposal';
 import type { NewStatement, NewInstallment, NewTransaction } from '@/server/ports/transactions-repository';
@@ -15,6 +15,11 @@ const baseData = {
   type: 'expense', amount: 8490, totalAmount: 8490, description: 'Mercado', date: '2027-01-05', paymentMethodId: ACCOUNT, paymentMethodType: 'account', destinationId: null,
   installments: 1, interestPpm: null, category: null, reversedId: null, linkId: null, linkType: null, nicknameCounterpart: null, source: 'chat',
   kind: 'transaction', transactionProposalId: null, documentInstallment: null, statementMonth: null,
+};
+
+const received: TransactionSnapshot = {
+  id: 'r1', type: 'income', amount: cents(1), totalAmount: cents(1), date: civilDate('2027-01-05'), accountId: ACCOUNT, cardId: null, destinationAccountId: null, statementId: null, debtId: null,
+  billId: null, referenceMonth: null, incomeId: null, receivableId: null, reversedId: null, nInstallments: 1, source: 'manual', externalId: null, description: 'TED', category: null, counterpart: null,
 };
 
 function snapshot(extra: Partial<Snapshot> = {}): Snapshot {
@@ -158,5 +163,45 @@ describe('confirmProposal', () => {
     const m = build({ p1: { data } });
     await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false });
     expect(m.inserted[0]?.l).toMatchObject({ billId: 'comp-1', referenceMonth: '2027-02' });
+  });
+});
+
+describe('confirmProposal: what is already registered', () => {
+  const start = civilDate('2026-01-01');
+  const rent = { id: 'rent', description: 'Aluguel', amount: cents(80000), recurrence: 'monthly' as const, dueDay: 7, dueMonth: null, start, end: null };
+  const salary = { id: 'salary', description: 'Salário', type: 'fixed' as const, amount: cents(300000), floor: null, day: 5, referenceMonth: null, start, end: null };
+  const registered = snapshot({ bills: [rent], incomes: [salary] });
+  const pix = { ...baseData, amount: 80000, totalAmount: 80000, description: 'Pix João' };
+  const ted = { ...baseData, type: 'income', amount: 300000, totalAmount: 300000, description: 'TED' };
+  const january = '2027-01' as ReferenceMonth;
+
+  it('asks before recording, and records nothing', async () => {
+    const m = build({ p1: { data: pix }, p2: { data: ted } }, registered);
+    expect(await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false })).toMatchObject({ type: 'registered', matches: [{ kind: 'bill', id: 'rent', referenceMonth: '2027-01' }] });
+    expect(await confirmProposal(m.dep, TX, 'p2', { confirmAnyway: true })).toMatchObject({ type: 'registered', matches: [{ kind: 'income', id: 'salary' }] });
+    expect(m.inserted).toEqual([]);
+  });
+  it('"it is that one" links it, in the month of the registered one', async () => {
+    const m = build({ p1: { data: pix }, p2: { data: { ...ted, date: '2027-01-29' } } }, { ...registered, transactions: [{ ...received, incomeId: 'salary', referenceMonth: january }] });
+    expect(await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false, registry: { id: 'rent', referenceMonth: january } })).toMatchObject({ type: 'confirmed', linked: { id: 'rent' } });
+    await confirmProposal(m.dep, TX, 'p2', { confirmAnyway: false, registry: { id: 'salary', referenceMonth: '2027-02' as ReferenceMonth } });
+    expect(m.inserted.map(({ l }) => [l.billId, l.incomeId, l.referenceMonth])).toEqual([['rent', null, '2027-01'], [null, 'salary', '2027-02']]);
+  });
+  it('"it is another one" records it apart', async () => {
+    const m = build({ p1: { data: pix } }, registered);
+    expect(await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false, registry: 'apart' })).toEqual({ type: 'confirmed', transactionId: 'id-1' });
+    expect(m.inserted[0]?.l).toMatchObject({ billId: null, referenceMonth: null });
+  });
+  it('an answer that is no longer possible is asked again or, with nothing left to ask, refused', async () => {
+    const answer = { confirmAnyway: false, registry: { id: 'other', referenceMonth: january } };
+    expect(await confirmProposal(build({ p1: { data: pix } }, registered).dep, TX, 'p1', answer)).toMatchObject({ type: 'registered' });
+    const m = build({ p1: { data: pix } });
+    expect(await confirmProposal(m.dep, TX, 'p1', answer)).toEqual({ type: 'unavailable', status: 'registry_changed' });
+    expect(m.inserted).toEqual([]);
+  });
+  it('a possible duplicate is asked first', async () => {
+    const s = { ...registered, transactions: [{ ...received, id: 't9', type: 'expense' as const, amount: cents(80000), totalAmount: cents(80000), description: 'Pix' }] };
+    expect(await confirmProposal(build({ p1: { data: pix } }, s).dep, TX, 'p1', { confirmAnyway: false })).toMatchObject({ type: 'duplicate' });
+    expect(await confirmProposal(build({ p1: { data: pix } }, s).dep, TX, 'p1', { confirmAnyway: true })).toMatchObject({ type: 'registered' });
   });
 });

@@ -7,6 +7,7 @@ import { detectInstallPlatform, isInstalled } from '../../client/install/platfor
 import type { InstallPlatform } from '../../client/install/platform';
 import { installPromptStore } from '../../client/install/prompt-store';
 import type { InstallPromptStore } from '../../client/install/prompt-store';
+import { isKept, markShown, wasShown } from '../../client/install/shown';
 import { isSnoozed, snooze } from '../../client/install/snooze';
 import { Button } from '../button';
 import { isTouring } from '../tour/steps';
@@ -19,12 +20,18 @@ interface Device {
 interface Props {
   store?: InstallPromptStore;
   readDevice?: () => Device;
+  send?: typeof fetch;
 }
+
+const post: typeof fetch = (...a) => fetch(...a);
 
 const readBrowserDevice = (): Device => ({ platform: detectInstallPlatform(navigator), installed: isInstalled(window) });
 
-/** Invitation to add the app to the home screen: native prompt on Android, step by step on iOS (which has no install API). */
-export function InstallModal({ store = installPromptStore, readDevice = readBrowserDevice }: Props) {
+/**
+ * Invitation to add the app to the home screen. Android: native prompt, offered by the browser only while the app is not installed,
+ * so it may come back. iOS: step by step, once per browser, because Safari cannot tell whether the app was installed.
+ */
+export function InstallModal({ store = installPromptStore, readDevice = readBrowserDevice, send = post }: Props) {
   const offer = useSyncExternalStore(store.subscribe, store.get, () => null);
   const path = usePathname();
   const [platform, setPlatform] = useState<InstallPlatform | null>(null);
@@ -36,9 +43,19 @@ export function InstallModal({ store = installPromptStore, readDevice = readBrow
       setPlatform(null);
       return;
     }
+    // Right after sign-in, /now may only be passing by on its way to the first access: there is no screen to open over yet.
+    if (document.querySelector('main') === null) return;
     const device = readDevice();
-    if (!device.installed && !isSnoozed(() => localStorage, Date.now())) setPlatform(device.platform);
-  }, [readDevice, path]);
+    if (device.installed || device.platform === null) return;
+    if (device.platform === 'android') {
+      if (!isSnoozed(() => localStorage, Date.now())) setPlatform('android');
+      return;
+    }
+    const shown = wasShown(() => localStorage, document.cookie);
+    // Counts from when it opens: who follows the steps leaves with it still open.
+    if (!isKept(document.cookie)) markShown(() => localStorage, send);
+    if (!shown) setPlatform('ios');
+  }, [readDevice, send, path]);
 
   function dismiss() {
     snooze(() => localStorage, Date.now());

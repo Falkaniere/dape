@@ -8,7 +8,7 @@ const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER = '11111111-1111-4111-8111-111111111111';
 const good = { authorization: 'Bearer bom', cookies: {} };
 
-function build(over: { confirm?: unknown; undo?: string; transactions?: unknown[] } = {}) {
+function build(over: { confirm?: unknown; undo?: string; transactions?: unknown[]; bills?: unknown[] } = {}) {
   const events: string[] = [];
   const idem = new Map<string, { status: number; resourceId: string | null }>();
   const writes: (boolean | undefined)[] = [];
@@ -25,7 +25,7 @@ function build(over: { confirm?: unknown; undo?: string; transactions?: unknown[
       markConfirmed: async () => undefined, siblingReceivables: async () => [], insert: async () => undefined,
     },
     transactions: { insert: async () => undefined, undo: async () => over.undo ?? 'undone', forgetReportedTotalOf: async () => undefined, findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
-    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: over.transactions ?? [], installments: [], bills: [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
+    snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: over.transactions ?? [], installments: [], bills: over.bills ?? [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
     clock: { today: () => civilDate('2027-01-05'), now: () => new Date() },
     ids: (() => { let n = 0; return () => `id-${++n}`; })(),
   } as unknown as ProposalsHandlerDependencies;
@@ -58,6 +58,19 @@ describe('handleConfirmation', () => {
     const m = build();
     for (const category of ['', 'x'.repeat(41), 7, null]) expect((await handleConfirmation(m.dep, { proposalId: ID, body: { category }, credentials: good })).status).toBe(422);
     expect(m.writes).toEqual([]);
+  });
+  it('a registered bill → 409 with the question, then recorded with the answer; an unreadable answer → 422', async () => {
+    const data = {
+      type: 'expense', amount: 80000, totalAmount: 80000, description: 'Pix', date: '2027-01-05', paymentMethodId: ID, paymentMethodType: 'account', destinationId: null, installments: 1, interestPpm: null, category: null,
+      reversedId: null, linkId: null, linkType: null, nicknameCounterpart: null, source: 'chat', kind: 'transaction', transactionProposalId: null, documentInstallment: null, statementMonth: null,
+    };
+    const bills = [{ id: USER, description: 'Aluguel', amount: 80000, recurrence: 'monthly', dueDay: 7, dueMonth: null, start: '2026-01-01', end: null }];
+    const m = build({ confirm: { id: ID, status: 'pending', data, missingFields: [], transactionId: null }, bills });
+    const confirm = (body: Record<string, unknown> | null) => handleConfirmation(m.dep, { proposalId: ID, body, credentials: good });
+    expect(await confirm(null)).toMatchObject({ status: 409, body: { error: { field: 'registered' }, matches: [{ id: USER, reference_month: '2027-01' }] } });
+    expect(await confirm({ registry: 'sim' })).toMatchObject({ status: 422, body: { error: { field: 'registry' } } });
+    expect(m.events).toEqual([]);
+    expect((await confirm({ registry: { id: USER, reference_month: '2027-01' } })).status).toBe(201);
   });
   it('proposta expirada → 409', async () => {
     const m = build({ confirm: { id: ID, status: 'expired', data: {}, missingFields: [], transactionId: null } });

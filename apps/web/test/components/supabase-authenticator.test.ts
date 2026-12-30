@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const signInWithOtp = vi.fn();
 const verifyOtp = vi.fn();
-vi.mock('@supabase/ssr', () => ({ createBrowserClient: () => ({ auth: { signInWithOtp, verifyOtp } }) }));
+const signOut = vi.fn();
+vi.mock('@supabase/ssr', () => ({ createBrowserClient: () => ({ auth: { signInWithOtp, verifyOtp, signOut } }) }));
 
 import { createAuthenticatorSupabase } from '@/client/supabase-authenticator';
 
@@ -23,6 +24,13 @@ describe('createAuthenticatorSupabase', () => {
     verifyOtp.mockResolvedValueOnce({ error: null });
     expect(await auth.verifyCode('a@b.co', '123456')).toEqual({ ok: true });
     expect(verifyOtp).toHaveBeenCalledWith({ email: 'a@b.co', token: '123456', type: 'email' });
+  });
+  it('signs out of this device only, also when the server does not answer', async () => {
+    signOut.mockResolvedValueOnce({ error: null });
+    await auth.signOut();
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    signOut.mockRejectedValueOnce(new Error('offline'));
+    await expect(auth.signOut()).resolves.toBeUndefined();
   });
   it('wrong code → friendly message', async () => {
     verifyOtp.mockResolvedValueOnce({ error: new Error('invalid') });

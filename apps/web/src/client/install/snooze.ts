@@ -3,6 +3,9 @@ export const SNOOZE_DAYS = 30;
 const KEY = 'dape-install-dismissed-at';
 const PERIOD_MS = SNOOZE_DAYS * 86_400_000;
 
+/** Whether the invitation was ever dismissed in this browser. */
+export const wasDismissed = (storage: Pick<Storage, 'getItem'>): boolean => storage.getItem(KEY) !== null;
+
 /** Whether the invitation was dismissed recently. Blocked storage counts as snoozed: better no invitation than one on every visit. */
 export function isSnoozed(storage: () => Pick<Storage, 'getItem'>, now: number): boolean {
   try {

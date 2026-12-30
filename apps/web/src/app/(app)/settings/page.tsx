@@ -3,6 +3,7 @@ import { RichText } from '@/components/rich-text';
 import { AiConsent } from '@/components/settings/ai-consent';
 import { DataExport } from '@/components/settings/data-export';
 import { DeleteProfile } from '@/components/settings/delete-profile';
+import { SignOut } from '@/components/settings/sign-out';
 import { TOUR_HREF } from '@/components/tour/steps';
 import { readContent } from '@/server/content/read-content';
 import { loadAiConsent } from '@/server/session/load-ai-consent';
@@ -32,6 +33,7 @@ export default async function Page() {
           <details className="border-t border-line-light"><summary className={SUMMARY}>Política de privacidade</summary><div className="pb-3"><RichText text={readContent('privacy')} /></div></details>
           <details className="border-t border-line-light"><summary className={SUMMARY}>Termos de uso</summary><div className="pb-3"><RichText text={readContent('terms')} /></div></details>
         </section>
+        <SignOut email={claims.email} />
         {claims.email ? <DeleteProfile email={claims.email} /> : <p>Sua conta não tem e-mail cadastrado; fale com o suporte para excluí-la.</p>}
       </div>
     </main>

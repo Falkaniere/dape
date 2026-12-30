@@ -7,6 +7,7 @@ import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 import type { BatchView } from '@/server/use-cases/documents/batch-view';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
+import type { RegistryReply } from '../registry-question';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 import { ReviewLine } from './review-line';
 import { ReviewTotals } from './review-totals';
@@ -29,6 +30,14 @@ interface Props {
 }
 
 const checkedByDefault = (items: ItemReview[]): ReadonlySet<string> => new Set(items.filter((i) => i.checkedByDefault).map((i) => i.proposalId));
+/** `body` of a decision about chosen lines. */
+interface Selected {
+  mode: 'selected';
+  ids: string[];
+  acknowledged_duplicates: string[];
+  registry_answers: { proposal_id: string; registry: RegistryReply }[];
+}
+const sameQuestion = (a: ItemReview, b: ItemReview | undefined): boolean => a.registered?.id === b?.registered?.id && a.registered?.reference_month === b?.registered?.reference_month;
 const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 /**
@@ -38,6 +47,7 @@ const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Con
 export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: Props) {
   const [items, setItems] = useState(batch.items);
   const [checked, setChecked] = useState(() => checkedByDefault(batch.items));
+  const [answers, setAnswers] = useState<ReadonlyMap<string, RegistryReply>>(new Map());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -52,15 +62,21 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     });
   }
 
-  /** Lines flagged only now are unchecked; every other choice stays as it was. */
+  /** Lines flagged only now are unchecked; every other choice stays as it was, unless the question changed. */
   function reviewAgain(next: ItemReview[]) {
     const known = new Set(items.filter((i) => i.duplicate !== null).map((i) => i.proposalId));
     const flaggedNow = new Set(next.filter((i) => i.duplicate !== null && !known.has(i.proposalId)).map((i) => i.proposalId));
+    const before = new Map(items.map((i) => [i.proposalId, i]));
+    const asked = new Map(next.filter((i) => i.registered !== null).map((i) => [i.proposalId, i]));
+    setAnswers((current) => new Map([...current].filter(([id, answer]) => {
+      const item = asked.get(id);
+      return item !== undefined && (answer === 'apart' || sameQuestion(item, before.get(id)));
+    })));
     setItems(next);
     setChecked((current) => new Set([...current].filter((id) => !flaggedNow.has(id))));
   }
 
-  async function decide(body: { mode: 'discard' } | { mode: 'selected'; ids: string[]; acknowledged_duplicates: string[] }) {
+  async function decide(body: { mode: 'discard' } | Selected) {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -108,7 +124,14 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
 
   function recordChecked() {
     const acknowledged = items.filter((i) => checked.has(i.proposalId) && i.duplicate !== null).map((i) => i.proposalId);
-    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged });
+    const questions = items.filter((i) => checked.has(i.proposalId) && i.registered !== null).map((i) => i.proposalId);
+    const [unanswered, ...others] = questions.filter((id) => !answers.has(id));
+    if (unanswered !== undefined) {
+      list.current?.querySelector<HTMLInputElement>(`[data-line="${unanswered}"] input[type=radio]`)?.focus();
+      return setError(others.length === 0 ? 'Falta responder a pergunta de 1 linha marcada.' : `Falta responder a pergunta de ${others.length + 1} linhas marcadas.`);
+    }
+    const registry = questions.flatMap((id) => { const reply = answers.get(id); return reply === undefined ? [] : [{ proposal_id: id, registry: reply }]; });
+    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry });
   }
 
   function checkNow() {
@@ -129,7 +152,12 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       <p className="m-0 pb-4 text-base leading-[1.4] text-muted">Desmarque o que estiver repetido ou não for seu.</p>
       {batch.warnings.map((w) => <p key={w} className="m-0 mb-3 rounded-xl bg-sky-2 px-3.5 py-2.5 text-[15px] leading-[1.4]">{w}</p>)}
       <ul ref={list} tabIndex={-1} aria-label="Linhas do documento" className="m-0 list-none scroll-mt-16 lg:scroll-mt-36 p-0">
-        {visible.map((item) => <ReviewLine key={item.proposalId} item={item} checked={checked.has(item.proposalId)} onToggle={() => toggle(item.proposalId)} />)}
+        {visible.map((item) => (
+          <ReviewLine
+            key={item.proposalId} item={item} checked={checked.has(item.proposalId)} answer={answers.get(item.proposalId)} onToggle={() => toggle(item.proposalId)}
+            onAnswer={(answer) => setAnswers((current) => new Map(current).set(item.proposalId, answer))}
+          />
+        ))}
       </ul>
       {hidden > 0 && (
         <button type="button" className={`${BUTTON_CONTORNO} mt-2 min-h-12 bg-white`} onClick={() => setShowAll(true)}>

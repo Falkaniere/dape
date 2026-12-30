@@ -3,6 +3,7 @@ import type { CivilDate, ExpensePreview } from '@dape/core';
 import type { ConversationProposal } from '../../ports/conversations-repository';
 import { proposalDataSchema, UNREAD_FIELDS } from '../../validation/transaction-input';
 import type { ProposalData, TransactionDraft } from '../../validation/transaction-input';
+import { balanceNote } from '../proposals/balance-note';
 import { buildProposalPreview } from './proposal-preview';
 import type { PreviewContext } from './proposal-preview';
 
@@ -23,6 +24,8 @@ export interface ProposalCardData {
   counterpart: string | null;
   /** Only while it can still be confirmed. */
   preview: ExpensePreview | null;
+  /** Why the balance will stay the same, while it can still be confirmed. */
+  balanceNote: string | null;
   /** `null` for the types the manual form does not have. */
   correction: TransactionDraft | null;
 }
@@ -66,6 +69,7 @@ export function buildProposalCard(p: ConversationProposal, paymentMethodNames: R
     category: d.type === 'expense' ? d.category : null,
     counterpart: d.nicknameCounterpart,
     preview: p.status === 'pending' ? buildProposalPreview(d, context) : null,
+    balanceNote: p.status === 'pending' ? balanceNote(d, context.snapshot, context.today) : null,
     correction: buildCorrection(d, p.missingFields),
   };
 }

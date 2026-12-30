@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+import { referenceMonth } from '@dape/core';
 import { WithinCeiling } from '@/components/now/within-ceiling';
 import { getNow } from '@/server/use-cases/get-now';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
@@ -19,6 +20,11 @@ describe('WithinCeiling', () => {
   it('says in sight how much of the ceiling is an estimate', () => {
     render(<WithinCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);
     expect(screen.getByText('Estimativa: o teto já desconta R$ 474 de gastos fora do cartão.')).toBeInTheDocument();
+  });
+  it('does not celebrate while an earlier month ends below zero', () => {
+    render(<WithinCeiling highlight={{ ...highlight, monthShortfall: { referenceMonth: referenceMonth('2027-01'), endBalance: reais(-85), estimate: reais(0) } }} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ainda cabem R$ 323 nesta fatura');
+    expect(screen.queryByText('Dentro do teto')).not.toBeInTheDocument();
   });
   it('the day before the closing says it closes tomorrow', () => {
     render(<WithinCeiling highlight={{ ...highlight, daysToClose: 1 }} />);

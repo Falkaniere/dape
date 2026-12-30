@@ -454,6 +454,16 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar.
 
+## Convite de instalação uma vez no iPhone (branch `fix/install-invite-once`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Comportamento:** no iPhone, onde o Safari não informa se o app já está na tela inicial, o convite aparece uma vez por navegador, depois do primeiro acesso naquele aparelho. No Android nada mudou: o navegador só oferece a instalação enquanto o app não está instalado, e "Agora não" adia 30 dias.
+- **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`install.spec.ts`, `tour.spec.ts`, `first-run.spec.ts`).
+- **Arquivos e testes:** `client/install/{shown,snooze}.ts`, `components/install/install-modal.tsx`, `api/install/shown/route.ts`, com os testes de cada um.
+- **Decisões:** o servidor grava o cookie porque o Safari apaga em 7 dias o que é gravado por script, e quem usa o ícone deixa de abrir o Safari. Conta desde que abre, porque quem segue os passos sai com o convite ainda aberto.
+- **Revisão antes do merge (superpowers):** corrigido com teste um ponto crítico: numa conta nova, Agora passa rápido a caminho do primeiro acesso, e isso gastava o único convite sem a pessoa ver. Também: quem já tinha fechado o convite ganha a marca do servidor, que é pedida de novo se falhar, e os testes do adiamento no Android voltaram a provar o que dizem.
+- **Aberto:** não testado em aparelhos reais. Quem fechou o convite no iPhone não tem onde rever os passos.
+
 ## Segurança e privacidade (branch `fix/security-privacy`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Migração `0008_purge_linked_messages.sql`: aplicar na produção.
@@ -667,6 +677,22 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Três camadas:** regra de assunto no prompt; ferramenta `decline_off_topic`, com o texto escrito pelo app (`off_topic`); `answer-guard.ts`, que troca no servidor respostas com código, link, HTML ou mais de 1.500 caracteres, mesmo que a IA ignore o prompt.
 - **Arquivos e testes:** `ai/{answer-guard,orchestrator,templates}.ts`, `ai/tools/{definitions,dispatch}.ts`, com testes de mesmo nome (`definitions` no snapshot dos schemas). `system-prompt.ts` é só texto. Casos novos em `eval/cases/questions.jsonl` (q033 a q043).
 - **Aberto:** a IA real não foi exercitada; os casos de `eval/` não foram rodados (falta a chave). Uma resposta curta, em prosa, fora do assunto e sem números só é barrada pelo prompt e pela ferramenta.
+
+## Correções do teste antes do lançamento (branch `fix/launch-blockers`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-launch-blockers.md`. Sem migração.
+- **Comportamento:**
+  - A sessão vencida é renovada no servidor. Quando não dá, a página vai para a entrada e a API diz "Sua sessão terminou. Entre de novo para continuar."
+  - Um gasto ou entrada que pode ser uma conta ou renda já cadastrada só é anotado depois de a pessoa responder, no formulário, na Conversa e em cada linha de documento. Com "sim", fica ligado ao cadastro e conta uma vez só.
+  - Agora avisa quando um mês antes do vencimento da fatura termina negativo, e tira o "Dentro do teto". A Conversa diz o mesmo.
+  - Lançamento na conta com data até o dia do saldo informado explica por que o saldo não muda.
+  - "Sair da conta" em Ajustes; excluir a conta também encerra a sessão no navegador.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e (`launch-blockers.spec.ts`). Os seis cenários que falharam no teste foram repetidos numa cópia local, com um Supabase simulado: renovação, recusa da renovação, saída e exclusão incluídas.
+- **Arquivos e testes:** core: `dedup/registry-matches.ts`. Web: `proxy.ts`, `ports/session-refresher.ts` (só tipos), `adapters/session/supabase-session-refresher.ts`, `use-cases/proposals/{registry-question,balance-note,confirm-proposal,record-manual-transaction}.ts`, `use-cases/documents/{batch-registry,batch-items,batch-view,decide-batch}.ts`, `use-cases/get-now.ts`, `components/{registry-question,now/month-shortfall,settings/sign-out}.tsx`, `components/documents/{batch-review,review-line,review-wording}`. Um teste de mesmo nome por arquivo com lógica; páginas, rotas e composição só ligam as peças (e2e).
+- **Decisões:** o app pergunta e nunca liga sozinho. Conta: mesmo valor, ou mesmo nome com até 50% de diferença. Renda: até 20% de diferença. Prazo: o mês do lançamento ou até 10 dias. Só o proxy renova a sessão, com espera máxima de 4 s.
+- **SOLID / Clean Architecture:** o core aponta as candidatas; os casos de uso recusam sem resposta; a renovação fica atrás de `SessionRefresher`.
+- **Revisão antes do merge (superpowers):** renda cadastrada sem nome aparecia como "a renda , de R$ 3.000"; com duas linhas iguais no documento e uma desmarcada, a pergunta voltava na linha errada e não dava para anotar; "não" em uma linha não levava a pergunta para a outra; com o Supabase fora do ar, a página esperava até 30 s. Corrigidos com teste.
+- **Aberto:** renda recebida em partes menores que 80% do valor continua contando à parte. Lançamentos repetidos antes desta versão não são ligados ao cadastro: é preciso desfazer e lançar de novo. A duração da sessão no Supabase de produção não foi conferida. O clique em "Sair da conta" não está no e2e, porque o build do e2e não tem o endereço do Supabase. IA real, faturas reais e aparelhos reais continuam sem teste.
 
 ## Compra no dia do fechamento vai para a próxima fatura (branch `fix/closing-day-next-statement`)
 

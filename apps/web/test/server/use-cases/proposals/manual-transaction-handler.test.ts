@@ -7,6 +7,7 @@ const KEY = '01890000-0000-7000-8000-000000000001';
 const REPLACED = 'd0000000-0000-4000-8000-000000000001';
 const ACCOUNT = 'c0000000-0000-4000-8000-000000000001';
 const OLD = 'd0000000-0000-4000-8000-000000000002';
+const BILL = 'c0000000-0000-4000-8000-000000000003';
 const CARD = 'c0000000-0000-4000-8000-000000000002';
 const good = { authorization: 'Bearer bom', cookies: {} };
 const body = (over = {}) => ({
@@ -14,7 +15,7 @@ const body = (over = {}) => ({
   installments_text: null, interest_text: null, category: null, reversed_transaction_id: null, link_id: null, nickname_counterpart: null, ...over,
 });
 
-function build(replaced: 'pending' | 'confirmed' | null = null, recorded: { transactions?: unknown[]; installments?: unknown[]; receivables?: unknown[] } = {}, undo = 'undone') {
+function build(replaced: 'pending' | 'confirmed' | null = null, recorded: { transactions?: unknown[]; installments?: unknown[]; receivables?: unknown[]; bills?: unknown[] } = {}, undo = 'undone') {
   const undone: string[] = [];
   const inserted: { category: string | null; receivableId: string | null }[] = [];
   const months: string[] = [];
@@ -59,6 +60,17 @@ describe('handleManualTransaction', () => {
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ summary: 'R$ 84,90 · Mercado · hoje · Itaú' });
     expect(m.events).toEqual(['create']);
+  });
+  it('a registered bill recorded by hand: 409 with the question, then the answer', async () => {
+    const bills = [{ id: BILL, description: 'Aluguel', amount: 80000, recurrence: 'monthly', dueDay: 7, dueMonth: null, start: '2026-01-01', end: null }];
+    const m = build(null, { bills });
+    const pix = { amount_text: '800', description: 'Pix' };
+    const asked = await handleManualTransaction(m.dep, { body: body(pix), credentials: good, headerKey: null });
+    expect(asked).toMatchObject({ status: 409, body: { error: { field: 'registered' }, matches: [{ kind: 'bill', id: BILL, reference_month: '2027-01' }] } });
+    expect(m.total()).toBe(0);
+    const answered = await handleManualTransaction(m.dep, { body: body({ ...pix, registry: { id: BILL, reference_month: '2027-01' } }), credentials: good, headerKey: null });
+    expect(answered.status).toBe(201);
+    expect(m.inserted[0]).toMatchObject({ billId: BILL });
   });
   it('double click (same key) creates 1 transaction', async () => {
     const m = build();

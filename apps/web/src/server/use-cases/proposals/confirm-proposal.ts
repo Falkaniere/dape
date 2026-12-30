@@ -2,13 +2,15 @@ import {
   referenceMonthOf, statementDefaultDates, nationalBankHolidays, generateInstallments,
   formatBrl, formatBrDate, addMonths, lastValidDay, add, hasClosed, statementDepartures,
 } from '@dape/core';
-import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
+import type { Cents, ReferenceMonth, CivilDate, Ppm, RegistryMatch, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewStatement, NewInstallment, NewTransaction, TransactionsRepository } from '../../ports/transactions-repository';
 import type { ProposalsRepository } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { findSuspicions } from './find-suspicions';
+import { registeredAs } from './registry-question';
+import type { RegistryAnswer } from './registry-question';
 import { currentStatementMonth } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData } from '../../validation/transaction-input';
@@ -22,12 +24,15 @@ export interface ConfirmationDependencies {
 }
 
 export type ConfirmationResult =
-  | { type: 'confirmed'; transactionId: string }
+  /** `linked`: the registered bill or income the user said it is. */
+  | { type: 'confirmed'; transactionId: string; linked?: RegistryMatch }
   | { type: 'already_confirmed'; transactionId: string }
   | { type: 'not_found' }
   | { type: 'unavailable'; status: string }
   | { type: 'missing_data'; fields: string[] }
-  | { type: 'duplicate'; suspicions: string[] };
+  | { type: 'duplicate'; suspicions: string[] }
+  /** The projection may already count it: only the user knows. */
+  | { type: 'registered'; matches: RegistryMatch[] };
 
 function isReceivable(d: ProposalData): boolean {
   return d.kind === 'receivables';
@@ -87,11 +92,11 @@ function buildInstallments(
   };
 }
 
-function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Snapshot, duplicateOfId: string | null, billMonth: ReferenceMonth): NewTransaction {
+function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Snapshot, duplicateOfId: string | null, linkMonth: ReferenceMonth): NewTransaction {
   const date = d.date as CivilDate;
   const original = find(s.transactions, d.reversedId);
   const isCard = d.paymentMethodType === 'card';
-  const comp: ReferenceMonth | null = d.linkType === 'bill' ? billMonth : d.linkType === 'income' ? referenceMonthOf(date) : null;
+  const comp: ReferenceMonth | null = d.linkType === 'bill' || d.linkType === 'income' ? linkMonth : null;
   return {
     id, type: d.type, amount: d.amount as Cents, totalAmount: (d.totalAmount ?? d.amount) as Cents, date, description: d.description,
     category: d.category,
@@ -130,8 +135,8 @@ export async function confirmProposal(
   dep: ConfirmationDependencies,
   tx: Tx,
   proposalId: string,
-  /** `billMonth`: the month a bill payment is for, when it is not the one it was paid in. */
-  options: { confirmAnyway: boolean; category?: string | undefined; billMonth?: ReferenceMonth },
+  /** `linkMonth`: the month a bill payment is for, when it is not the one it was paid in. `registry`: the answer to `registered`. */
+  options: { confirmAnyway: boolean; category?: string | undefined; linkMonth?: ReferenceMonth; registry?: RegistryAnswer | undefined },
 ): Promise<ConfirmationResult> {
   const proposal = await dep.proposals.lock(tx, proposalId);
   if (!proposal) return { type: 'not_found' };
@@ -163,8 +168,17 @@ export async function confirmProposal(
     }
   }
 
+  const matches = registeredAs(d, snapshot);
+  const { registry } = options;
+  const linked = typeof registry === 'object' ? matches.find((m) => m.id === registry.id && m.referenceMonth === registry.referenceMonth) : undefined;
+  if (linked === undefined && registry !== 'apart') {
+    if (matches.length > 0) return { type: 'registered', matches };
+    if (registry !== undefined) return { type: 'unavailable', status: 'registry_changed' };
+  }
+
   const transactionId = dep.ids();
-  const transaction = buildTransaction(d, transactionId, proposalId, snapshot, duplicateOfId, options.billMonth ?? referenceMonthOf(d.date as CivilDate));
+  const final: ProposalData = linked === undefined ? d : { ...d, linkId: linked.id, linkType: linked.kind };
+  const transaction = buildTransaction(final, transactionId, proposalId, snapshot, duplicateOfId, linked?.referenceMonth ?? options.linkMonth ?? referenceMonthOf(d.date as CivilDate));
   const { installments, newStatements } = buildInstallments(d, transactionId, snapshot, dep.ids);
   await dep.transactions.insert(tx, transaction, installments, newStatements);
   const settledFor = totalWhenSettled(transaction, snapshot);
@@ -178,5 +192,5 @@ export async function confirmProposal(
     await dep.transactions.insertReceivable(tx, { id: dep.ids(), counterpartId, transactionId, amount: siblingData.amount === null ? null : (siblingData.amount as Cents) });
     await dep.proposals.markConfirmed(tx, sibling.id, transactionId);
   }
-  return { type: 'confirmed', transactionId };
+  return { type: 'confirmed', transactionId, ...(linked !== undefined && { linked }) };
 }

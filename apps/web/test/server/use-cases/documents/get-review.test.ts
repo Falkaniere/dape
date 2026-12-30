@@ -9,6 +9,7 @@ const build = (found = true) => ({
     details: async () => (found ? { source: 'pdf', documentTotal: 100, carried: 0, warnings: [] } : null),
     batchProposals: async () => (found ? [] : null),
   },
+  snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
 }) as unknown as Parameters<typeof getReview>[0];
 
 describe('getReview', () => {

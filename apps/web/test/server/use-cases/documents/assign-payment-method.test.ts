@@ -30,7 +30,7 @@ function build(lines: BatchProposal[] | null, cards = [{ id: CARD, name: 'Visa',
         stored = (stored ?? []).map((l) => (l.id === id ? { ...l, data: d, missingFields: missing, hasDuplicateSuspicion: duplicateOf !== null } : l));
       },
     } as never,
-    snapshot: { load: async () => ({ snapshot: { accounts: [{ id: ACCOUNT, name: 'Conta' }], cards, transactions, installments: [] } as unknown as Snapshot, dataVersion: 1 }) },
+    snapshot: { load: async () => ({ snapshot: { accounts: [{ id: ACCOUNT, name: 'Conta' }], cards, transactions, installments: [], bills: [], incomes: [] } as unknown as Snapshot, dataVersion: 1 }) },
   };
   return { dep, updates };
 }

@@ -2,7 +2,9 @@ import { cents, formatBrl } from '@dape/core';
 import type { Cents } from '@dape/core';
 import type { ItemBatch, PossibleDuplicate } from '@/server/use-cases/documents/batch-items';
 import type { BatchView } from '@/server/use-cases/documents/batch-view';
-import { dayAndShortMonth } from '../day-wording';
+import type { RegistryMatchView } from '@/server/use-cases/proposals/registry-question';
+import { dayAndMonth, dayAndShortMonth } from '../day-wording';
+import { shortBrl } from '../money';
 import { fullMonth } from '../months';
 
 const FIRST_LINES = 5;
@@ -31,6 +33,11 @@ export function duplicateInWords(duplicate: PossibleDuplicate): string {
   return `Possível duplicata: parece com “${duplicate.similar.description}”, de ${dayAndShortMonth(duplicate.similar.date)}, que já está no app`;
 }
 
+/** "É Aluguel, a conta de R$ 800 que você cadastrou para 20 de janeiro?" */
+export function registeredInWords({ kind, name, amount, due_at: dueAt }: RegistryMatchView): string {
+  return `É ${name === null ? '' : `${name}, `}a ${kind === 'bill' ? 'conta' : 'renda'} de ${shortBrl(amount)} que você cadastrou para ${dayAndMonth(dueAt)}?`;
+}
+
 /** `leftOut`: sum of the unchecked lines. When it is exactly the difference, there is nothing to look for. */
 export function differenceInWords(difference: Cents, leftOut: Cents): { title: string; text: string } {
   const title = `Pendência de ${formatBrl(cents(Math.abs(difference)))}.`;
@@ -39,9 +46,9 @@ export function differenceInWords(difference: Cents, leftOut: Cents): { title: s
   return { title, text: `As linhas somam mais que o total. ${NO_ADJUSTMENT} Pode ser um estorno que o app não desconta ou uma linha repetida.` };
 }
 
-/** The first lines, plus every one the user has to look at: a duplicate is never behind a button. */
+/** The first lines, plus every one the user has to look at: a duplicate or a question is never behind a button. */
 export function visibleItems(items: readonly ItemBatch[]): ItemBatch[] {
-  return items.filter((item, i) => i < FIRST_LINES || item.duplicate !== null || item.status === 'needs_data');
+  return items.filter((item, i) => i < FIRST_LINES || item.duplicate !== null || item.registered !== null || item.status === 'needs_data');
 }
 
 export const linesInWords = (n: number): string => (n === 1 ? '1 lançamento' : `${n} lançamentos`);
