@@ -57,7 +57,7 @@ function describeIncome(r: Income): RecordedItem {
 function describeCard(s: Snapshot, c: Snapshot['cards'][number]): RecordedItem {
   const dates = `Fecha dia ${c.closingDay}, vence dia ${c.dueDay}`;
   const used = s.transactions.some((t) => t.cardId === c.id);
-  return { id: c.id, label: c.name, detail: used ? `${dates}. Já tem compras, por isso não sai daqui.` : dates, removal: used ? null : 'card' };
+  return { id: c.id, label: c.name, detail: used ? `${dates}. Já tem compras, por isso não sai daqui. Os dias se corrigem em Contas.` : dates, removal: used ? null : 'card' };
 }
 
 function describeBill(c: Bill): RecordedItem {

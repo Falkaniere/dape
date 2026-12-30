@@ -25,6 +25,10 @@ select is(test.try('update app.transactions set amount_cents = 1'), '42501', 'tr
 select is(test.try('update app.transactions set undone_at = now()'), 'ok', 'transactions.undone_at can be filled in (undo)');
 select is(test.try($$update app.transactions set category = 'mercado'$$), 'ok', 'transactions.category can be changed in place');
 select is(test.try('update app.transactions set date = date'), '42501', 'transactions.date is immutable');
+select is(test.try($$insert into app.installments (transaction_id, number, total, amount_cents, reference_month) values ('c5000000-0000-0000-0000-000000000001', 1, 1, 100, '2027-01-01')$$), 'ok', 'the user stores an installment');
+select is(test.try($$update app.installments set reference_month = '2027-02-01', statement_id = null$$), 'ok', 'an installment can go to another statement');
+select is((select reference_month from app.installments), '2027-02-01'::date, 'and it did');
+select is(test.try('update app.installments set amount_cents = 1'), '42501', 'installments.amount_cents is immutable');
 select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 100)$$), 'ok', 'the user creates a ceiling');
 select is(test.try('update app.category_ceilings set amount_cents = null'), 'ok', 'category_ceilings.amount_cents is editable, also to remove it');
 select is(test.try($$insert into app.category_ceilings (category, amount_cents) values ('mercado', 200)$$), '23505', 'one ceiling per category');

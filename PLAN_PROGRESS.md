@@ -531,6 +531,20 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** corrigidos: o pagamento planejado de dívida do mês seguinte conta com o deste mês e não pode ser anotado adiantado; o fim da dívida segue a projeção (`projection/debt-schedule.ts`, agora usado também por `project.ts`); dívida quitada com os juros não fica negativa na tela; pagamentos do mês passado e do seguinte podem ser desfeitos; conta paga no cartão fica fora da soma das pagas; a parte de outras pessoas na fatura aparece; um Pix igual ao pagamento da fatura pede confirmação. Teste de propriedade compara a lista com a projeção.
 - **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia, ou que ficou com crédito, não aparece aqui.
 
+## Correção: dias de um cartão que já tem compras (branch `fix/card-days`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-card-days.md`. Migração `0007` (uma policy e um grant de update em `installments.statement_id` e `installments.reference_month`); a aplicação em produção espera o sim de Jonatas.
+- **Comportamento:**
+  - Em Contas, "Corrigir os dias de um cartão" troca o fechamento e o vencimento. Cada compra vai para a fatura em que teria entrado pela data dela, e as parcelas seguintes andam junto. A tela diz quantas compras mudaram de fatura.
+  - Fatura com pagamento anotado depois do fechamento não muda: nem as datas, nem as compras. Compra lida de um documento, ou com o mês escolhido à mão, também fica.
+  - Se as compras de hoje fossem cair em uma fatura já paga, a correção é recusada, diz qual fatura é e nada muda.
+  - Nenhum valor, data de compra ou categoria muda.
+- **DoD verificado:** lint, typecheck, testes unitários, pgTAP (o dono muda o mês e a fatura, outro usuário não, o valor continua imutável), integração (ida e volta, cartão de outro usuário), build e e2e (`card-days.spec.ts`).
+- **Arquivos e testes:** core `statement/{card-days-correction,read-from-document}.ts`; web `use-cases/registry/correct-card-days.ts`, `adapters/db/card-days-repository-drizzle.ts` (teste de integração), `components/bills/{card-days-form,register-section}.tsx`, `use-cases/bills/get-bills.ts`, com os testes. `ports/card-days-repository.ts` só tem tipos; `app/api/cards/days/route.ts` só repassa ao caso de uso.
+- **Decisões:** o motor diz o que muda e o repositório só grava, tudo em uma transação do banco com a trava de escrita do usuário. Repetir o pedido não muda nada.
+- **SOLID / Clean Architecture:** porta nova e pequena (`CardDaysRepository`), sem engordar a de cadastros.
+- **Aberto:** o fechamento antecipado de um único mês (`fechamento_efetivo`) continua sem tela; se só os dias de uma fatura foram diferentes, esta correção não serve.
+
 ## Correção: fatura não paga e pagamento parcial (branch `fix/unpaid-statement`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-unpaid-statements.md`. Sem migração.

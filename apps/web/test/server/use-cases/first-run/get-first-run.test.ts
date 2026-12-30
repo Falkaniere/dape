@@ -52,7 +52,7 @@ describe('getFirstRun', () => {
   it('describes the card by its dates', () => {
     expect(getFirstRun({ ...withAccount(), cards: [card] }, today).cards).toEqual([{ id: 'k', label: 'Nubank', detail: 'Fecha dia 25, vence dia 5', removal: 'card' }]);
     const used = { ...withAccount(), cards: [card], transactions: [{ ...expense('TV', 1, 100, '2027-01-04'), accountId: null, cardId: 'k' }] };
-    expect(getFirstRun(used, today).cards).toEqual([{ id: 'k', label: 'Nubank', detail: 'Fecha dia 25, vence dia 5. Já tem compras, por isso não sai daqui.', removal: null }]);
+    expect(getFirstRun(used, today).cards).toEqual([{ id: 'k', label: 'Nubank', detail: 'Fecha dia 25, vence dia 5. Já tem compras, por isso não sai daqui. Os dias se corrigem em Contas.', removal: null }]);
   });
   it('describes each kind of income', () => {
     const incomes = [income, { ...income, id: 'v', type: 'variable' as const, amount: null, floor: cents(180000), day: null }, { ...income, id: 'o', type: 'one_off' as const, referenceMonth: referenceMonth('2027-02') }];

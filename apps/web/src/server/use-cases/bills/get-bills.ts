@@ -32,6 +32,8 @@ export interface Bills {
   current: MonthPayables;
   next: MonthPayables;
   accounts: PayingAccount[];
+  /** The active ones, with the days that can be corrected. */
+  cards: { id: string; name: string; closingDay: number; dueDay: number }[];
   installments: InstallmentPlans & { relief: InstallmentRelief | null; ranges: MonthRange[] };
   debts: GrowingDebt[];
 }
@@ -74,6 +76,7 @@ export function getBills(s: Snapshot, today: CivilDate): Bills {
     ...payableMonths(s, today),
     // The day-to-day accounts first: a payment rarely leaves the reserve.
     accounts: [...s.accounts.filter((a) => a.inCash), ...s.accounts.filter((a) => !a.inCash)].map((a) => ({ id: a.id, name: a.name, balanceDate: anchorDate(s, a.id, today) })),
+    cards: s.cards.filter((c) => !c.archived).map(({ id, name, closingDay, dueDay }) => ({ id, name, closingDay, dueDay })),
     installments: { ...installments, relief: installmentRelief(installments), ranges: monthRanges(installments) },
     debts: s.debts.filter((d) => d.paidOffAt === null || d.paidOffAt > today).map((d) => describeDebt(s, today, d)).filter((d) => d.balance === null || d.balance > 0),
   };
