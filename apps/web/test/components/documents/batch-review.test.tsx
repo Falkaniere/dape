@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { BatchReview } from '@/components/documents/batch-review';
 import type { BatchForReview } from '@/components/documents/batch-review';
 import { cents, civilDate } from '@dape/core';
+import type { ReferenceMonth } from '@dape/core';
 import { reviewBatch, reviewItem } from '../../fixtures/review-batch';
 
 const batch = (over: Partial<BatchForReview> = {}): BatchForReview => reviewBatch({
@@ -40,7 +41,7 @@ describe('BatchReview', () => {
     await user.click(screen.getByRole('checkbox', { name: /Possível duplicata/ }));
     expect(screen.queryByRole('button', { name: /Anotar/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Deixar pendente' }));
-    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2', 'p3', 'p5'], acknowledged_duplicates: [] });
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2', 'p3', 'p5'], acknowledged_duplicates: [], registry_answers: [] });
     expect(await screen.findByRole('status')).toHaveTextContent('4 lançamentos anotados e 1 linha fora. Ficou uma pendência de R$ 47,00, que aparece em Gastos até ser resolvida.');
   });
 
@@ -75,7 +76,7 @@ describe('BatchReview', () => {
     await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
     const [url, init] = send.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/batches/l1/decide');
-    expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'], acknowledged_duplicates: ['p2'] });
+    expect(JSON.parse(init.body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2'], acknowledged_duplicates: ['p2'], registry_answers: [] });
     expect(await screen.findByRole('status')).toHaveTextContent('2 lançamentos anotados e 1 linha fora.');
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
     expect(onDecide).toHaveBeenCalledWith({ confirmed: 2, discarded: 1, discrepancy: null });
@@ -114,6 +115,50 @@ describe('BatchReview', () => {
     expect(screen.getByRole('checkbox', { name: /MERCADO/ })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Anotar 1 lançamento' })).toBeEnabled();
     expect(onDecide).not.toHaveBeenCalled();
+  });
+
+  describe('a line that may be something registered', () => {
+    const salary = { kind: 'income' as const, id: 'salary', name: 'Salário', reference_month: '2026-12' as ReferenceMonth, amount: cents(300000), due_at: civilDate('2026-12-20') };
+    const withSalary = (over = {}) => batch({ items: [reviewItem({ proposalId: 'p1', description: 'TED', registered: salary, ...over }), reviewItem({ proposalId: 'p2', description: 'POSTO' })] });
+
+    it('is not sent without the answer, and the question gets the focus', async () => {
+      const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 2, discarded: 0 }));
+      const user = userEvent.setup();
+      render(<BatchReview batch={withSalary()} send={send} />);
+      await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('Falta responder a pergunta de 1 linha marcada.');
+      expect(send).not.toHaveBeenCalled();
+      expect(screen.getByRole('radio', { name: 'Sim' })).toHaveFocus();
+      await user.click(screen.getByRole('radio', { name: 'Sim' }));
+      await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+      expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({
+        mode: 'selected', ids: ['p1', 'p2'], acknowledged_duplicates: [], registry_answers: [{ proposal_id: 'p1', registry: { id: 'salary', reference_month: '2026-12' } }],
+      });
+    });
+    it('answered no is recorded apart; unchecked, it asks nothing', async () => {
+      const send = vi.fn<typeof fetch>(async () => json(500, {}));
+      const user = userEvent.setup();
+      render(<BatchReview batch={withSalary()} send={send} />);
+      await user.click(screen.getByRole('radio', { name: 'Não' }));
+      await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+      const body = () => JSON.parse((send.mock.calls.at(-1)?.[1] as RequestInit).body as string) as { registry_answers: unknown };
+      expect(body().registry_answers).toEqual([{ proposal_id: 'p1', registry: 'apart' }]);
+      await user.click(screen.getByRole('checkbox', { name: /TED/ }));
+      expect(screen.queryByRole('radio')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Anotar 1 lançamento' }));
+      expect(body().registry_answers).toEqual([]);
+    });
+    it('when the server asks again, an answer about something else is forgotten', async () => {
+      const other = { ...salary, reference_month: '2027-01' as ReferenceMonth };
+      const send = vi.fn<typeof fetch>(async () => json(409, { error: { field: 'registry', message: 'Falta dizer.' }, items: [{ ...withSalary().items[0]!, registered: other }, withSalary().items[1]] }));
+      const user = userEvent.setup();
+      render(<BatchReview batch={withSalary()} send={send} />);
+      await user.click(screen.getByRole('radio', { name: 'Sim' }));
+      await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Falta dizer.');
+      expect(screen.getByRole('radio', { name: 'Sim' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /TED/ })).toBeChecked();
+    });
   });
 
   it('server errors become an alert and the buttons stay available', async () => {

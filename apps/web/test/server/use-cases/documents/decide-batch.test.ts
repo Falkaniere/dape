@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ReferenceMonth } from '@dape/core';
 import { decideBatch } from '@/server/use-cases/documents/decide-batch';
 import type { DecisionDependencies } from '@/server/use-cases/documents/decide-batch';
 import type { Tx } from '@/server/ports/db-transaction-executor';
@@ -31,6 +32,7 @@ function build(batch: BatchProposal[] | null = BATCH, details: Partial<BatchDeta
     // the real confirmation is tested separately; here we only observe what the batch asks to confirm
     confirmation: {
       ids: () => 'd1',
+      snapshot: { load: async () => ({ dataVersion: 1, snapshot: { transactions: [], installments: [], bills: [], incomes: [] } }) },
       proposals: {
         lock: async (_tx: Tx, id: string) => ({ id, status: 'pending', data: {}, missingFields: id === 'p-falta' ? ['amount_text'] : [], transactionId: null }),
       },
@@ -59,7 +61,7 @@ describe('decideBatch', () => {
   it('"all" tries to confirm only the complete ones without a duplicate (the duplicate and the incomplete are left out and discarded)', async () => {
     const m = build();
     const r = await decideBatch(m.dep, CLAIMS, 'l1', { mode: 'all' });
-    // `p-ok` reaches the confirmation (which fails here for lack of a snapshot in the fake) and the other two are discarded
+    // `p-ok` reaches the confirmation (which fails here for lack of data in the fake proposal) and the other two are discarded
     expect(r.type).toBe('decided');
     if (r.type !== 'decided') return;
     expect(r.notConfirmed).toHaveLength(1);
@@ -85,7 +87,7 @@ describe('decideBatch', () => {
     const updates: { id: string; duplicateOf: string | null }[] = [];
     Object.assign(m.dep.batches, { updateProposal: async (_t: Tx, id: string, _d: unknown, _m: unknown, duplicateOf: string | null) => void updates.push({ id, duplicateOf }) });
     const manual = { id: 't1', accountId: 'acc', cardId: null, totalAmount: 5000, date: '2027-01-04', description: 'Mercado', source: 'manual', externalId: null };
-    Object.assign(m.dep.confirmation, { snapshot: { load: async () => ({ snapshot: { transactions: [manual], installments: [] }, dataVersion: 1 }) } });
+    Object.assign(m.dep.confirmation, { snapshot: { load: async () => ({ snapshot: { transactions: [manual], installments: [], bills: [], incomes: [] }, dataVersion: 1 }) } });
     const r = await decideBatch(m.dep, CLAIMS, 'l1', { mode: 'selected', ids: ['p-ok', 'p-dup'] });
     expect(r).toMatchObject({
       type: 'new_duplicates',
@@ -121,5 +123,47 @@ describe('decideBatch', () => {
       expect(await decideBatch(m.dep, CLAIMS, 'l1', { mode: 'discard' })).toMatchObject({ confirmed: 0, discrepancy: null });
       expect(m.kept).toEqual([]);
     });
+  });
+});
+
+describe('decideBatch: lines that may be something registered', () => {
+  const bill = 'c0000000-0000-4000-8000-000000000001';
+  const january = '2027-01' as ReferenceMonth;
+  const complete = { ...DATA, destinationId: null, interestPpm: null, category: null, reversedId: null, linkId: null, linkType: null, nicknameCounterpart: null, kind: 'transaction', transactionProposalId: null };
+  function withRent() {
+    const lines: BatchProposal[] = [{ id: 'p1', status: 'pending', missingFields: [], hasDuplicateSuspicion: false, data: complete }];
+    const m = build(lines);
+    const inserted: { billId: string | null }[] = [];
+    const bills = [{ id: bill, description: 'Aluguel', amount: 5000, recurrence: 'monthly', dueDay: 7, dueMonth: null, start: '2026-01-01', end: null }];
+    Object.assign(m.dep.confirmation, {
+      snapshot: { load: async () => ({ dataVersion: 1, snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills, incomes: [], receivables: [], debts: [] } }) },
+      proposals: { lock: async (_tx: Tx, id: string) => ({ id, status: 'pending', data: complete, missingFields: [], transactionId: null }), markConfirmed: async () => undefined, siblingReceivables: async () => [] },
+      transactions: { insert: async (_tx: Tx, l: { billId: string | null }) => void inserted.push(l) },
+    });
+    return { ...m, inserted };
+  }
+  const selected = { mode: 'selected' as const, ids: ['p1'], acknowledgedDuplicates: [] };
+
+  it('without the answer nothing is decided, and the lines go back with the question', async () => {
+    const m = withRent();
+    expect(await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map() })).toMatchObject({ type: 'registry_questions', items: [{ proposalId: 'p1', registered: { id: bill } }] });
+    expect([m.decided, m.inserted]).toEqual([[], []]);
+  });
+  it('records it as the bill, or apart, as answered', async () => {
+    const as = withRent();
+    expect(await decideBatch(as.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map([['p1', { id: bill, referenceMonth: january }]]) })).toMatchObject({ type: 'decided', confirmed: 1, notConfirmed: [] });
+    expect(as.inserted).toMatchObject([{ billId: bill }]);
+    const apart = withRent();
+    await decideBatch(apart.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map([['p1', 'apart' as const]]) });
+    expect(apart.inserted).toMatchObject([{ billId: null }]);
+  });
+  it('a page opened before the question existed records apart, as it did', async () => {
+    const m = withRent();
+    expect(await decideBatch(m.dep, CLAIMS, 'l1', selected)).toMatchObject({ type: 'decided', confirmed: 1 });
+    expect(m.inserted).toMatchObject([{ billId: null }]);
+  });
+  it('"all" leaves out what still has a question', async () => {
+    const m = withRent();
+    expect(await decideBatch(m.dep, CLAIMS, 'l1', { mode: 'all' })).toMatchObject({ type: 'decided', confirmed: 0, discarded: 1 });
   });
 });

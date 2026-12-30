@@ -1,8 +1,10 @@
 import { cents, checkDocument, repeatedLines } from '@dape/core';
-import type { Cents, CivilDate, DocumentCheck } from '@dape/core';
+import type { Cents, CivilDate, DocumentCheck, RegistryMatch } from '@dape/core';
 import type { BatchDetails, BatchProposal } from '../../ports/batches-repository';
 import type { ProposalData } from '../../validation/transaction-input';
 import { suspicionKey } from '../proposals/find-suspicions';
+import { matchesForScreen } from '../proposals/registry-question';
+import type { RegistryMatchView } from '../proposals/registry-question';
 import { duplicateAmount } from '../proposals/statement-plan';
 
 export type PossibleDuplicate =
@@ -21,6 +23,8 @@ export interface ItemBatch {
   installment: { number: number; total: number } | null;
   missing: { field: string; question: string }[];
   duplicate: PossibleDuplicate | null;
+  /** The registered bill or income it may be: the user has to say before it is recorded. */
+  registered: RegistryMatchView | null;
   /** Duplicates and incomplete lines start unchecked. */
   checkedByDefault: boolean;
 }
@@ -52,8 +56,8 @@ function repeatedIds(lines: readonly BatchProposal[]): ReadonlySet<string> {
   return new Set(lines.filter((_, i) => repeated.has(i)).map((l) => l.id));
 }
 
-/** Stored proposals as lines of the review screen. Every number comes from the stored data. */
-export function describeBatch(lines: readonly BatchProposal[]): ItemBatch[] {
+/** Stored proposals as lines of the review screen. Every number comes from the stored data. `offers`: see `offerRegistry`. */
+export function describeBatch(lines: readonly BatchProposal[], offers: ReadonlyMap<string, RegistryMatch> = new Map()): ItemBatch[] {
   const repeated = repeatedIds(lines);
   return lines.map((line): ItemBatch => {
     const d = line.data as ProposalData;
@@ -61,6 +65,7 @@ export function describeBatch(lines: readonly BatchProposal[]): ItemBatch[] {
     const recorded = recordedAs(line);
     const similar = line.similar ? { description: line.similar.description, date: line.similar.date } : null;
     const duplicate: PossibleDuplicate | null = recorded !== null ? { type: 'recorded', recordedAs: recorded, similar } : repeated.has(line.id) ? { type: 'same_document' } : null;
+    const offer = offers.get(line.id);
     return {
       proposalId: line.id,
       status: complete ? 'pending' : 'needs_data',
@@ -70,6 +75,7 @@ export function describeBatch(lines: readonly BatchProposal[]): ItemBatch[] {
       installment: d.documentInstallment,
       missing: line.missingFields.map((field) => ({ field, question: QUESTIONS[field] ?? 'Falta um dado.' })),
       duplicate,
+      registered: offer === undefined ? null : (matchesForScreen([offer])[0] ?? null),
       checkedByDefault: complete && duplicate === null,
     };
   });
