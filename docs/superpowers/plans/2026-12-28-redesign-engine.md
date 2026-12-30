@@ -1,5 +1,7 @@
 # Redesenho, etapa 1: motor de cálculo
 
+> Regra do dia do fechamento substituída em 30/12/2026: a compra desse dia vai para a próxima fatura (ver `PLAN_PROGRESS.md`).
+
 > Segue o plano da Etapa 0, aprovado por Jonatas em 2026-12-28 (https://claude.ai/artifact/KMdQMPvF3ZpQ5EWyzX1FpR).
 
 **Objetivo:** calcular, em `packages/core`, os itens 1 a 7 do redesenho. Funções novas ao lado das atuais: nas telas de hoje só muda a compra no dia do fechamento.

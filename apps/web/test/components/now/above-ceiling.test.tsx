@@ -18,7 +18,7 @@ describe('AboveCeiling', () => {
     expect(screen.getByText('Até o teto, R$ 4.203')).toBeInTheDocument();
     expect(screen.getByText('R$ 407 além do teto')).toBeInTheDocument();
     expect(screen.getByText(/Se a fatura fechar assim, fevereiro termina em/)).toHaveTextContent(
-      'Se a fatura fechar assim, fevereiro termina em −R$ 407. Cada real gasto no cartão até segunda, 25, aumenta essa falta.');
+      'Se a fatura fechar assim, fevereiro termina em −R$ 407. Cada real gasto no cartão antes de segunda, 25, aumenta essa falta.');
     expect(screen.getByRole('link', { name: 'Ver o que está pesando' })).toHaveAttribute('href', '/spending');
     expect(screen.getByRole('link', { name: 'Planejar fevereiro na conversa' })).toHaveAttribute('href', '/chat');
   });

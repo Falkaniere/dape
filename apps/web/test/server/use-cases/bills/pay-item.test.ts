@@ -99,10 +99,12 @@ describe('handlePayItem', () => {
       { type: 'statement_payment', statementId: STATEMENT, description: 'Fatura Nubank', totalAmount: 70000 }, { type: 'debt_payment', debtId: DEBT, totalAmount: 30000 },
     ]);
   });
-  it('refuses a statement payment up to the closing day: it would not settle it', async () => {
+  it('refuses a statement payment before the closing day: it would not settle it', async () => {
     const m = build();
-    expect(await m.pay({ kind: 'statement', id: STATEMENT, date: '2027-01-03' })).toMatchObject({ status: 422, body: { error: { field: 'date', message: expect.stringContaining('fechou em 03/01/2027') } } });
+    expect(await m.pay({ kind: 'statement', id: STATEMENT, date: '2027-01-02' })).toMatchObject({ status: 422, body: { error: { field: 'date', message: expect.stringContaining('fechou em 03/01/2027') } } });
     expect(m.inserted).toEqual([]);
+    expect((await m.pay({ kind: 'statement', id: STATEMENT, date: '2027-01-03', amount_text: '500', settles: true })).status).toBe(201);
+    expect(m.totals).toEqual([[STATEMENT, 50000]]);
   });
   it('a debt payment counts in the month it is made: next month\'s and one dated before this month are refused', async () => {
     const m = build();

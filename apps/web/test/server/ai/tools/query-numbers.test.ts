@@ -16,7 +16,7 @@ describe('query_numbers', () => {
     const t = await text('left_to_spend');
     expect(t).toContain('Ainda cabem R$ 323 no que vence no cartão em fevereiro.');
     expect(t).toContain('Dá R$ 26,91 por dia até fechar, em 12 dias.');
-    expect(t).toContain('Estimativa: no ritmo atual, a fatura passa R$ 1.000 do teto');
+    expect(t).toContain('Estimativa: no ritmo atual, a fatura passa R$ 889,75 do teto');
     expect(t).toContain('Saldo hoje: R$ 1.245.');
   });
   it('left_to_spend also says that the money runs out before the statement', async () => {
@@ -34,12 +34,12 @@ describe('query_numbers', () => {
   it('outlook says when it runs out, the lowest point and that it is an estimate', async () => {
     const t = await text('outlook');
     expect(t).toContain('O dinheiro acaba em fevereiro');
-    expect(t).toContain('O fundo do poço é agosto, com −R$ 4.741.');
+    expect(t).toContain('O fundo do poço é agosto, com −R$ 4.630,75.');
     expect(t).toContain('É uma estimativa.');
   });
   it('month reads the month in several spellings and marks each line as fact or estimate', async () => {
     const t = await text('month', '02/2027');
-    expect(t).toContain('Em fevereiro entram R$ 8.488, saem R$ 10.303 e o saldo no fim do mês é −R$ 1.000');
+    expect(t).toContain('Em fevereiro entram R$ 8.488, saem R$ 10.192,75 e o saldo no fim do mês é −R$ 889,75');
     expect(t).toContain('(fato)');
     expect(t).toContain('(estimativa)');
     for (const spelling of ['2027-02', '2027-02-15', '2/2027']) expect(await text('month', spelling)).toBe(t);

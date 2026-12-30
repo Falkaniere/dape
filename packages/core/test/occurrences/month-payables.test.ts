@@ -40,8 +40,12 @@ describe('monthPayables', () => {
   it('a closed statement can be paid; an open one is listed but cannot', () => {
     const closed = base({ statements: [statement()], transactions: [purchase('2027-01-02')], installments: [installment('p', 1, 1, R(50000), january)] });
     expect(monthPayables(closed, today, january).unpaid).toMatchObject([{ kind: 'statement', id: 'f', name: 'Cartão principal', accountId: 'cc', canPay: true, openUntil: null }]);
-    const open = base({ ...closed, statements: [statement({ closesAt: d('2027-01-13'), dueAt: d('2027-01-20') })] });
+    const open = base({ ...closed, statements: [statement({ closesAt: d('2027-01-14'), dueAt: d('2027-01-20') })] });
     expect(monthPayables(open, today, january).unpaid).toMatchObject([{ canPay: false, openUntil: '2027-01-13' }]);
+  });
+  it('on the closing day the statement is already closed', () => {
+    const s = base({ statements: [statement({ closesAt: today, dueAt: d('2027-01-20') })], transactions: [purchase('2027-01-02')], installments: [installment('p', 1, 1, R(50000), january)] });
+    expect(monthPayables(s, today, january).unpaid).toMatchObject([{ canPay: true, openUntil: null }]);
   });
   it('booklet installments are listed only while they have not left, without a payment to record', () => {
     const plan = tx('loan', { accountId: 'cc', date: d('2027-01-05'), nInstallments: 3, amount: R(30000), description: 'Empréstimo' });

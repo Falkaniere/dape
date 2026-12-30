@@ -1,4 +1,4 @@
-import { billOccurrence, billPayments, incomeReceipts, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, referenceMonthOf } from '@dape/core';
+import { billOccurrence, billPayments, hasClosed, incomeReceipts, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, referenceMonthOf } from '@dape/core';
 import type { Cents, CivilDate, ReferenceMonth, Snapshot } from '@dape/core';
 
 /** A bill, card statement or income of the month that the reported balance may already have. */
@@ -60,7 +60,7 @@ function pendingBills(s: Snapshot, month: ReferenceMonth, { date: balanceDate, a
 function pendingStatements(s: Snapshot, today: CivilDate, balanceDate: CivilDate): SettlementItem[] {
   return leavingStatements(s, today, nationalBankHolidays).flatMap((f) => {
     const settledOn = earlier(f.dueAt, balanceDate);
-    if (f.statementId === null || leavingMonth(f.dueAt, today) !== referenceMonthOf(today) || settledOn <= f.closesAt) return [];
+    if (f.statementId === null || leavingMonth(f.dueAt, today) !== referenceMonthOf(today) || !hasClosed(f.closesAt, settledOn)) return [];
     const card = s.cards.find((c) => c.id === f.cardId)?.name ?? '';
     return [{ id: f.statementId, type: 'statement' as const, description: `Fatura ${card}`.trim(), amount: f.owed, date: f.dueAt, settledOn, accountId: f.accountId }];
   });

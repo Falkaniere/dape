@@ -1,5 +1,7 @@
 # Redesign stage 5: the Bills screen (Contas)
 
+> Regra do dia do fechamento substituída em 30/12/2026: a compra desse dia vai para a próxima fatura (ver `PLAN_PROGRESS.md`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans, task by task, TDD on every step.
 
 **Goal:** "Contas" answers what is due and what ends: the month's unpaid items with "Já paguei", the paid ones folded, the installments with the relief of each month and, last, the debts with interest.

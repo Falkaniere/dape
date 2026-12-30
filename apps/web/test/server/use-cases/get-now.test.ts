@@ -32,11 +32,17 @@ describe('getNow', () => {
       daysToClose: 12,
       perDay: 2691,
       parts: { spending: reais(2512), installments: reais(1128), thirdParties: reais(240), people: ['Irmão'] },
-      pace: { cycles: 3, excess: reais(1000), monthEnd: reais(-1000) },
+      pace: { cycles: 3, excess: reais(889.75), monthEnd: reais(-889.75) },
       cardsWithoutPace: [],
       dueDateShortfall: 0,
       monthShortfall: null,
     });
+  });
+
+  it('on the closing day the statement is already the closed one, and the next one is open', () => {
+    const now = getNow({ ...nowSnapshot, bills: [] }, d('2027-01-25'));
+    expect(now.highlight).toMatchObject({ statements: [{ closesAt: '2027-02-25' }], daysToClose: 31 });
+    expect(now.nextDue).toMatchObject({ kind: 'statement', amount: reais(3880), due: '2027-02-05' });
   });
 
   it('above the ceiling, `left` is what passed and nothing fits per day', () => {
@@ -54,6 +60,11 @@ describe('getNow', () => {
     const h = statementOf(shortMonthSnapshot);
     expect(h.left).toBeGreaterThan(0);
     expect(h.monthShortfall).toEqual({ referenceMonth: '2027-01', endBalance: reais(-85), estimate: 0 });
+  });
+  it('still says it on the closing day, when the statement shown is already the next one', () => {
+    const h = statementOf(aboveCeilingSnapshot, d('2027-01-25'));
+    expect(h.referenceMonth).toBe('2027-03');
+    expect(h.monthShortfall).toMatchObject({ referenceMonth: '2027-02', endBalance: reais(-407) });
   });
 
   it('sums the cards due in the same month and names the statement already closed', () => {

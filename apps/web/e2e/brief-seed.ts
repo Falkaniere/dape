@@ -8,7 +8,7 @@ const monthAfter = (first: number, i: number) => `${2027 + Math.floor((first - 1
 
 /**
  * The brief's example in the database: ceiling of R$ 4.203, statement at R$ 3.880, and 3 closed statements at R$ 110,25
- * per day, which take the pace to R$ 5.203. `prefix` is 8 hex digits, different per spec.
+ * per day, which take the pace to R$ 5.092,75. `prefix` is 8 hex digits, different per spec.
  */
 export async function seedBrief(sql: Sql, prefix: string): Promise<{ user: string; card: string; account: string }> {
   const id = (n: number) => `${prefix}-0000-4000-8000-${String(n).padStart(12, '0')}`;

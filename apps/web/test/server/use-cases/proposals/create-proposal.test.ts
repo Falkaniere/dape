@@ -159,6 +159,8 @@ describe('createProposal', () => {
     ] } as unknown as Snapshot;
     const effects = async (amount_text: string) => (await createProposal(build(s).dep, TX, input({ type: 'statement_payment', link_id: statement, amount_text }), 'chat')).effects;
     expect(await effects('500')).toEqual(['Paga parte da fatura de janeiro de 2027: R$ 200,00 continuam em aberto. Não é uma despesa nova.']);
+    const onClosingDay = await createProposal(build(s).dep, TX, input({ type: 'statement_payment', link_id: statement, amount_text: '500', date_text: '03/01/2027' }), 'chat');
+    expect(onClosingDay.effects.join(' ')).toContain('R$ 200,00 continuam em aberto');
     const settled = { ...s, statements: s.statements.map((f) => ({ ...f, reportedTotal: cents(70000) })), transactions: [...s.transactions, { id: 'f', type: 'statement_payment', statementId: statement, date: civilDate('2027-01-04'), totalAmount: cents(70000) }] } as unknown as Snapshot;
     const late = await createProposal(build(settled).dep, TX, input({ payment_method_id: CARD, date_text: '02/01/2027' }), 'chat');
     expect(late.effects.join(' ')).toContain('Essa fatura já está paga no app');

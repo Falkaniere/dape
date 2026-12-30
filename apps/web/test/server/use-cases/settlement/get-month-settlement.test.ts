@@ -63,7 +63,7 @@ describe('getMonthSettlement', () => {
     const late = { ...card, dueDay: 30 };
     const s = (closesAt: string) => snapshot({ cards: [late], statements: [{ ...statement, closesAt: civilDate(closesAt), dueAt: civilDate('2026-12-30') }], transactions: [purchase('2026-12-05')] });
     expect(getMonthSettlement(s('2026-12-10'), today)).toMatchObject({ needsAnswer: false, items: [{ id: 'dec', settledOn: '2026-12-27' }] });
-    expect(getMonthSettlement(s('2026-12-27'), today)).toBeNull();
+    expect(getMonthSettlement(s('2026-12-28'), today)).toBeNull();
   });
   it('a late statement of another month is asked about too, unless it is from before the first balance', () => {
     const november = { ...statement, id: 'nov', referenceMonth: referenceMonth('2026-11'), closesAt: civilDate('2026-11-10'), dueAt: civilDate('2026-11-23') };

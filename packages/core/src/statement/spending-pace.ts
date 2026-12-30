@@ -80,11 +80,11 @@ export function cardPace(s: Snapshot, card: CardSnapshot, today: CivilDate, holi
     const spending = ofMonth.filter((l) => l.kind === 'spending');
     // The later installments of a purchase read from a document do not mean that the later statements were read too.
     const read = ofMonth.some((l) => READ_FROM_DOCUMENT.has(transactions.get(l.transactionId)?.source ?? '') && firstMonth.get(l.transactionId) === month);
-    const { opensAt, closesAt, days } = statementCycle(s, card, month, holidaysByYear);
-    const recordedWhole = firstUse !== undefined && month >= firstUse && started !== null && opensAt > started && inUse(s, opensAt, closesAt);
+    const { opensAt, endsAt, days } = statementCycle(s, card, month, holidaysByYear);
+    const recordedWhole = firstUse !== undefined && month >= firstUse && started !== null && opensAt > started && inUse(s, opensAt, endsAt);
     return days > 0 && (read || recordedWhole) ? [{ amount: total(spending.map((l) => l.amount)), days }] : [];
   });
-  return paceOf(history, open.daysToClose);
+  return paceOf(history, open.daysToClose - 1); // today is one of them and is not estimated
 }
 
 /** Pace of what leaves the cash accounts without being a bill, an installment or someone else's (Pix, debit), by calendar month. */

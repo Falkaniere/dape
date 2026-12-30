@@ -124,11 +124,12 @@ describe('cardDaysCorrection', () => {
     });
     expect(correct(s, { closingDay: 30, dueDay: 5 }).moves).toEqual([]);
   });
-  it('on the closing day it is still that statement; the 31st in February and the turn of the year', () => {
+  it('on the closing day it is already the next statement; the 31st in February and the turn of the year', () => {
     const one = (date: string, month: string) => snapshot({ statements: [stored(month)], transactions: [purchase('a', date, { counterpart: 'Ana' })], installments: [installment('a', 1, 1, 1000, c(month))] });
-    expect(correct(one('2027-01-10', '2027-02')).moves).toMatchObject([{ referenceMonth: '2027-01' }]);
-    expect(correct(one('2027-01-11', '2027-02')).moves).toEqual([]);
-    expect(correct(one('2027-02-28', '2027-04'), { closingDay: 31, dueDay: 5 }).moves).toMatchObject([{ referenceMonth: '2027-03' }]);
+    expect(correct(one('2027-01-09', '2027-02')).moves).toMatchObject([{ referenceMonth: '2027-01' }]);
+    expect(correct(one('2027-01-10', '2027-02')).moves).toEqual([]);
+    expect(correct(one('2027-02-27', '2027-04'), { closingDay: 31, dueDay: 5 }).moves).toMatchObject([{ referenceMonth: '2027-03' }]);
+    expect(correct(one('2027-02-28', '2027-04'), { closingDay: 31, dueDay: 5 }).moves).toEqual([]);
     expect(correct(one('2026-12-08', '2027-01')).moves).toMatchObject([{ referenceMonth: '2026-12' }]);
   });
 });

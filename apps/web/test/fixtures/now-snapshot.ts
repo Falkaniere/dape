@@ -4,7 +4,7 @@ import { c, d, installment, tx } from '../../../../packages/core/test/projection
 
 export { TODAY, reais };
 
-/** Closed cycles at R$ 110,25 per day: the pace that takes the brief's statement to R$ 5.203. `installments`: also charged in it. */
+/** Closed cycles at R$ 110,25 per day: the pace that takes the brief's statement to R$ 5.092,75 (11 days still to come). `installments`: also charged in it. */
 const CYCLES = [
   { id: 'cycle-nov', date: '2026-10-10', amount: 3307.5, month: '2026-11', closesAt: '2026-10-25', dueAt: '2026-11-05', installments: 0 },
   { id: 'cycle-dec', date: '2026-11-10', amount: 3417.75, month: '2026-12', closesAt: '2026-11-25', dueAt: '2026-12-07', installments: 0 },

@@ -7,8 +7,8 @@ const statement = { id: 'f', cardId: 'card', referenceMonth: c('2027-02'), close
 const pay = (id: string, date: string, amount: number) => tx(id, { type: 'statement_payment', statementId: 'f', accountId: 'cc', date: d(date), amount: R(amount) });
 
 describe('paymentsAfterClosing', () => {
-  it('leaves out the advances and the payments of other statements', () => {
-    const s = { ...snapshotEmpty(), cards: [creditCard()], statements: [statement], transactions: [pay('a', '2027-01-25', 1), pay('b', '2027-01-26', 1), { ...pay('c', '2027-01-26', 1), statementId: 'g' }] };
+  it('counts from the closing day on: leaves out the advances and the payments of other statements', () => {
+    const s = { ...snapshotEmpty(), cards: [creditCard()], statements: [statement], transactions: [pay('a', '2027-01-24', 1), pay('b', '2027-01-25', 1), { ...pay('c', '2027-01-26', 1), statementId: 'g' }] };
     expect(paymentsAfterClosing(s, 'f').map((t) => t.id)).toEqual(['b']);
     expect(paymentsAfterClosing(s, 'g')).toEqual([]);
   });
@@ -25,7 +25,7 @@ describe('statementDepartures', () => {
     expect(departure('card', c('2027-02'))).toEqual({ date: '2027-02-02', dueAt: '2027-02-10', paid: 100, advance: 0, owed: 0 });
   });
   it('a payment while it is still open is an advance: the rest still leaves on the due date', () => {
-    const departure = statementDepartures({ ...snapshotEmpty(), cards: [creditCard()], statements: [statement], transactions: [pay('a', '2027-01-25', 70)] }, nationalBankHolidays);
+    const departure = statementDepartures({ ...snapshotEmpty(), cards: [creditCard()], statements: [statement], transactions: [pay('a', '2027-01-24', 70)] }, nationalBankHolidays);
     expect(departure('card', c('2027-02'))).toEqual({ date: '2027-02-10', dueAt: '2027-02-10', paid: null, advance: 70, owed: 0 });
   });
   it('a payment after the closing settles it, advances included', () => {

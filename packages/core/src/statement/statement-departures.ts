@@ -1,5 +1,5 @@
 import { adjustForBusinessDay } from '../calendar/business-day';
-import { statementDates } from '../calendar/purchase-statement';
+import { hasClosed, statementDates } from '../calendar/purchase-statement';
 import type { HolidaysByYear, Snapshot } from '../projection/snapshot';
 import { ZERO, add, cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
@@ -18,15 +18,15 @@ export interface StatementDeparture {
   owed: Cents;
 }
 
-/** Payments of a statement made after it closed: only one of these can settle it. */
+/** Payments of a statement made once it had closed, the closing day included: only one of these can settle it. */
 export function paymentsAfterClosing(s: Snapshot, statementId: string): Snapshot['transactions'] {
   const statement = s.statements.find((f) => f.id === statementId);
-  return s.transactions.filter((t) => statement !== undefined && t.type === 'statement_payment' && t.statementId === statementId && t.date > statement.closesAt);
+  return s.transactions.filter((t) => statement !== undefined && t.type === 'statement_payment' && t.statementId === statementId && hasClosed(statement.closesAt, t.date));
 }
 
 /**
- * When each card statement leaves the account. Only a recorded payment makes it paid, never the date: one made after the
- * closing, that with the others covers the charges, or the total the bank charged when the user said it was lower.
+ * When each card statement leaves the account. Only a recorded payment makes it paid, never the date: one made once it
+ * closed, that with the others covers the charges, or the total the bank charged when the user said it was lower.
  */
 export function statementDepartures(
   s: Snapshot, holidaysByYear: HolidaysByYear,
@@ -43,7 +43,7 @@ export function statementDepartures(
     const { closesAt, dueAt: nominal, statementId } = statementDates(month, card, s.statements.filter((f) => f.cardId === cardId), holidaysByYear);
     const made = statementId === null ? [] : payments.filter((t) => t.statementId === statementId);
     const paid = add(...made.map((t) => t.totalAmount));
-    const [settledOn] = made.map((t) => t.date).filter((date) => date > closesAt).sort();
+    const [settledOn] = made.map((t) => t.date).filter((date) => hasClosed(closesAt, date)).sort();
     const dueAt = adjustForBusinessDay(nominal, holidaysByYear(Number(nominal.slice(0, 4))));
     const total = totals.get(`${cardId}|${month}`) ?? 0;
     const reported = s.statements.find((f) => f.id === statementId)?.reportedTotal ?? null;

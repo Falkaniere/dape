@@ -694,6 +694,17 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** renda cadastrada sem nome aparecia como "a renda , de R$ 3.000"; com duas linhas iguais no documento e uma desmarcada, a pergunta voltava na linha errada e não dava para anotar; "não" em uma linha não levava a pergunta para a outra; com o Supabase fora do ar, a página esperava até 30 s. Corrigidos com teste.
 - **Aberto:** renda recebida em partes menores que 80% do valor continua contando à parte. Lançamentos repetidos antes desta versão não são ligados ao cadastro: é preciso desfazer e lançar de novo. A duração da sessão no Supabase de produção não foi conferida. O clique em "Sair da conta" não está no e2e, porque o build do e2e não tem o endereço do Supabase. IA real, faturas reais e aparelhos reais continuam sem teste.
 
+## Compra no dia do fechamento vai para a próxima fatura (branch `fix/closing-day-next-statement`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração. Decisão do Jonatas em 30/12/2026; troca a regra que o PR 71 tinha adotado.
+- **Comportamento:** a fatura para de receber compras no dia do fechamento. A compra desse dia, e o "ainda cabem" de Agora, já são da próxima. O ciclo vai do fechamento anterior até a véspera do próximo. No dia do fechamento a fatura já aparece como fechada em Contas e pode ser paga; um pagamento feito nesse dia quita, não é adiantamento.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e.
+- **Arquivos e testes:** core: `calendar/purchase-statement.ts` (`hasClosed`, a única definição de fatura fechada), `statement/{open-statement,spending-pace,statement-departures,statement-outlook}.ts`, `occurrences/month-payables.ts`. Web: `use-cases/get-now.ts`, `use-cases/bills/{pay-item,settle-statement}.ts`, `use-cases/proposals/{create-proposal,confirm-proposal}.ts`, `use-cases/settlement/get-month-settlement.ts`, `ai/tools/query-numbers.ts`, `components/now/{above,within}-ceiling.tsx`. Testes de mesmo nome; em `confirm-proposal.ts` o caso do dia do fechamento é coberto por `pay-item.test.ts`.
+- **Decisões:** o ritmo estima de amanhã até a véspera do fechamento, um dia a menos que antes. No exemplo do redesenho, a estimativa passa de R$ 1.000 para R$ 889,75 acima do teto; o teto e o valor por dia não mudam.
+- **SOLID / Clean Architecture:** a comparação de datas saiu dos casos de uso e ficou em uma função do domínio.
+- **Revisão antes do merge (superpowers):** nenhum ponto crítico ou importante; 4.000 cenários aleatórios deram o mesmo resultado da regra antiga com o fechamento um dia antes. Dos menores, a Conversa agora conhece a regra (`system-prompt.ts`, só texto) e o aviso de mês negativo tem teste no dia do fechamento.
+- **Aberto:** compras já registradas em um dia de fechamento continuam na fatura em que foram gravadas, e "Corrigir os dias de um cartão" não as move. Estornos seguem sempre a própria data, mesmo os lidos de PDF: um estorno feito no dia do fechamento passa para a próxima fatura, e uma fatura já paga pode mostrar a diferença. Compras lidas de uma fatura em PDF continuam na fatura em que o banco as colocou.
+
 ## Endereço puro abre o app (branch `fix/root-page`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.

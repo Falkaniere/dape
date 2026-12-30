@@ -1,6 +1,6 @@
 import {
   referenceMonthOf, statementDefaultDates, nationalBankHolidays, generateInstallments,
-  formatBrl, formatBrDate, addMonths, lastValidDay, add, statementDepartures,
+  formatBrl, formatBrDate, addMonths, lastValidDay, add, hasClosed, statementDepartures,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, RegistryMatch, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
@@ -119,7 +119,7 @@ function buildTransaction(d: ProposalData, id: string, proposalId: string, s: Sn
  */
 function totalWhenSettled(payment: NewTransaction, s: Snapshot): { statementId: string; total: Cents } | null {
   const statement = payment.type === 'statement_payment' ? find(s.statements, payment.statementId) : undefined;
-  if (!statement || payment.date <= statement.closesAt) return null;
+  if (!statement || !hasClosed(statement.closesAt, payment.date)) return null;
   const leaves = statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth);
   if (leaves === null || leaves.owed <= 0 || payment.totalAmount < leaves.owed) return null;
   return { statementId: statement.id, total: add(leaves.advance, payment.totalAmount) };

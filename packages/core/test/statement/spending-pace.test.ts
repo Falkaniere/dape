@@ -14,25 +14,25 @@ const first = buy('first', '2026-08-01', 1);
 
 describe('cardPace', () => {
   it('median per day of the last 3 closed statements, times the days left', () => {
-    // Cycles: 26/09-25/10 (30 days), 26/10-25/11 (31), 26/11-25/12 (30). Per day: 100, 200, 150.
+    // Cycles: 25/09-24/10 (30 days), 25/10-24/11 (31), 25/11-24/12 (30). Per day: 100, 200, 150. Left: 14/01-24/01 (11).
     const s = snap([first, buy('o', '2026-10-01', 3000), buy('n', '2026-11-01', 6200), buy('z', '2026-12-01', 4500)]);
-    expect(pace(s)).toEqual({ cycles: 3, perCycle: 4500, upcoming: 1800 });
+    expect(pace(s)).toEqual({ cycles: 3, perCycle: 4500, upcoming: 1650 });
   });
   it('a statement older than the last 3 does not count', () => {
     const s = snap([first, buy('old', '2026-09-01', 999999), buy('o', '2026-10-01', 3000), buy('n', '2026-11-01', 3100), buy('z', '2026-12-01', 3000)]);
-    expect(pace(s)).toMatchObject({ cycles: 3, upcoming: 1200 });
+    expect(pace(s)).toMatchObject({ cycles: 3, upcoming: 1100 });
   });
   it("leaves out installments, other people's purchases and the open statement", () => {
     const s = snap([
       first, buy('z', '2026-12-01', 3000), buy('i', '2026-12-01', 90000, { nInstallments: 2 }), buy('t', '2026-12-01', 80000, { counterpart: 'Irmão' }), buy('now', '2027-01-10', 70000),
     ], { installments: [installment('i', 1, 2, 45000, c('2027-01'))] });
-    expect(pace(s)).toEqual({ cycles: 1, perCycle: 3000, upcoming: 1200 });
+    expect(pace(s)).toEqual({ cycles: 1, perCycle: 3000, upcoming: 1100 });
   });
   it('the cycle in which the person started is incomplete and does not count', () => {
     expect(pace(snap([buy('a', '2026-12-10', 3000)]))).toBeNull();
   });
   it.each(['pdf', 'spreadsheet'])('an imported statement is complete, even as the first one (%s)', (source) => {
-    expect(pace(snap([buy('a', '2026-12-10', 3000, { source })]))).toMatchObject({ cycles: 1, upcoming: 1200 });
+    expect(pace(snap([buy('a', '2026-12-10', 3000, { source })]))).toMatchObject({ cycles: 1, upcoming: 1100 });
   });
   it('installments of an imported purchase do not make the following statements imported', () => {
     const s = snap([buy('i', '2026-11-10', 3000, { nInstallments: 3, source: 'pdf' }), buy('m', '2026-12-10', 500)], {
@@ -55,6 +55,9 @@ describe('cardPace', () => {
     const known = ['2026-12', '2027-01'].map((m) => ({ id: m, cardId: 'card', referenceMonth: c(m), closesAt: d('2026-12-25'), dueAt: d('2027-01-05'), reportedTotal: null }));
     const s = snap([buy('x', '2026-12-01', 500, { nInstallments: 1, source: 'pdf' })], { statements: known, installments: [installment('x', 1, 1, 500, c('2027-01'))] });
     expect(pace(s)).toBeNull();
+  });
+  it('on the last day before the closing nothing else is to come', () => {
+    expect(cardPace(snap([first, buy('z', '2026-12-01', 3000)]), creditCard(), d('2027-01-24'), nationalBankHolidays)).toMatchObject({ upcoming: 0 });
   });
   it('without history there is no pace', () => expect(pace(snap([buy('now', '2027-01-10', 70000)]))).toBeNull());
 });
@@ -83,7 +86,7 @@ describe('paceEstimates', () => {
   it('the open statement gets what is still to come; the next ones, a whole cycle', () => {
     const r = paceEstimates(snap([first, buy('z', '2026-12-01', 3000)]), today, 3);
     expect(r.cardSpending).toEqual([
-      { cardId: 'card', referenceMonth: '2027-02', amount: 1200 }, { cardId: 'card', referenceMonth: '2027-03', amount: 3000 }, { cardId: 'card', referenceMonth: '2027-04', amount: 3000 },
+      { cardId: 'card', referenceMonth: '2027-02', amount: 1100 }, { cardId: 'card', referenceMonth: '2027-03', amount: 3000 }, { cardId: 'card', referenceMonth: '2027-04', amount: 3000 },
     ]);
     expect(r.cycles).toBe(1);
   });

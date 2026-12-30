@@ -1,5 +1,5 @@
 import {
-  OUTLOOK_MONTHS, ZERO, add, balanceOutlook, cashToday, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
+  OUTLOOK_MONTHS, ZERO, add, balanceOutlook, cashToday, hasClosed, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
   statementDepartures, statementOutlook, toEpochDays,
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, OutlookStep, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
@@ -82,7 +82,7 @@ function nextDue(s: Snapshot, today: CivilDate, leaving: readonly UnpaidStatemen
   const bill = nextBill(s, today);
   const nameOf = cardNameIn(s);
   const statements = leaving
-    .filter((f) => f.closesAt < today)
+    .filter((f) => hasClosed(f.closesAt, today))
     .map((f): DueItem => ({ kind: 'statement', description: `Fatura ${nameOf(f.cardId)}`, amount: f.owed, due: f.dueAt, daysLeft: toEpochDays(f.dueAt) - toEpochDays(today) }));
   const bills: DueItem[] = bill === null ? [] : [{ kind: 'bill', description: bill.name, amount: bill.amount, due: bill.dueAt, daysLeft: toEpochDays(bill.dueAt) - toEpochDays(today) }];
   return [...bills, ...statements].sort((a, b) => a.daysLeft - b.daysLeft)[0] ?? null;
@@ -98,7 +98,7 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
   const short = outlook.steps.find((x) => x.referenceMonth < outlook.referenceMonth && x.endBalance < 0);
   const nameOf = cardNameIn(s);
   const isOpen = (cardId: string, month: ReferenceMonth): boolean => outlook.statements.some((o) => o.cardId === cardId && o.referenceMonth === month);
-  const closed = leaving.filter((f) => f.closesAt < today && leavingMonth(f.dueAt, today) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
+  const closed = leaving.filter((f) => hasClosed(f.closesAt, today) && leavingMonth(f.dueAt, today) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
   const departure = statementDepartures(s, nationalBankHolidays);
   const paidOf = (f: UnpaidStatement): Cents => departure(f.cardId, f.referenceMonth)?.advance ?? ZERO;
   return {

@@ -31,10 +31,10 @@ test('on a computer, the projection has the 12 months side by side', async ({ pa
   await page.goto(`${BRIEF_URL}/outlook`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('O dinheiro acaba em fevereiro');
   await expect(page.getByRole('columnheader')).toHaveCount(13);
-  await expect(page.getByRole('row', { name: /^Saldo no fim/ })).toContainText('815−1.000');
+  await expect(page.getByRole('row', { name: /^Saldo no fim/ })).toContainText('815−889,75');
   await page.screenshot({ path: 'test-results/outlook-desktop.png' });
   await page.getByRole('button', { name: /^Fevereiro/ }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fevereiro: saem R$ 10.303');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fevereiro: saem R$ 10.192,75');
   await expect(page.getByRole('heading', { level: 2 })).toBeInViewport();
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await overflow(page)).toBe(0);
