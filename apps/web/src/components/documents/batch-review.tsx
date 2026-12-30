@@ -67,8 +67,11 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     const known = new Set(items.filter((i) => i.duplicate !== null).map((i) => i.proposalId));
     const flaggedNow = new Set(next.filter((i) => i.duplicate !== null && !known.has(i.proposalId)).map((i) => i.proposalId));
     const before = new Map(items.map((i) => [i.proposalId, i]));
-    const asked = new Set(next.filter((i) => i.registered !== null && sameQuestion(i, before.get(i.proposalId))).map((i) => i.proposalId));
-    setAnswers((current) => new Map([...current].filter(([id]) => asked.has(id))));
+    const asked = new Map(next.filter((i) => i.registered !== null).map((i) => [i.proposalId, i]));
+    setAnswers((current) => new Map([...current].filter(([id, answer]) => {
+      const item = asked.get(id);
+      return item !== undefined && (answer === 'apart' || sameQuestion(item, before.get(id)));
+    })));
     setItems(next);
     setChecked((current) => new Set([...current].filter((id) => !flaggedNow.has(id))));
   }

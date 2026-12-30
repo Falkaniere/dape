@@ -161,6 +161,18 @@ describe('BatchReview', () => {
     });
   });
 
+  it('"não" stays answered when another line gets the question', async () => {
+    const [salary, bonus] = ['salary', 'bonus'].map((id) => ({ kind: 'income' as const, id, name: id, reference_month: '2026-12' as ReferenceMonth, amount: cents(300000), due_at: civilDate('2026-12-20') }));
+    const line = (proposalId: string, registered: typeof salary | null) => reviewItem({ proposalId, description: proposalId, registered: registered ?? null });
+    const send = vi.fn<typeof fetch>(async () => json(409, { error: { field: 'registry', message: 'Falta dizer.' }, items: [line('p1', bonus), line('p2', salary)] }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch({ items: [line('p1', salary), line('p2', null)] })} send={send} />);
+    await user.click(screen.getByRole('radio', { name: 'Não' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+    await screen.findByRole('alert');
+    expect(screen.getAllByRole('radio', { name: 'Não' }).map((r) => (r as HTMLInputElement).checked)).toEqual([true, false]);
+  });
+
   it('server errors become an alert and the buttons stay available', async () => {
     let calls = 0;
     const send = vi.fn<typeof fetch>(async () => (++calls === 2 ? json(200, { confirmed: 0, discarded: 3 }) : json(500, { error: { message: 'Tente de novo.' } })));

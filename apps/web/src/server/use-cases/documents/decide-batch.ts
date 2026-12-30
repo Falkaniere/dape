@@ -112,11 +112,11 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
         if (flagged.size > 0) {
           const again = ((await dep.batches.batchProposals(tx, batchId)) ?? []).filter((p) => p.status === 'pending')
             .map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }));
-          return { type: 'new_duplicates', items: describeBatch(again, offerRegistry(again, await loadSnapshot())) };
+          return { type: 'new_duplicates', items: describeBatch(again, offerRegistry(again, await loadSnapshot(), { ...(decision.registryAnswers && { answers: decision.registryAnswers }), chosen })) };
         }
         if (decision.registryAnswers !== undefined && toRecord.length > 0) {
           const snapshot = await loadSnapshot();
-          if (answersToReview(toRecord, snapshot, decision.registryAnswers)) return { type: 'registry_questions', items: describeBatch(pending, offerRegistry(pending, snapshot)) };
+          if (answersToReview(toRecord, snapshot, decision.registryAnswers)) return { type: 'registry_questions', items: describeBatch(pending, offerRegistry(pending, snapshot, { answers: decision.registryAnswers, chosen })) };
         }
       }
       const answerOf = (id: string): RegistryAnswer => (decision.mode === 'selected' ? decision.registryAnswers?.get(id) : undefined) ?? 'apart';

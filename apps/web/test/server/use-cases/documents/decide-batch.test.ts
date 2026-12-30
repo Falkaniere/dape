@@ -157,6 +157,13 @@ describe('decideBatch: lines that may be something registered', () => {
     await decideBatch(apart.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map([['p1', 'apart' as const]]) });
     expect(apart.inserted).toMatchObject([{ billId: null }]);
   });
+  it('the question comes back on the line that was chosen, not on a twin left out', async () => {
+    const m = withRent();
+    const twin = await m.dep.batches.batchProposals({} as Tx, 'l1');
+    Object.assign(m.dep.batches, { batchProposals: async () => ['p0', 'p1'].map((id) => ({ ...twin![0]!, id })) });
+    const r = await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map() });
+    expect(r).toMatchObject({ type: 'registry_questions', items: [{ proposalId: 'p0', registered: null }, { proposalId: 'p1', registered: { id: bill } }] });
+  });
   it('a page opened before the question existed records apart, as it did', async () => {
     const m = withRent();
     expect(await decideBatch(m.dep, CLAIMS, 'l1', selected)).toMatchObject({ type: 'decided', confirmed: 1 });
