@@ -24,6 +24,7 @@ export function BottomNavigation() {
             <li key={tab.href} className="flex">
               <Link
                 href={tab.href}
+                data-tour={tab.tour ?? undefined}
                 {...(active ? { 'aria-current': 'page' as const } : {})}
                 className={`flex min-h-11 flex-1 flex-col items-center justify-end gap-0.5 pb-3 text-[13px] no-underline ${active || tab.href === CHAT_HREF ? 'text-plum' : 'text-muted'}`}
               >

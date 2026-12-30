@@ -9,6 +9,7 @@ import type { FirstRunStep, Origin } from '@/server/use-cases/first-run/steps';
 import { BackIcon } from '../back-icon';
 import { joined } from '../joined';
 import { BUTTON_CONTORNO } from '../styles';
+import { TOUR_HREF } from '../tour/steps';
 import { BillsStep } from './bills-step';
 import { CardStep } from './card-step';
 import { IncomeStep } from './income-step';
@@ -42,7 +43,7 @@ function recordedIn(step: FirstRunStep, { incomes, cards, bills, debts }: FirstR
 /** Agora, or what is still missing to get there. */
 function Finish({ withoutBalance }: { withoutBalance: string[] }) {
   if (withoutBalance.length === 0) {
-    return <Link href="/now?welcome=1" className="mt-auto flex min-h-13 items-center justify-center rounded-xl bg-accent text-[17px] font-bold text-plum no-underline">Ver como estou agora</Link>;
+    return <Link href={TOUR_HREF} className="mt-auto flex min-h-13 items-center justify-center rounded-xl bg-accent text-[17px] font-bold text-plum no-underline">Ver como estou agora</Link>;
   }
   return (
     <>

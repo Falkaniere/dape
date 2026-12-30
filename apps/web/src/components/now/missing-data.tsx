@@ -62,7 +62,7 @@ export function MissingData({ highlight: { missing, known, monthEnd, usesCard },
   const withCard = missing.includes('card') || missing.includes('card_account') ? null : 'cadastrado';
   return (
     <div className="flex flex-1 flex-col gap-4 px-5 pt-3 xl:flex-none">
-      <h2 className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">{title}</h2>
+      <h2 data-tour="number" className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">{title}</h2>
       <p className="m-0 text-base leading-[1.5]">{why}</p>
       <ul className="m-0 list-none border-t border-line p-0">
         <Row label={income?.day == null ? 'Renda' : `Renda, todo dia ${income.day}`} value={income === null ? null : shortBrl(income.amount)} />

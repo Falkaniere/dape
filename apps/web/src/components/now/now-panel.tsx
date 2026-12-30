@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CategoryOption } from '@/categories';
 import type { Now } from '@/server/use-cases/get-now';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
@@ -12,6 +12,8 @@ import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
 import { MonthSettlementCard } from '../settlement/month-settlement-card';
 import { Sheet } from '../sheet';
+import { isTouring, tourSteps } from '../tour/steps';
+import { Tour } from '../tour/tour';
 import { AboveCeiling } from './above-ceiling';
 import { BalanceAndDue } from './balance-and-due';
 import { PlusIcon } from './icons';
@@ -19,7 +21,6 @@ import { MissingData } from './missing-data';
 import { MonthEnd } from './month-end';
 import { PaceWarning } from './pace-warning';
 import { StatementDates } from './statement-dates';
-import { Welcome } from './welcome';
 import { WithinCeiling } from './within-ceiling';
 
 interface Props {
@@ -27,15 +28,13 @@ interface Props {
   settlement: MonthSettlement | null;
   paymentMethods: PaymentMethodOption[];
   categories: CategoryOption[];
-  /** Arriving from the first access. */
-  welcome?: boolean;
   send?: typeof fetch;
 }
 
 function IncompleteData({ questions }: { questions: string[] }) {
   return (
     <div className="flex flex-col gap-3 px-5 pt-3">
-      <h2 className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">Faltam alguns dados para saber quanto cabe</h2>
+      <h2 data-tour="number" className="m-0 font-heading text-[30px] leading-[1.15] font-bold text-balance">Faltam alguns dados para saber quanto cabe</h2>
       <ul className="m-0 list-disc pl-5 text-base leading-[1.5]">{questions.map((q) => <li key={q}>{q}</li>)}</ul>
       <Link href="/first-run" className="flex min-h-13 items-center justify-center rounded-xl bg-accent px-6 text-[17px] font-bold text-plum no-underline">Completar meus dados</Link>
     </div>
@@ -43,26 +42,28 @@ function IncompleteData({ questions }: { questions: string[] }) {
 }
 
 /** Agora: one number at the top, what explains it, and the button to record an expense. */
-export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, welcome = false, send = (...a) => fetch(...a) }: Props) {
+export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<'expense' | 'card' | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [greeting, setGreeting] = useState(welcome);
+  const [touring, setTouring] = useState(false);
+  // Read from the address, not from the server: going back to a page kept by the browser must not repeat the tour.
+  useEffect(() => setTouring(isTouring(window.location.search)), []);
   const update = () => router.refresh();
   const cards = paymentMethods.filter((m) => m.type === 'card');
   const [onlyCard] = cards.length === 1 ? cards : [];
   const isStatement = highlight.type === 'statement';
   const answered = isStatement || highlight.type === 'month_end';
 
-  function dismissGreeting() {
-    setGreeting(false);
+  function endTour() {
+    setTouring(false);
     panel.current?.focus(); // the button that had it is gone
+    window.history.replaceState(null, '', '/now');
     router.replace('/now');
   }
 
   return (
     <div ref={panel} tabIndex={-1} className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 outline-none lg:pt-6 xl:grid xl:max-w-[1080px] xl:grid-cols-2 xl:content-start xl:gap-x-4 xl:px-7 xl:pt-10">
-      {greeting && <div className="xl:col-span-2"><Welcome answer={highlight.type} onDismiss={dismissGreeting} /></div>}
       {isStatement && (highlight.left < 0 ? <AboveCeiling highlight={highlight} /> : <WithinCeiling highlight={highlight} />)}
       {highlight.type === 'month_end' && <MonthEnd highlight={highlight} onAddCard={() => setSheet('card')} />}
       {highlight.type === 'missing' && <MissingData highlight={highlight} onAddCard={() => setSheet('card')} />}
@@ -77,10 +78,11 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
         </div>
         {answered && (
           <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-auto bg-mist px-5 pt-2 pb-2.5 lg:bottom-0 xl:static xl:mt-0">
-            <Button className="flex h-[52px] w-full items-center justify-center gap-2.5 text-[17px]" onClick={() => setSheet('expense')}><PlusIcon />Lançar gasto</Button>
+            <Button data-tour="record" className="flex h-[52px] w-full items-center justify-center gap-2.5 text-[17px]" onClick={() => setSheet('expense')}><PlusIcon />Lançar gasto</Button>
           </div>
         )}
       </div>
+      {touring && <Tour steps={tourSteps(highlight.type)} onEnd={endTour} />}
       {sheet === 'expense' && (
         <Sheet label="Lançar gasto" onDismiss={() => setSheet(null)} closeInContent>
           <TransactionForm

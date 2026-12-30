@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+const nav = vi.hoisted(() => ({ path: '/now' }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
 import { InstallModal } from '@/components/install/install-modal';
 import { createInstallPromptStore } from '@/client/install/prompt-store';
 import type { InstallPlatform } from '@/client/install/platform';
@@ -66,6 +68,36 @@ describe('InstallModal', () => {
     unmount();
     setup('ios');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('waits for the next screen when the tour is open', () => {
+    window.history.replaceState(null, '', '/now?tour=1');
+    const store = createInstallPromptStore();
+    const readDevice = () => ({ platform: 'ios' as const, installed: false });
+    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} />);
+    window.history.replaceState(null, '', '/now');
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    nav.path = '/spending';
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    nav.path = '/now';
+  });
+  it('on Android, an offer that arrives during a tour opened from Ajustes waits too', () => {
+    nav.path = '/settings';
+    const store = createInstallPromptStore();
+    store.connect(target);
+    const readDevice = () => ({ platform: 'android' as const, installed: false });
+    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} />);
+    window.history.replaceState(null, '', '/now?tour=1');
+    nav.path = '/now';
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    act(() => { target.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: vi.fn() })); });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    window.history.replaceState(null, '', '/spending');
+    nav.path = '/spending';
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    nav.path = '/now';
   });
   it('shows nothing on a computer or when the app is already installed', () => {
     setup(null).offer();

@@ -15,8 +15,7 @@ import { ConversationBeside } from './conversation-beside';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const { welcome } = await searchParams;
+export default async function Page() {
   const { snapshot, ceilings, today } = await loadSpendingData();
   if (needsFirstRun(snapshot)) redirect('/first-run');
   const categories = categoryOptions([...ceilings.map((c) => c.category), ...snapshot.transactions.flatMap((t) => (t.category === null ? [] : [t.category]))]);
@@ -24,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
     <div className="flex flex-1 bg-mist">
       <main className="flex min-w-0 flex-1 flex-col pb-[72px] lg:pb-0">
         <h1 className="sr-only">Agora</h1>
-        <NowPanel now={getNow(snapshot, today, { noCard: await loadNoCard() })} settlement={getMonthSettlement(snapshot, today)} paymentMethods={paymentMethodsOf(snapshot)} categories={categories} welcome={welcome === '1'} />
+        <NowPanel now={getNow(snapshot, today, { noCard: await loadNoCard() })} settlement={getMonthSettlement(snapshot, today)} paymentMethods={paymentMethodsOf(snapshot)} categories={categories} />
       </main>
       <ConversationPanel>
         {isPhone(await headers())

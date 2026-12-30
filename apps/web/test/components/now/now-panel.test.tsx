@@ -72,13 +72,17 @@ describe('NowPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar cartão' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Dia que a fatura fecha');
   });
-  it('at the end of the first access, says what this screen is until it is dismissed', async () => {
-    render(<NowPanel now={getNow(nowSnapshot, TODAY)} settlement={null} categories={[]} paymentMethods={paymentMethods} welcome />);
-    expect(screen.getByText('Pronto. Esta é a sua tela principal: quanto ainda cabe na fatura.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
-    expect(screen.queryByText(/^Pronto\./)).not.toBeInTheDocument();
+  it('at the end of the first access, the tour starts here and leaves the focus on the screen when it ends', async () => {
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    window.history.replaceState(null, '', '/now?tour=1');
+    show(nowSnapshot);
+    expect(screen.getByRole('dialog', { name: 'Esta é a sua tela principal' })).toHaveTextContent('1 de 2');
+    await userEvent.click(screen.getByRole('button', { name: 'Pular tour' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith('/now');
+    expect(window.location.search).toBe(''); // right away: leaving before the replace ends must not bring the tour back
     expect(document.activeElement).toContainElement(screen.getByRole('heading', { level: 2 }));
+    rects.mockRestore();
   });
   it('asks about what was due before the balance, and nothing when there is no doubt', () => {
     const unpaid = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-jan') };

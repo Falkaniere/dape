@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { payersOf } from '@/components/first-run/payers';
 import { StatementImport } from '@/components/first-run/statement-import';
 import { PageHeader } from '@/components/page-header';
+import { TOUR_HREF } from '@/components/tour/steps';
 import { chatDependencies } from '@/server/chat-composition';
 import { readContent } from '@/server/content/read-content';
 import { batchReadDependencies } from '@/server/documents-composition';
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 const NEXT = {
   steps: { href: '/first-run?step=bills', label: 'Continuar' },
-  now: { href: '/now?welcome=1', label: 'Ver como estou agora' },
+  now: { href: TOUR_HREF, label: 'Ver como estou agora' },
 };
 
 /** Way of filling the card step: the latest card statement. Needs an account, which the card is paid from. */

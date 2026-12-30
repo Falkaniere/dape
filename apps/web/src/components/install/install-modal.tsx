@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { detectInstallPlatform, isInstalled } from '../../client/install/platform';
@@ -8,6 +9,7 @@ import { installPromptStore } from '../../client/install/prompt-store';
 import type { InstallPromptStore } from '../../client/install/prompt-store';
 import { isSnoozed, snooze } from '../../client/install/snooze';
 import { Button } from '../button';
+import { isTouring } from '../tour/steps';
 
 interface Device {
   platform: InstallPlatform | null;
@@ -24,13 +26,19 @@ const readBrowserDevice = (): Device => ({ platform: detectInstallPlatform(navig
 /** Invitation to add the app to the home screen: native prompt on Android, step by step on iOS (which has no install API). */
 export function InstallModal({ store = installPromptStore, readDevice = readBrowserDevice }: Props) {
   const offer = useSyncExternalStore(store.subscribe, store.get, () => null);
+  const path = usePathname();
   const [platform, setPlatform] = useState<InstallPlatform | null>(null);
 
   // The device is only known in the browser, so the server always renders nothing.
+  // It never opens over the tour, nor right after it: it waits for the next screen.
   useEffect(() => {
+    if (isTouring(window.location.search)) {
+      setPlatform(null);
+      return;
+    }
     const device = readDevice();
     if (!device.installed && !isSnoozed(() => localStorage, Date.now())) setPlatform(device.platform);
-  }, [readDevice]);
+  }, [readDevice, path]);
 
   function dismiss() {
     snooze(() => localStorage, Date.now());

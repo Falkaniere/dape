@@ -41,7 +41,7 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
     <div className="flex flex-col gap-[18px]">
       <div className="flex flex-col gap-1 bg-alert px-5 pt-3.5 pb-[18px] text-white lg:mx-5 lg:rounded-2xl">
         <p className="m-0 flex items-center gap-1.5 text-[15px] font-bold"><WarningIcon /><span>Acima do teto</span></p>
-        <h2 className="m-0 flex flex-col font-heading text-[24px] leading-[1.15] xl:text-[30px] font-bold">
+        <h2 data-tour="number" className="m-0 flex flex-col font-heading text-[24px] leading-[1.15] xl:text-[30px] font-bold">
           <span>Passou</span>{' '}<span className={`leading-none font-extrabold ${amountSize(shortBrl(excess))}`}>{shortBrl(excess)}</span>{' '}<span>do teto {statementNoun(highlight).ofIt}</span>
         </h2>
         <p className="m-0 pt-0.5 text-[17px] leading-[1.4]">{comparison(highlight)}</p>

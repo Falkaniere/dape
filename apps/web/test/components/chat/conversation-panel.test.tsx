@@ -16,3 +16,8 @@ it('on a phone the conversation is not in the page', () => {
   render(<ConversationPanel><p>mensagens</p></ConversationPanel>);
   expect(screen.queryByText('mensagens')).not.toBeInTheDocument();
 });
+it('is where the tour shows the Conversa on a computer', () => {
+  wide(true);
+  render(<ConversationPanel><p>mensagens</p></ConversationPanel>);
+  expect(screen.getByRole('complementary', { name: 'Conversa' })).toHaveAttribute('data-tour', 'chat');
+});

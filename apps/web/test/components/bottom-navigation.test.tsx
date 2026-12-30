@@ -42,4 +42,8 @@ describe('BottomNavigation', () => {
     render(<BottomNavigation />);
     expect(screen.getByRole('navigation').className).toMatch(/lg:hidden/);
   });
+  it('tells the tour which tab is which', () => {
+    const { container } = render(<BottomNavigation />);
+    expect([...container.querySelectorAll('[data-tour]')].map((e) => [e.getAttribute('data-tour'), e.getAttribute('href')])).toEqual(['/spending', '/chat', '/outlook', '/accounts'].map((href) => [href.slice(1), href]));
+  });
 });

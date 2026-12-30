@@ -21,7 +21,7 @@ export function AppHeader() {
       <Brand />
       <nav aria-label="Principal" className="hidden gap-6 lg:flex">
         {WIDE_TABS.map((tab) => (
-          <Link key={tab.href} href={tab.href} {...check(activeWideTab(current, tab.href))} className={`${STYLE_LINK} ${activeWideTab(current, tab.href) ? STYLE_CURRENT : ''}`}>
+          <Link key={tab.href} href={tab.href} data-tour={tab.tour ?? undefined} {...check(activeWideTab(current, tab.href))} className={`${STYLE_LINK} ${activeWideTab(current, tab.href) ? STYLE_CURRENT : ''}`}>
             {tab.label}
           </Link>
         ))}

@@ -46,4 +46,8 @@ describe('AppHeader', () => {
     render(<AppHeader />);
     expect(screen.getByRole('navigation', { name: 'Principal' }).className).toMatch(/hidden .*lg:flex/);
   });
+  it('tells the tour which tab is which', () => {
+    const { container } = render(<AppHeader />);
+    expect([...container.querySelectorAll('[data-tour]')].map((e) => [e.getAttribute('data-tour'), e.getAttribute('href')])).toEqual(['/spending', '/outlook', '/accounts'].map((href) => [href.slice(1), href]));
+  });
 });
