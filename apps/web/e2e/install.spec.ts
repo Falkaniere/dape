@@ -24,15 +24,15 @@ const offerInstallation = (page: Page) => page.evaluate(() => {
 test.describe('on an iPhone', () => {
   test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('the steps show up after sign-in and do not come back once dismissed with Esc', async ({ page, context }) => {
+  test('the steps show up after sign-in and only once, even after Safari clears its storage', async ({ page, context }) => {
     await signInAsNewUser(context, USER);
     await page.goto('/outlook');
     const dialog = page.getByRole('dialog', { name: TITLE });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Adicionar à Tela de Início')).toBeVisible();
     await page.screenshot({ path: 'test-results/install-ios.png' });
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    await expect.poll(async () => (await context.cookies()).some((c) => c.name === 'dape-install-shown')).toBe(true);
+    await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
     await expect(dialog).toBeHidden();

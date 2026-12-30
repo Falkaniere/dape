@@ -454,6 +454,15 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar.
 
+## Convite de instalação uma vez no iPhone (branch `fix/install-invite-once`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Comportamento:** no iPhone, onde o Safari não informa se o app já está na tela inicial, o convite aparece uma vez por navegador, depois do primeiro acesso naquele aparelho. No Android nada mudou: o navegador só oferece a instalação enquanto o app não está instalado, e "Agora não" adia 30 dias.
+- **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`install.spec.ts`, `tour.spec.ts`, `first-run.spec.ts`).
+- **Arquivos e testes:** `client/install/{shown,snooze}.ts`, `components/install/install-modal.tsx`, `api/install/shown/route.ts`, com os testes de cada um.
+- **Decisões:** o servidor grava o cookie porque o Safari apaga em 7 dias o que é gravado por script, e quem usa o ícone deixa de abrir o Safari. Conta desde que abre, porque quem segue os passos sai com o convite ainda aberto.
+- **Aberto:** não testado em aparelhos reais. Quem fechou o convite no iPhone não tem onde rever os passos.
+
 ## Tour do app no primeiro acesso (branch `feat/first-access-tour`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Desenho em `docs/superpowers/specs/2026-12-30-first-access-tour-design.md`. Sem migração.

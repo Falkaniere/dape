@@ -101,7 +101,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `money` (Seu dinheiro): the screen (`/money`, `getMoney`): balance, how the month ends (`monthEnd`, `after` what is left to pay) and the reserve. `saved` is what the reserve accounts hold, or null while one of them has no reported balance; `goal` (meta) is one month of bills.
 - `card days` (dias do cartão): the closing and due days of a card; `card days correction` is what changes when they were registered wrong (`moves` of installments, dates of statements). Route: `/api/cards/days`.
 - `tour` (tour do app): the walk over the real screen (`/now?tour=1`, `components/tour`), one lit part (`light`) per step; `data-tour` marks what a step (`target`) points at.
-- `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
+- `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite, no Android), `shown` (já mostrado, no iPhone: uma vez por navegador, cookie `dape-install-shown`).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 
 ## Deliberately kept in Portuguese

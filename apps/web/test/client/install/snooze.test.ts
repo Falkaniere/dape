@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SNOOZE_DAYS, isSnoozed, snooze } from '@/client/install/snooze';
+import { SNOOZE_DAYS, isSnoozed, snooze, wasDismissed } from '@/client/install/snooze';
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
@@ -16,6 +16,11 @@ describe('install invitation snooze', () => {
     snooze(() => localStorage, NOW);
     expect(isSnoozed(() => localStorage, NOW + SNOOZE_DAYS * DAY - 1)).toBe(true);
     expect(isSnoozed(() => localStorage, NOW + SNOOZE_DAYS * DAY)).toBe(false);
+  });
+  it('remembers a dismissal after the period', () => {
+    expect(wasDismissed(localStorage)).toBe(false);
+    snooze(() => localStorage, NOW - 2 * SNOOZE_DAYS * DAY);
+    expect(wasDismissed(localStorage)).toBe(true);
   });
   it('ignores a corrupted value', () => {
     snooze(() => localStorage, NOW);
