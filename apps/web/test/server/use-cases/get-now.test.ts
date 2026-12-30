@@ -21,7 +21,7 @@ describe('getNow', () => {
     expect(now.highlight).toEqual({
       type: 'statement',
       referenceMonth: '2027-02',
-      statements: [{ cardName: 'Cartão principal', closesAt: '2027-01-25', dueAt: '2027-02-05', paidWith: { type: 'fixed', day: 5 } }],
+      statements: [{ cardId: 'card', cardName: 'Cartão principal', closesAt: '2027-01-25', dueAt: '2027-02-05', paidWith: { type: 'fixed', day: 5 } }],
       closedStatements: [],
       ceiling: reais(4203),
       ceilingParts: { income: reais(8488), previousBalance: reais(815), otherOutflows: reais(5100) },

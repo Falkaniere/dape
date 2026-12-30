@@ -82,8 +82,12 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
         )}
       </div>
       {sheet === 'expense' && (
-        <Sheet label="Lançar gasto" onDismiss={() => setSheet(null)}>
-          <TransactionForm paymentMethods={paymentMethods} categories={categories} onChange={update} send={send} title="Lançar gasto" {...(onlyCard && { initial: { paymentMethodId: onlyCard.id } })} />
+        <Sheet label="Lançar gasto" onDismiss={() => setSheet(null)} closeInContent>
+          <TransactionForm
+            paymentMethods={paymentMethods} categories={categories} onChange={update} send={send} title="Lançar gasto" onClose={() => setSheet(null)}
+            initial={{ type: 'expense', ...(onlyCard && { paymentMethodId: onlyCard.id }) }}
+            {...(isStatement && { openStatementDueAt: Object.fromEntries(highlight.statements.map((x) => [x.cardId, x.dueAt])) })}
+          />
         </Sheet>
       )}
       {sheet === 'card' && !isStatement && (

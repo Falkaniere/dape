@@ -28,6 +28,7 @@ test('registers a card, posts a TV in 10 installments, sees the installments on 
   await post.getByLabel('Valor').fill('1.800');
   await post.getByLabel('O que foi').fill('TV');
   await post.getByLabel('Conta ou cartão').selectOption({ label: 'Itaú Visa' });
+  await post.getByText('Mais detalhes: data e parcelas').click();
   await post.getByLabel('Parcelas (opcional)').fill('10x');
   await post.getByRole('button', { name: 'Salvar' }).click();
   await expect(post.getByRole('status')).toContainText('Salvei: R$ 1.800,00 em 10x · TV · hoje · Itaú Visa');

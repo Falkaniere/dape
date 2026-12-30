@@ -8,7 +8,7 @@ import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { TODAY, nowSnapshot, reais } from '../../fixtures/now-snapshot';
 
 const highlight = getNow(nowSnapshot, TODAY).highlight as StatementHighlight;
-const second = { cardName: 'Nubank', closesAt: TODAY, dueAt: TODAY, paidWith: null };
+const second = { cardId: 'nubank', cardName: 'Nubank', closesAt: TODAY, dueAt: TODAY, paidWith: null };
 
 describe('WithinCeiling', () => {
   it('says how much fits, that it is within the ceiling and how much per day', () => {

@@ -12,13 +12,13 @@ export function PurchaseCard({ simulation }: { simulation: PurchaseSimulation })
       <table className="mt-1 w-full table-fixed border-collapse text-[14px] leading-[1.35]">
         <thead><tr><th scope="col" className={`${HEAD} w-[39%]`}>Como</th><th scope="col" className={`${HEAD} w-[34%]`}>Pior mês</th><th scope="col" className={HEAD}>Volta ao azul</th></tr></thead>
         <tbody>
-          {purchaseRows(simulation).map(({ how, note, worst, back }) => (
-            <tr key={how}>
+          {purchaseRows(simulation).map(({ how, note, worst, back, later }) => (
+            <tr key={how} className="last:*:border-plum">
               <th scope="row" className={CELL}>{how}{note !== null && <>{' '}<span className="block text-muted">{note}</span></>}</th>
               <td className={`${CELL} break-words`}>
                 {worst.months}{worst.amount !== null && <>,{' '}<strong className={`block ${worst.negative ? 'text-alert' : ''}`}>{worst.amount}</strong></>}
               </td>
-              <td className={`${CELL} break-words`}>{back}</td>
+              <td className={`${CELL} break-words`}>{later ? <strong>{back}</strong> : back}</td>
             </tr>
           ))}
         </tbody>
