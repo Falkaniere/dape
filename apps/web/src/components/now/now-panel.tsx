@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CategoryOption } from '@/categories';
 import type { Now } from '@/server/use-cases/get-now';
 import type { MonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
@@ -12,7 +12,7 @@ import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
 import { MonthSettlementCard } from '../settlement/month-settlement-card';
 import { Sheet } from '../sheet';
-import { tourSteps } from '../tour/steps';
+import { isTouring, tourSteps } from '../tour/steps';
 import { Tour } from '../tour/tour';
 import { AboveCeiling } from './above-ceiling';
 import { BalanceAndDue } from './balance-and-due';
@@ -28,8 +28,6 @@ interface Props {
   settlement: MonthSettlement | null;
   paymentMethods: PaymentMethodOption[];
   categories: CategoryOption[];
-  /** Arriving from the first access, or from Ajustes to see it again. */
-  tour?: boolean;
   send?: typeof fetch;
 }
 
@@ -44,11 +42,13 @@ function IncompleteData({ questions }: { questions: string[] }) {
 }
 
 /** Agora: one number at the top, what explains it, and the button to record an expense. */
-export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, tour = false, send = (...a) => fetch(...a) }: Props) {
+export function NowPanel({ now: { highlight, balance, nextDue }, settlement, paymentMethods, categories, send = (...a) => fetch(...a) }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<'expense' | 'card' | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [touring, setTouring] = useState(tour);
+  const [touring, setTouring] = useState(false);
+  // Read from the address, not from the server: going back to a page kept by the browser must not repeat the tour.
+  useEffect(() => setTouring(isTouring(window.location.search)), []);
   const update = () => router.refresh();
   const cards = paymentMethods.filter((m) => m.type === 'card');
   const [onlyCard] = cards.length === 1 ? cards : [];
@@ -58,6 +58,7 @@ export function NowPanel({ now: { highlight, balance, nextDue }, settlement, pay
   function endTour() {
     setTouring(false);
     panel.current?.focus(); // the button that had it is gone
+    window.history.replaceState(null, '', '/now');
     router.replace('/now');
   }
 

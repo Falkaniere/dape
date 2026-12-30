@@ -82,6 +82,23 @@ describe('InstallModal', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     nav.path = '/now';
   });
+  it('on Android, an offer that arrives during a tour opened from Ajustes waits too', () => {
+    nav.path = '/settings';
+    const store = createInstallPromptStore();
+    store.connect(target);
+    const readDevice = () => ({ platform: 'android' as const, installed: false });
+    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} />);
+    window.history.replaceState(null, '', '/now?tour=1');
+    nav.path = '/now';
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    act(() => { target.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: vi.fn() })); });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    window.history.replaceState(null, '', '/spending');
+    nav.path = '/spending';
+    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    nav.path = '/now';
+  });
   it('shows nothing on a computer or when the app is already installed', () => {
     setup(null).offer();
     setup('ios', { installed: true });

@@ -74,11 +74,13 @@ describe('NowPanel', () => {
   });
   it('at the end of the first access, the tour starts here and leaves the focus on the screen when it ends', async () => {
     const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
-    render(<NowPanel now={getNow(nowSnapshot, TODAY)} settlement={null} categories={[]} paymentMethods={paymentMethods} tour />);
+    window.history.replaceState(null, '', '/now?tour=1');
+    show(nowSnapshot);
     expect(screen.getByRole('dialog', { name: 'Esta é a sua tela principal' })).toHaveTextContent('1 de 2');
     await userEvent.click(screen.getByRole('button', { name: 'Pular tour' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith('/now');
+    expect(window.location.search).toBe(''); // right away: leaving before the replace ends must not bring the tour back
     expect(document.activeElement).toContainElement(screen.getByRole('heading', { level: 2 }));
     rects.mockRestore();
   });

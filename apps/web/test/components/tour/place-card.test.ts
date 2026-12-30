@@ -26,6 +26,11 @@ describe('placeCard', () => {
     expect(placeCard({ top: 64, left: 920, width: 360, height: 736 }, CARD, { width: 1280, height: 800 })).toEqual({ top: 332, left: 560 });
     expect(placeCard({ top: 64, left: 0, width: 360, height: 736 }, CARD, { width: 1280, height: 800 })).toEqual({ top: 332, left: 380 });
   });
+  it('when it fits nowhere, goes to the edge that covers less of the target, away from where its text starts', () => {
+    const landscape = { width: 667, height: 375 };
+    expect(placeCard({ top: 230, left: 60, width: 548, height: 70 }, CARD, landscape)).toEqual({ top: 16, left: 311 });
+    expect(placeCard({ top: 40, left: 60, width: 548, height: 110 }, CARD, landscape)).toEqual({ top: 159, left: 311 });
+  });
   it('keeps its top in sight when it is taller than the screen', () => {
     expect(placeCard({ top: 50, left: 0, width: 390, height: 60 }, { width: 340, height: 400 }, { width: 390, height: 300 }).top).toBe(16);
   });

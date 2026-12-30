@@ -32,7 +32,10 @@ export function InstallModal({ store = installPromptStore, readDevice = readBrow
   // The device is only known in the browser, so the server always renders nothing.
   // It never opens over the tour, nor right after it: it waits for the next screen.
   useEffect(() => {
-    if (isTouring(window.location.search)) return;
+    if (isTouring(window.location.search)) {
+      setPlatform(null);
+      return;
+    }
     const device = readDevice();
     if (!device.installed && !isSnoozed(() => localStorage, Date.now())) setPlatform(device.platform);
   }, [readDevice, path]);

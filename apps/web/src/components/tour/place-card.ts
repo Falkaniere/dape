@@ -29,7 +29,7 @@ export function lightAround(target: Box, screen: Size): Box {
   return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
-/** Below the target when it fits, else above, else beside it (a column as tall as the screen). Always inside the screen. */
+/** Below the target when it fits, else above, else beside it (a column as tall as the screen), else at the edge that covers less of it. */
 export function placeCard(target: Box, card: Size, screen: Size): { top: number; left: number } {
   const maxTop = screen.height - card.height - MARGIN;
   const maxLeft = screen.width - card.width - MARGIN;
@@ -38,6 +38,13 @@ export function placeCard(target: Box, card: Size, screen: Size): { top: number;
   const above = target.top - card.height - GAP;
   if (below <= maxTop) return { top: below, left: centered };
   if (above >= MARGIN) return { top: above, left: centered };
+  const middle = clamp(target.top + target.height / 2 - card.height / 2, maxTop);
   const before = target.left - card.width - GAP;
-  return { top: clamp(target.top + target.height / 2 - card.height / 2, maxTop), left: clamp(before >= MARGIN ? before : target.left + target.width + GAP, maxLeft) };
+  if (before >= MARGIN) return { top: middle, left: before };
+  const after = target.left + target.width + GAP;
+  if (after <= maxLeft) return { top: middle, left: after };
+  // The text starts at the left, so the card stays at the right.
+  const coveredFromTop = MARGIN + card.height - target.top;
+  const coveredFromBottom = target.top + target.height - maxTop;
+  return { top: coveredFromTop <= coveredFromBottom ? MARGIN : Math.max(MARGIN, maxTop), left: Math.max(MARGIN, maxLeft) };
 }

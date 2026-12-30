@@ -458,9 +458,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Desenho em `docs/superpowers/specs/2026-12-30-first-access-tour-design.md`. Sem migração.
 - **Comportamento:** ao terminar o primeiro acesso, um tour de seis passos destaca partes da tela Agora e das abas. Dá para voltar, pular e rever em Ajustes. Substitui o aviso de boas-vindas. O convite de instalação espera a próxima tela.
-- **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`tour.spec.ts`: em 390 px, 320 px e 1440 px o cartão cabe na tela e não cobre o que explica; `first-run.spec.ts`: o tour começa no fim do cadastro, com e sem cartão).
+- **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`tour.spec.ts`: em pé, deitado e no computador, o cartão cabe na tela e não cobre o que explica; deitado, pode cobrir uma parte pequena, sem texto; `first-run.spec.ts`: o tour começa no fim do cadastro, com e sem cartão).
 - **Arquivos e testes:** `components/tour/{steps,place-card}.ts`, `components/tour/tour.tsx`, `now/now-panel.tsx`, `install/install-modal.tsx`, `app-tabs.tsx`, `app-header.tsx`, `bottom-navigation.tsx`, `chat/conversation-panel.tsx`, com os testes de cada um. Saiu `now/welcome.tsx`. Em `now/{within-ceiling,above-ceiling,month-end,missing-data}.tsx` só entrou a marca `data-tour`, e as páginas só ligam as peças (e2e).
 - **SOLID / Clean Architecture:** textos, posição e tela separados; o tour não conhece Agora, só recebe os passos e avisa quando acaba.
+- **Revisão antes do merge (superpowers):** 1 ponto importante e 6 menores, corrigidos. A oferta de instalação do Android não abre mais sobre um tour visto por Ajustes; em conexão lenta, voltar não repete o tour; com o celular deitado o cartão fica longe do texto que explica; a luz acompanha mudanças da página; a ordem do teclado é a da tela; o destaque aparece no modo de alto contraste.
 - **Aberto:** não testado em aparelhos reais. Quem sai do cadastro por "Terminar depois" só vê o tour quando completar os dados ou abrir Ajustes.
 
 ## Redesenho, ajuste fino com o design (branch `fix/redesign-design-match`)
