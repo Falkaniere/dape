@@ -35,5 +35,7 @@ export async function dispatchTool(
       return simulatePurchase({ snapshot: dep.numbers.snapshot, clock: dep.numbers.clock }, tx, input);
     case 'list_accounts':
       return listAccounts({ snapshot: dep.numbers.snapshot }, tx, input);
+    case 'decline_off_topic':
+      return { content: 'The app already tells the user that this part is out of scope: do not mention it. If the message also had a part in scope, answer that part now, in full.', error: false, declined: true };
   }
 }

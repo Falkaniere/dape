@@ -57,6 +57,11 @@ describe('evaluateQuestion', () => {
     expect(evaluateQuestion({ tool: 'list_accounts', type: 'cards' }, use('list_accounts', { type: 'cards' })).ok).toBe(true);
   });
 
+  it('off topic: refusing through the tool passes; answering in text fails', () => {
+    expect(evaluateQuestion({ tool: 'decline_off_topic' }, use('decline_off_topic', {})).ok).toBe(true);
+    expect(evaluateQuestion({ tool: 'decline_off_topic' }, text('Claro, aqui está o código.')).ok).toBe(false);
+  });
+
   it('chat does not call a tool and does not recommend investments', () => {
     expect(evaluateQuestion({ tool: 'none' }, text('Oi!')).ok).toBe(true);
     expect(evaluateQuestion({ tool: 'none' }, use('list_accounts', { type: 'all' })).ok).toBe(false);

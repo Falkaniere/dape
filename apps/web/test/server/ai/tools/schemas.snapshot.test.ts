@@ -17,8 +17,8 @@ function keys(amount: unknown, output: string[] = []): string[] {
 describe('Tools JSON Schema', () => {
   const tools = toolsDefinitions();
 
-  it('exactly four, in a fixed order and all strict', () => {
-    expect(tools.map((t) => t.name)).toEqual(['propose_transaction', 'query_numbers', 'simulate_purchase', 'list_accounts']);
+  it('exactly five, in a fixed order and all strict', () => {
+    expect(tools.map((t) => t.name)).toEqual(['propose_transaction', 'query_numbers', 'simulate_purchase', 'list_accounts', 'decline_off_topic']);
     expect(tools.every((t) => t.strict === true)).toBe(true);
   });
 

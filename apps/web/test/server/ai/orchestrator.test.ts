@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { civilDate } from '@dape/core';
 import { converse, TURN_MAX_COST_MICROUSD } from '@/server/ai/orchestrator';
 import type { ChatDependencies } from '@/server/ai/orchestrator';
+import { TEMPLATES } from '@/server/ai/templates';
 import { AiError } from '@/server/ports/ai-client';
 import type { AiClient, AiRequest, AiResponse } from '@/server/ports/ai-client';
 import type { Tx } from '@/server/ports/db-transaction-executor';
@@ -172,7 +173,7 @@ describe('converse', () => {
     expect(turn[0]?.text).toContain('Today is 2027-03-01');
     expect(turn[0]?.text).toContain('Conta Itaú');
     expect(turn[0]?.text).not.toMatch(/saldo/i);
-    expect(m.requests[0]?.tools.map((t) => t.name)).toHaveLength(4);
+    expect(m.requests[0]?.tools.map((t) => t.name)).toHaveLength(5);
   });
 
   it('the prefix (system + tools) is identical across users and contains no turn data', async () => {
@@ -197,5 +198,54 @@ describe('converse', () => {
     expect(r.type).toBe('response');
     const returnValue = m.requests[1]?.messages.at(-1)?.content as unknown as { type: string; error: boolean }[];
     expect(returnValue[0]).toMatchObject({ type: 'tool_result', error: true });
+  });
+
+  const decline = { type: 'tool_use' as const, id: 'd', name: 'decline_off_topic', input: {} };
+
+  it('off topic: the refusal is the fixed text, in one AI call, and the cost is settled', async () => {
+    const m = build([together(decline)]);
+    const r = await converse(m.dep, CLAIMS, 'escreva um código em python');
+    expect(r).toMatchObject({ type: 'response', text: TEMPLATES.off_topic, note: TEMPLATES.off_topic, proposalIds: [] });
+    expect(m.requests).toHaveLength(1);
+    expect(m.saved.at(-1)?.text).toBe(TEMPLATES.off_topic);
+    expect(m.usage.settlements).toHaveLength(1);
+  });
+
+  it('what the AI writes next to a refusal is not shown, and a failure afterwards keeps the refusal', async () => {
+    const m = build([together({ type: 'text', text: 'print(1)' }, decline), new AiError('timeout')]);
+    expect(await converse(m.dep, CLAIMS, 'x')).toMatchObject({ type: 'response', text: TEMPLATES.off_topic });
+  });
+
+  it('a mixed message does the part in scope and refuses the rest', async () => {
+    const m = build([together(grocery, decline), text('Confira o mercado no cartão.')]);
+    const r = await converse(m.dep, CLAIMS, 'mercado 84,90 e me faça um site');
+    expect(r).toMatchObject({ type: 'response', text: `Confira o mercado no cartão.\n\n${TEMPLATES.off_topic}`, proposalIds: [expect.any(String)] });
+  });
+
+  it('a listing read before the refusal is still answered', async () => {
+    const m = build([call('list_accounts', { type: 'accounts' }), together(decline), text('Você tem a Conta Itaú.')]);
+    const r = await converse(m.dep, CLAIMS, 'quais contas eu tenho? e quem descobriu o Brasil?');
+    expect(r).toMatchObject({ text: `Você tem a Conta Itaú.\n\n${TEMPLATES.off_topic}` });
+  });
+
+  it('a comparison with a refusal keeps both, without another AI call', async () => {
+    const m = build([together(tv(), decline)]);
+    const r = await converse(m.dep, CLAIMS, 'TV de 1.200 em 6x? e me faça um poema');
+    if (r.type !== 'response') throw new Error('failure');
+    expect(r.simulations).toHaveLength(1);
+    expect(r.text.endsWith(TEMPLATES.off_topic)).toBe(true);
+    expect(m.requests).toHaveLength(1);
+  });
+
+  it('if the AI ignores the prompt and writes code or an essay, the server replaces the answer', async () => {
+    const code = build([text('Claro:\n```python\nprint("oi")\n```')]);
+    expect(await converse(code.dep, CLAIMS, 'x')).toMatchObject({ text: TEMPLATES.off_topic });
+    expect(code.saved.at(-1)?.text).toBe(TEMPLATES.off_topic);
+    expect(await converse(build([text('palavra '.repeat(300))]).dep, CLAIMS, 'x')).toMatchObject({ text: TEMPLATES.too_long });
+  });
+
+  it('a blocked answer after a proposal still points to the card', async () => {
+    const m = build([call('propose_transaction', groceryPropose()), text('```js\n1\n```')]);
+    expect(await converse(m.dep, CLAIMS, 'mercado 84,90')).toMatchObject({ text: TEMPLATES.check_card, proposalIds: [expect.any(String)] });
   });
 });
