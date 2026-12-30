@@ -12,18 +12,24 @@ import type { InstallPlatform } from '@/client/install/platform';
 HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
 
 const target = new EventTarget();
+const noContent = async () => new Response(null, { status: 204 });
 
 function setup(platform: InstallPlatform | null, options: { installed?: boolean; prompt?: () => Promise<unknown> } = {}) {
   const store = createInstallPromptStore();
   store.connect(target);
   const prompt = vi.fn(options.prompt ?? (async () => undefined));
   const offer = () => act(() => { target.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })); });
-  const view = render(<InstallModal store={store} readDevice={() => ({ platform, installed: options.installed ?? false })} />);
-  return { offer, prompt, ...view };
+  const send = vi.fn(async () => new Response(null, { status: 204 }));
+  const view = render(<InstallModal store={store} send={send} readDevice={() => ({ platform, installed: options.installed ?? false })} />);
+  return { offer, prompt, send, ...view };
 }
 
 describe('InstallModal', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    document.cookie = 'dape-install-shown=; max-age=0';
+    document.body.innerHTML = '<main></main>';
+  });
 
   it('on iOS it shows the steps, with the label the system uses, and no install button', () => {
     setup('ios');
@@ -31,6 +37,37 @@ describe('InstallModal', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText('Adicionar à Tela de Início')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Adicionar à tela inicial' })).toBeNull();
+  });
+  it('on iOS it shows once, even if who followed the steps never dismissed it', () => {
+    const { send, unmount } = setup('ios');
+    expect(send).toHaveBeenCalledWith('/api/install/shown', { method: 'POST', keepalive: true });
+    unmount();
+    setup('ios');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('waits for a screen: passing by one that only redirects does not use it up', () => {
+    document.body.innerHTML = '';
+    const { send, unmount } = setup('ios');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+    unmount();
+    document.body.innerHTML = '<main></main>';
+    setup('ios');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+  it('on iOS, asks the server again to keep what only the browser remembers, until it does', () => {
+    localStorage.setItem('dape-install-dismissed-at', '1');
+    const before = setup('ios');
+    expect(before.send).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    before.unmount();
+    document.cookie = 'dape-install-shown=1';
+    expect(setup('ios').send).not.toHaveBeenCalled();
+  });
+  it('on Android, dismissed long ago and still not installed, it comes back', () => {
+    localStorage.setItem('dape-install-dismissed-at', '1');
+    setup('android').offer();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
   it('on Android it waits for the browser offer', () => {
     const { offer } = setup('android');
@@ -58,27 +95,28 @@ describe('InstallModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Agora não' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
-    setup('ios');
+    setup('android').offer();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('Esc or the Back gesture also counts as a dismissal', () => {
-    const { unmount } = setup('ios');
+    const { offer, unmount } = setup('android');
+    offer();
     fireEvent(screen.getByRole('dialog'), new Event('close'));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
-    setup('ios');
+    setup('android').offer();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('waits for the next screen when the tour is open', () => {
     window.history.replaceState(null, '', '/now?tour=1');
     const store = createInstallPromptStore();
     const readDevice = () => ({ platform: 'ios' as const, installed: false });
-    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} />);
+    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     window.history.replaceState(null, '', '/now');
-    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    rerender(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     expect(screen.queryByRole('dialog')).toBeNull();
     nav.path = '/spending';
-    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    rerender(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     nav.path = '/now';
   });
@@ -87,15 +125,15 @@ describe('InstallModal', () => {
     const store = createInstallPromptStore();
     store.connect(target);
     const readDevice = () => ({ platform: 'android' as const, installed: false });
-    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} />);
+    const { rerender } = render(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     window.history.replaceState(null, '', '/now?tour=1');
     nav.path = '/now';
-    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    rerender(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     act(() => { target.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: vi.fn() })); });
     expect(screen.queryByRole('dialog')).toBeNull();
     window.history.replaceState(null, '', '/spending');
     nav.path = '/spending';
-    rerender(<InstallModal store={store} readDevice={readDevice} />);
+    rerender(<InstallModal store={store} readDevice={readDevice} send={noContent} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     nav.path = '/now';
   });

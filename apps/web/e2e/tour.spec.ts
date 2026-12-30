@@ -29,7 +29,8 @@ for (const { name, ...use } of [
       const install = page.getByRole('dialog', { name: 'Deixe o dápé na tela inicial' });
       if (name !== 'desktop') {
         await install.getByRole('button', { name: 'Entendi' }).click();
-        await page.evaluate(() => localStorage.clear()); // as if the invitation had never been seen
+        await page.evaluate(() => localStorage.clear());
+        await context.clearCookies({ name: 'dape-install-shown' }); // as if the invitation had never been seen
       }
       await page.getByRole('link', { name: 'Ver o tour' }).click();
       for (const [i, title] of TITLES.entries()) {
