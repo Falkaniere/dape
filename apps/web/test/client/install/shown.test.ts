@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { INSTALL_SHOWN_COOKIE, markShown, wasShown } from '@/client/install/shown';
+import { INSTALL_SHOWN_COOKIE, isKept, markShown, wasShown } from '@/client/install/shown';
 import { snooze } from '@/client/install/snooze';
 
 const local = () => localStorage;
@@ -14,11 +14,16 @@ describe('install invitation shown once', () => {
     expect(wasShown(local, '')).toBe(false);
     markShown(local, send);
     expect(wasShown(local, '')).toBe(true);
-    expect(send).toHaveBeenCalledWith('/api/install/shown', { method: 'POST' });
+    expect(send).toHaveBeenCalledWith('/api/install/shown', { method: 'POST', keepalive: true });
   });
   it('is still remembered by the cookie when Safari clears the storage', () => {
     expect(wasShown(local, `other=1; ${INSTALL_SHOWN_COOKIE}=1`)).toBe(true);
     expect(wasShown(local, `x${INSTALL_SHOWN_COOKIE}=1`)).toBe(false);
+  });
+  it('knows whether the server keeps it, whatever the browser remembers', () => {
+    markShown(local, async () => new Response(null, { status: 204 }));
+    expect(isKept('')).toBe(false);
+    expect(isKept(`${INSTALL_SHOWN_COOKIE}=1`)).toBe(true);
   });
   it('counts for who dismissed it before it was shown only once', () => {
     snooze(local, 1);

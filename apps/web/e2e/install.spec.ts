@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { db, signInAsNewUser } from './support';
 
 const USER = 'e2e00000-0000-4000-8000-000000000051';
+const NEW_USER = 'e2e00000-0000-4000-8000-000000000052';
 const TITLE = 'Deixe o dápé na tela inicial';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
@@ -36,6 +37,23 @@ test.describe('on an iPhone', () => {
     await page.reload();
     await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
     await expect(dialog).toBeHidden();
+  });
+});
+
+test.describe('on an iPhone, in a new account', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('passing by Agora on the way to the first access does not use up the only invitation', async ({ page, context }) => {
+    await page.goto('/sign-in');
+    await signInAsNewUser(context, NEW_USER);
+    // What the sign-in form does once the code is right.
+    await page.evaluate(() => (window as unknown as { next: { router: { replace: (href: string) => void } } }).next.router.replace('/now'));
+    await expect(page).toHaveURL(/\/first-run$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect((await context.cookies()).some((c) => c.name === 'dape-install-shown')).toBe(false);
+    await page.getByRole('link', { name: 'Terminar depois' }).click();
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expect(page.getByRole('dialog', { name: TITLE })).toBeVisible();
   });
 });
 

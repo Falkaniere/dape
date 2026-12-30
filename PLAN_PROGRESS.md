@@ -461,6 +461,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **DoD verificado:** lint, typecheck, testes unitários, build e e2e (`install.spec.ts`, `tour.spec.ts`, `first-run.spec.ts`).
 - **Arquivos e testes:** `client/install/{shown,snooze}.ts`, `components/install/install-modal.tsx`, `api/install/shown/route.ts`, com os testes de cada um.
 - **Decisões:** o servidor grava o cookie porque o Safari apaga em 7 dias o que é gravado por script, e quem usa o ícone deixa de abrir o Safari. Conta desde que abre, porque quem segue os passos sai com o convite ainda aberto.
+- **Revisão antes do merge (superpowers):** corrigido com teste um ponto crítico: numa conta nova, Agora passa rápido a caminho do primeiro acesso, e isso gastava o único convite sem a pessoa ver. Também: quem já tinha fechado o convite ganha a marca do servidor, que é pedida de novo se falhar, e os testes do adiamento no Android voltaram a provar o que dizem.
 - **Aberto:** não testado em aparelhos reais. Quem fechou o convite no iPhone não tem onde rever os passos.
 
 ## Tour do app no primeiro acesso (branch `feat/first-access-tour`)

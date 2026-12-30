@@ -7,7 +7,7 @@ import { detectInstallPlatform, isInstalled } from '../../client/install/platfor
 import type { InstallPlatform } from '../../client/install/platform';
 import { installPromptStore } from '../../client/install/prompt-store';
 import type { InstallPromptStore } from '../../client/install/prompt-store';
-import { markShown, wasShown } from '../../client/install/shown';
+import { isKept, markShown, wasShown } from '../../client/install/shown';
 import { isSnoozed, snooze } from '../../client/install/snooze';
 import { Button } from '../button';
 import { isTouring } from '../tour/steps';
@@ -43,16 +43,18 @@ export function InstallModal({ store = installPromptStore, readDevice = readBrow
       setPlatform(null);
       return;
     }
+    // Right after sign-in, /now may only be passing by on its way to the first access: there is no screen to open over yet.
+    if (document.querySelector('main') === null) return;
     const device = readDevice();
     if (device.installed || device.platform === null) return;
     if (device.platform === 'android') {
       if (!isSnoozed(() => localStorage, Date.now())) setPlatform('android');
       return;
     }
-    if (wasShown(() => localStorage, document.cookie)) return;
+    const shown = wasShown(() => localStorage, document.cookie);
     // Counts from when it opens: who follows the steps leaves with it still open.
-    markShown(() => localStorage, send);
-    setPlatform('ios');
+    if (!isKept(document.cookie)) markShown(() => localStorage, send);
+    if (!shown) setPlatform('ios');
   }, [readDevice, send, path]);
 
   function dismiss() {

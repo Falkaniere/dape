@@ -25,7 +25,11 @@ function setup(platform: InstallPlatform | null, options: { installed?: boolean;
 }
 
 describe('InstallModal', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    document.cookie = 'dape-install-shown=; max-age=0';
+    document.body.innerHTML = '<main></main>';
+  });
 
   it('on iOS it shows the steps, with the label the system uses, and no install button', () => {
     setup('ios');
@@ -36,10 +40,29 @@ describe('InstallModal', () => {
   });
   it('on iOS it shows once, even if who followed the steps never dismissed it', () => {
     const { send, unmount } = setup('ios');
-    expect(send).toHaveBeenCalledWith('/api/install/shown', { method: 'POST' });
+    expect(send).toHaveBeenCalledWith('/api/install/shown', { method: 'POST', keepalive: true });
     unmount();
     setup('ios');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('waits for a screen: passing by one that only redirects does not use it up', () => {
+    document.body.innerHTML = '';
+    const { send, unmount } = setup('ios');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(send).not.toHaveBeenCalled();
+    unmount();
+    document.body.innerHTML = '<main></main>';
+    setup('ios');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+  it('on iOS, asks the server again to keep what only the browser remembers, until it does', () => {
+    localStorage.setItem('dape-install-dismissed-at', '1');
+    const before = setup('ios');
+    expect(before.send).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    before.unmount();
+    document.cookie = 'dape-install-shown=1';
+    expect(setup('ios').send).not.toHaveBeenCalled();
   });
   it('on Android, dismissed long ago and still not installed, it comes back', () => {
     localStorage.setItem('dape-install-dismissed-at', '1');
@@ -72,15 +95,16 @@ describe('InstallModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Agora não' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
-    setup('ios');
+    setup('android').offer();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('Esc or the Back gesture also counts as a dismissal', () => {
-    const { unmount } = setup('ios');
+    const { offer, unmount } = setup('android');
+    offer();
     fireEvent(screen.getByRole('dialog'), new Event('close'));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
-    setup('ios');
+    setup('android').offer();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('waits for the next screen when the tour is open', () => {
