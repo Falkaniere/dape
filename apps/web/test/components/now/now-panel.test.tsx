@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 import { NowPanel } from '@/components/now/now-panel';
 import { getNow } from '@/server/use-cases/get-now';
 import { getMonthSettlement } from '@/server/use-cases/settlement/get-month-settlement';
-import { TODAY, aboveCeilingSnapshot, nowSnapshot } from '../../fixtures/now-snapshot';
+import { TODAY, aboveCeilingSnapshot, nowSnapshot, shortMonthSnapshot } from '../../fixtures/now-snapshot';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
@@ -30,6 +30,11 @@ describe('NowPanel', () => {
     expect(screen.getByText(/No ritmo atual/)).toBeInTheDocument();
     expect(screen.getByText(/Fecha segunda, 25 de janeiro/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Saldo hoje/ })).toHaveTextContent('R$ 1.245');
+  });
+  it('a month that ends below zero is said before anything else in the second group', () => {
+    show(shortMonthSnapshot);
+    expect(screen.getByText('Vai faltar dinheiro em janeiro').closest('[data-group=context]')).not.toBeNull();
+    expect(screen.queryByText('Dentro do teto')).not.toBeInTheDocument();
   });
   it('the warning opens the second group, before the dates', () => {
     show(nowSnapshot);

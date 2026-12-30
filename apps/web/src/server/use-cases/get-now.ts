@@ -39,6 +39,8 @@ export interface StatementHighlight {
   pace: { cycles: number; excess: Cents; monthEnd: Cents } | null;
   cardsWithoutPace: string[];
   dueDateShortfall: Cents;
+  /** The first month before the one of the statement that ends below zero: the ceiling says nothing about it. */
+  monthShortfall: NowMonthEnd | null;
 }
 
 /** How the current month ends. `estimate`: spending that has not happened yet, already taken from `endBalance`. */
@@ -86,9 +88,14 @@ function nextDue(s: Snapshot, today: CivilDate, leaving: readonly UnpaidStatemen
   return [...bills, ...statements].sort((a, b) => a.daysLeft - b.daysLeft)[0] ?? null;
 }
 
+const monthEndOf = (step: OutlookStep): NowMonthEnd => ({
+  referenceMonth: step.referenceMonth, endBalance: step.endBalance, estimate: add(step.parts.accountEstimate, step.parts.cardEstimate),
+});
+
 function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOutlook, estimates: SpendingEstimates, leaving: readonly UnpaidStatement[]): StatementHighlight {
   const step = outlook.steps.find((x) => x.referenceMonth === outlook.referenceMonth);
   if (!step) throw new Error('The statement is due outside the outlook');
+  const short = outlook.steps.find((x) => x.referenceMonth < outlook.referenceMonth && x.endBalance < 0);
   const nameOf = cardNameIn(s);
   const isOpen = (cardId: string, month: ReferenceMonth): boolean => outlook.statements.some((o) => o.cardId === cardId && o.referenceMonth === month);
   const closed = leaving.filter((f) => f.closesAt < today && leavingMonth(f.dueAt, today) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
@@ -115,12 +122,9 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
     pace: outlook.projected !== null && step.endBalance < 0 ? { cycles: estimates.cycles, excess: (-step.endBalance) as Cents, monthEnd: step.endBalance } : null,
     cardsWithoutPace: estimates.cardsWithoutPace.map(nameOf),
     dueDateShortfall: outlook.dueDateShortfall,
+    monthShortfall: short === undefined ? null : monthEndOf(short),
   };
 }
-
-const monthEndOf = (step: OutlookStep): NowMonthEnd => ({
-  referenceMonth: step.referenceMonth, endBalance: step.endBalance, estimate: add(step.parts.accountEstimate, step.parts.cardEstimate),
-});
 
 /** Without a card there is no ceiling: the answer is how the month ends, and only the balance is needed for it. */
 function noCardHighlight(s: Snapshot, today: CivilDate, estimates: SpendingEstimates, balance: Cents | null): NowHighlight {

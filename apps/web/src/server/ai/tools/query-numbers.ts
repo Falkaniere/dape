@@ -61,7 +61,7 @@ function leftToSpend(s: Snapshot, today: CivilDate): string {
   if (highlight.type === 'missing') {
     return [missingText(highlight.missing.map((m) => MISSING_LABEL[m])), ...(highlight.monthEnd === null ? [] : [`Sem cartão, ${monthEndText(highlight.monthEnd)}`]), ...balanceText].join(' ');
   }
-  const { left, ceiling, current, perDay, daysToClose, referenceMonth, statements, pace, dueDateShortfall } = highlight;
+  const { left, ceiling, current, perDay, daysToClose, referenceMonth, statements, pace, dueDateShortfall, monthShortfall } = highlight;
   const month = monthFrom(referenceMonthOf(today), referenceMonth);
   return [
     left >= 0 ? `Ainda cabem ${shortBrl(left)} no que vence no cartão em ${month}.` : `O cartão passou ${shortBrl(cents(-left))} do teto de ${month}.`,
@@ -73,6 +73,7 @@ function leftToSpend(s: Snapshot, today: CivilDate): string {
     pace === null ? null : `Estimativa: no ritmo atual, a fatura passa ${shortBrl(pace.excess)} do teto e ${month} termina em ${shortBrl(pace.monthEnd)}.`,
     pace === null ? null : withoutPaceInWords(highlight),
     dueDateShortfall === 0 ? null : `No dia do vencimento podem faltar ${shortBrl(dueDateShortfall)}, porque parte da renda de ${month} entra depois.`,
+    monthShortfall === null ? null : `Antes disso vai faltar dinheiro: ${monthEndText(monthShortfall)}`,
     ...balanceText,
   ].filter((x) => x !== null).join(' ');
 }
