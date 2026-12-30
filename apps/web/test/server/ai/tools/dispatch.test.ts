@@ -12,6 +12,10 @@ describe('dispatchTool', () => {
     expect(JSON.parse(r.content)).toHaveProperty('accounts');
   });
 
+  it('a refusal reads nothing and only marks the turn as declined', async () => {
+    expect(await dispatchTool(dep, TX, 'decline_off_topic', {})).toMatchObject({ error: false, declined: true });
+  });
+
   it('an unknown name becomes an error with an instruction, no exception', async () => {
     const r = await dispatchTool(dep, TX, 'delete_everything', {});
     expect(r.error).toBe(true);

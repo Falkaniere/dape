@@ -13,6 +13,7 @@ import { PROMPT_SYSTEM } from './system-prompt';
 import { TEMPLATES, templateForNumberWithoutSource } from './templates';
 import type { KeyTemplate } from './templates';
 import { verifyNumbers } from './numbers-verifier';
+import { blockedAnswer } from './answer-guard';
 
 export const MAX_TOOL_ITERATIONS = 4;
 export const MAX_CONTEXT_MESSAGES = 10;
@@ -88,6 +89,9 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
   const simulations: PurchaseSimulation[] = [];
   /** Something besides comparing purchases was done: the AI still has to talk about it. */
   let otherWork = false;
+  /** Part of the request was off topic: the refusal is written by the code, never by the AI. */
+  let declined = false;
+  let listed = false;
   let cost = 0;
   let last: AiResponse | null = null;
   const sum = { input: 0, output: 0, cacheWrite: 0, cacheReading: 0 };
@@ -99,7 +103,9 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
     });
 
   // A comparison is written by the code; the AI only adds what else was asked in the same message.
-  const answer = async (note: string | null): Promise<ChatResponse> => {
+  const answer = async (aiNote: string | null): Promise<ChatResponse> => {
+    const parts = [...(aiNote === null ? [] : [aiNote]), ...(declined ? [TEMPLATES.off_topic] : [])];
+    const note = parts.length === 0 ? null : parts.join('\n\n');
     const text = [...simulations.map(purchaseText), ...(note === null ? [] : [note])].join('\n\n');
     const messageId = dep.ids();
     await run(async (tx) => {
@@ -111,7 +117,7 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
 
   /** What is already done is not thrown away: the form would make the user record the same thing twice. */
   const failed = async (reason: KeyTemplate): Promise<ChatResponse> => {
-    if (simulations.length > 0 || proposalIds.length > 0) return answer(proposalIds.length > 0 ? TEMPLATES.check_card : null);
+    if (simulations.length > 0 || proposalIds.length > 0 || declined) return answer(proposalIds.length > 0 ? TEMPLATES.check_card : null);
     await run(settle);
     return failureOf(reason, userText);
   };
@@ -127,27 +133,33 @@ export async function converse(dep: ChatDependencies, claims: UserClaims, userTe
       if (r.stopped !== 'tool_use' || usages.length === 0) {
         const raw = r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
         const verified = verifyNumbers(raw, { toolResults: toolResults, userMessages: [...start.history.filter((m) => m.role === 'user').map((m) => m.text), userText], accountNames }, start.today);
-        if (raw === '') return await answer(simulations.length > 0 ? null : TEMPLATES.ai_unavailable);
+        if (raw === '') return await answer(simulations.length > 0 || declined ? null : TEMPLATES.ai_unavailable);
+        const blocked = blockedAnswer(raw);
+        if (blocked !== null) return await answer(proposalIds.length > 0 ? TEMPLATES.check_card : declined ? null : TEMPLATES[blocked]);
         return await answer(verified.ok ? raw : templateForNumberWithoutSource());
       }
       if (iteration === MAX_TOOL_ITERATIONS) break;
 
       messages.push({ role: 'assistant', content: r.blocks.map((b): AiInputBlock => (b.type === 'text' ? b : { type: 'tool_use', id: b.id, name: b.name, input: b.input })) });
       const returns: AiInputBlock[] = [];
-      const compared = simulations.length;
+      let writtenByCode = 0;
       for (const usage of usages) {
         const result = await run((tx) => dispatchTool(dep.tools, tx, usage.name, usage.input, { messageId: start.messageId }));
         toolResults.push(result.content);
         if (!result.error) {
+          if (result.declined) declined = true;
           if (result.simulation) simulations.push(result.simulation);
-          else if (usage.name !== 'list_accounts' && usage.name !== 'simulate_purchase') otherWork = true;
+          if (result.simulation || result.declined) writtenByCode++;
+          else if (usage.name === 'list_accounts') listed = true;
+          else if (usage.name !== 'simulate_purchase') otherWork = true;
           const proposalId = proposalOf(result.content);
           if (proposalId !== null) proposalIds.push(proposalId);
         }
         returns.push({ type: 'tool_result', id: usage.id, content: result.content, error: result.error });
       }
-      // Only comparisons were asked for: there is nothing for the AI to add.
-      if (!otherWork && simulations.length - compared === usages.length) return await answer(null);
+      // Only comparisons or refusals: there is nothing for the AI to add. Next to a refusal, a listing or a text may be the part in scope.
+      const inScopePending = declined && (listed || r.blocks.some((b) => b.type === 'text' && b.text.trim() !== ''));
+      if (!otherWork && !inScopePending && writtenByCode === usages.length) return await answer(null);
       messages.push({ role: 'user', content: returns });
     }
     return await failed('ai_unavailable');

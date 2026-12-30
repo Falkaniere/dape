@@ -212,5 +212,14 @@ exports[`Tools JSON Schema > snapshot of the generated JSON Schema 1`] = `
     "name": "list_accounts",
     "strict": true,
   },
+  {
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object",
+    },
+    "name": "decline_off_topic",
+    "strict": true,
+  },
 ]
 `;
