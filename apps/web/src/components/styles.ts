@@ -7,4 +7,7 @@ export const BUTTON_CONTORNO = 'flex min-h-11 items-center justify-center rounde
 export const BUTTON_TEXT = 'min-h-11 self-start border-0 bg-transparent p-0 text-base text-plum underline underline-offset-[3px]';
 /** A card around a single `Folded`. */
 export const FOLDED_CARD = 'rounded-2xl bg-white px-4 font-bold [&>details]:border-t-0';
+/** Hatched parts of the bars: what is not the user's, and what passed the ceiling. */
+export const HATCHED_PLUM = 'bg-[repeating-linear-gradient(135deg,var(--color-plum)_0_2px,var(--color-mist)_2px_5px)]';
+export const HATCHED_ALERT = 'bg-[repeating-linear-gradient(135deg,var(--color-alert)_0_3px,var(--color-alert-soft)_3px_6px)]';
 export const WARNING = 'rounded-xl bg-white px-4 py-3 text-[15px] leading-[1.4]';

@@ -9,10 +9,10 @@ const label = (notes: { label: string; text: string }[], name: string) => notes.
 describe('purchase wording', () => {
   it('the rows of the approved screen, with the tie of April and May', () => {
     expect(purchaseRows(tvSimulation())).toEqual([
-      { how: 'Sem a compra', note: 'para comparar', worst: { months: 'abril', amount: '−R$ 1.318', negative: true }, back: 'julho' },
-      { how: '10x de R$ 180, agora', note: null, worst: { months: 'abril e maio', amount: '−R$ 1.858', negative: true }, back: 'agosto' },
-      { how: 'À vista no cartão, agora', note: null, worst: { months: 'abril', amount: '−R$ 3.118', negative: true }, back: 'agosto' },
-      { how: 'À vista no cartão em setembro', note: null, worst: { months: 'nenhum mês negativo piora', amount: null, negative: false }, back: 'julho, e outubro termina com R$ 2.762' },
+      { how: 'Sem a compra', note: 'para comparar', worst: { months: 'abril', amount: '−R$ 1.318', negative: true }, back: 'julho', later: false },
+      { how: '10x de R$ 180, agora', note: null, worst: { months: 'abril e maio', amount: '−R$ 1.858', negative: true }, back: 'agosto', later: true },
+      { how: 'À vista no cartão, agora', note: null, worst: { months: 'abril', amount: '−R$ 3.118', negative: true }, back: 'agosto', later: true },
+      { how: 'À vista no cartão em setembro', note: null, worst: { months: 'nenhum mês negativo piora', amount: null, negative: false }, back: 'julho, e outubro termina com R$ 2.762', later: false },
     ]);
   });
   it('a date found by the app is said to be the first month in which it fits', () => {

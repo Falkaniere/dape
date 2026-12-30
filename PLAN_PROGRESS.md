@@ -454,6 +454,16 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge:** saldos de dias diferentes (acima); salvar em duas vezes mantém as duas no "Desfazer".
 - **Aberto:** um pagamento já lançado sem vínculo com a conta (extrato importado, formulário manual) não a marca como paga: ela é descontada até a resposta e, depois, aparece duas vezes em Contas na tabela (o caixa fica certo); o "Desfazer" some ao recarregar; renda com dia até o do saldo é tida como recebida, sem pergunta; conta "só uma vez" cadastrada depois do dia conta como vencida neste mês; conta não paga de um mês que já virou some da projeção; a pergunta volta aberta ao recarregar enquanto houver conta vencida sem marcar.
 
+## Redesenho, ajuste fino com o design (branch `fix/redesign-design-match`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). As 14 telas do artifact "dápé, redesenho" foram comparadas com o app rodando com os dados do brief. Todas já existiam; aqui entram as diferenças que sobraram. Sem migração.
+- **Comportamento:**
+  - "Lançar gasto" pede valor, o que foi e a conta ou cartão. Data, categoria, parcelas, juros e tipo ficam em "Mais detalhes", que já abre quando falta preencher algo ali. Diz em qual fatura a compra de hoje entra e tem "Cancelar" ao lado de "Salvar". Vale também para corrigir.
+  - Visual: tamanhos e espaços de Agora, hachuras, cores das linhas e das barras, números alinhados, barra das categorias, "Conversa" na barra de abas, legenda do teto ao lado da frase na Projeção de computador, botão embaixo em Agora sem dados, volta ao azul mais tarde em negrito na comparação de compra, "Anotado." em verde com ícone.
+- **DoD verificado:** lint, typecheck, testes unitários, build e e2e.
+- **Diferenças mantidas:** "Salvar" no lugar de "Conferir", porque o botão grava na hora e oferece desfazer; o cartão da Conversa continua mostrando os detalhes depois de anotado; borda dos campos mais escura que a do design, para o contraste; as demais estão em cada etapa.
+- **Arquivos e testes:** `components/accounts/transaction-form.tsx`, `components/sheet.tsx`, `components/now/*`, `components/chat/{purchase-card,purchase-wording,proposal-card}`, `components/spending/{category-row,person-section}.tsx`, `components/outlook/outlook-panel.tsx`, `components/bottom-navigation.tsx`, `use-cases/get-now.ts`, com os testes de mesmo nome. `styles.ts` e `globals.css` são só declarativos.
+
 ## Redesenho, etapa 1: motor de cálculo (branch `feat/redesign-engine`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-engine.md`; brief e telas aprovadas em `docs/redesign/`.

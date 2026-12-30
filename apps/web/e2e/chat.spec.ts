@@ -41,6 +41,7 @@ test('an expense shows its statement and what fits afterwards, and a purchase is
   await page.screenshot({ path: 'test-results/chat-transaction.png' });
   await card.getByRole('button', { name: 'Está certo' }).click();
   await expect(card.getByText('Anotado.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/chat-recorded.png' });
   await expect(header).toContainText('Cabem R$ 238,10');
 
   // The AI is not called: the route answers what the orchestrator would, with the numbers of the core.

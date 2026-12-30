@@ -47,6 +47,8 @@ describe('NowPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Lançar gasto' }));
     const sheet = within(screen.getByRole('dialog'));
     expect(sheet.getByLabelText('Conta ou cartão')).toHaveValue('card');
+    expect(sheet.getByText('Entra na fatura que vence em 5 de fevereiro.')).toBeInTheDocument();
+    expect(sheet.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
     await userEvent.type(sheet.getByLabelText('Valor'), '10');
     await userEvent.type(sheet.getByLabelText('O que foi'), 'pão');
     await userEvent.click(sheet.getByRole('button', { name: 'Salvar' }));

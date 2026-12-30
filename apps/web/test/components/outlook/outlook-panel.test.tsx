@@ -36,7 +36,8 @@ describe('OutlookPanel', () => {
   });
   it('on a computer, the scenario is beside the basis and the table has the months as columns', async () => {
     show(view);
-    expect(layout('wide').getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    const basis = screen.getByText(/^Saldo na conta no fim de cada mês/);
+    expect(within(basis.parentElement as HTMLElement).getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     await userEvent.click(layout('wide').getByRole('button', { name: /^Dezembro/ }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
   });
