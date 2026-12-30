@@ -40,7 +40,7 @@ function build(replaced: 'pending' | 'confirmed' | null = null, recorded: { tran
       discard: async (_t: Tx, ids: string[]) => void discarded.push(...ids),
     },
     transactions: { insert: async (_t: Tx, l: never, installments: { referenceMonth: string }[]) => { transactions++; inserted.push(l); months.push(...installments.map((i) => i.referenceMonth)); },
-      undo: async (_t: Tx, id: string) => { undone.push(id); return undo; }, findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
+      undo: async (_t: Tx, id: string) => { undone.push(id); return undo; }, forgetReportedTotalOf: async () => undefined, findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
     snapshot: { load: async () => ({ dataVersion: 1, snapshot: { accounts: [{ id: ACCOUNT, name: 'Itaú', type: 'checking', inCash: true, inPosition: true }], cards: [{ id: CARD, name: 'Visa', closingDay: 3, dueDay: 10, paymentAccountId: ACCOUNT, archived: false }], reportedBalances: [], statements: [], bills: [], incomes: [], debts: [], receivables: [], installments: [],
       transactions: [], ...recorded, ...(undone.length > 0 && { transactions: (recorded.transactions ?? []).filter((x) => !undone.includes((x as { id: string }).id)) }) } }) },
     clock: { today: () => '2027-01-05', now: () => new Date() },

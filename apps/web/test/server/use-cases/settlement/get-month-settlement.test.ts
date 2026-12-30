@@ -65,6 +65,13 @@ describe('getMonthSettlement', () => {
     expect(getMonthSettlement(s('2026-12-10'), today)).toMatchObject({ needsAnswer: false, items: [{ id: 'dec', settledOn: '2026-12-27' }] });
     expect(getMonthSettlement(s('2026-12-27'), today)).toBeNull();
   });
+  it('a late statement of another month is asked about too, unless it is from before the first balance', () => {
+    const november = { ...statement, id: 'nov', referenceMonth: referenceMonth('2026-11'), closesAt: civilDate('2026-11-10'), dueAt: civilDate('2026-11-23') };
+    const s = snapshot({ cards: [card], statements: [november], transactions: [purchase('2026-11-05')] });
+    expect(getMonthSettlement(s, today)).toBeNull();
+    const known = { ...s, reportedBalances: [{ accountId: 'cc', debtId: null, date: civilDate('2026-11-20'), amount: cents(1) }, ...s.reportedBalances] };
+    expect(getMonthSettlement(known, today)).toMatchObject({ needsAnswer: true, items: [{ id: 'nov', date: '2026-11-23', settledOn: '2026-11-23' }] });
+  });
   it('a paid statement is not asked about', () => {
     const paid = linked({ type: 'statement_payment', statementId: 'dec', accountId: 'cc', date: civilDate('2026-12-20'), totalAmount: cents(70000) });
     expect(getMonthSettlement(snapshot({ cards: [card], statements: [statement], transactions: [purchase('2026-12-05'), paid] }), today)).toBeNull();

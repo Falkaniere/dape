@@ -17,7 +17,7 @@ import { PaidList } from './paid-list';
 import { PayableRow } from './payable-row';
 import { PaymentForm } from './payment-form';
 import { RegisterSection } from './register-section';
-import { billsHeadline, billsSubtitle, payableName } from './wording';
+import { billsHeadline, billsSubtitle, payableTitle } from './wording';
 
 interface Props {
   bills: Bills;
@@ -28,8 +28,8 @@ interface Props {
 
 interface Done {
   message: string;
-  /** The payment just recorded, while it can be undone from the message. */
-  payment: { id: string; name: string } | null;
+  /** What takes it back, while it can be undone from the message. */
+  undo: { url: string; body?: object; message: string } | null;
 }
 
 /** Contas: what is due and what ends. */
@@ -41,11 +41,17 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
   const { previous, current, next, accounts, installments, debts } = bills;
   const month = referenceMonthOf(today);
 
-  const undoPayment = async (id: string, name: string) => {
+  const takeBack = async ({ url, body, message }: NonNullable<Done['undo']>) => {
     setDone(null);
-    if (await undo.post(`/api/transactions/${id}/undo`)) setDone({ message: `${name}: pagamento desfeito.`, payment: null });
+    if (await undo.post(url, body)) setDone({ message, undo: null });
   };
-  const onUndo = (id: string, name: string) => void undoPayment(id, name);
+  const ofPayment = (id: string, name: string) => ({ url: `/api/transactions/${id}/undo`, message: `${name}: pagamento desfeito.` });
+  const onUndo = (id: string, name: string) => void takeBack(ofPayment(id, name));
+  const finish = (message: string, back: NonNullable<Done['undo']>) => {
+    setPaying(null);
+    setDone({ message, undo: back });
+    router.refresh();
+  };
   const rows = ({ unpaid }: MonthPayables) => (
     <ul className="m-0 list-none p-0">{unpaid.map((p) => <PayableRow key={`${p.kind}-${p.id}-${p.dueAt}`} item={p} today={today} onPay={() => setPaying(p)} />)}</ul>
   );
@@ -56,7 +62,7 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
       <p className="m-0 pb-3 text-[17px] text-muted">{billsSubtitle(current)}</p>
       <div role="status" className={done === null ? 'sr-only' : 'mb-3 flex items-center justify-between gap-3 rounded-xl bg-sky px-4 py-2'}>
         {done !== null && <span className="min-w-0 py-1 break-words">{done.message}</span>}
-        {done?.payment && <button type="button" disabled={undo.sending} className={`${BUTTON_TEXT} flex-none`} onClick={() => void undoPayment(done.payment!.id, done.payment!.name)}>Desfazer</button>}
+        {done?.undo && <button type="button" disabled={undo.sending} className={`${BUTTON_TEXT} flex-none`} onClick={() => void takeBack(done.undo!)}>Desfazer</button>}
       </div>
       <FormError message={undo.error} />
       {rows(current)}
@@ -72,10 +78,12 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
           <PaymentForm
             item={paying} accounts={accounts} today={today} send={send}
             onSaved={(id, repeated) => {
-              const name = payableName(paying);
-              setPaying(null);
-              setDone({ message: repeated ? `${name}: já tinha sido anotado na primeira tentativa.` : `${name}: pagamento anotado.`, payment: { id, name } });
-              router.refresh();
+              const name = payableTitle(paying, today);
+              finish(repeated ? `${name}: já tinha sido anotado na primeira tentativa.` : `${name}: pagamento anotado.`, ofPayment(id, name));
+            }}
+            onSettled={() => {
+              const name = payableTitle(paying, today);
+              finish(`${name}: não falta mais nada.`, { url: '/api/bills/settled-statements', body: { id: paying.id, settled: false }, message: `${name}: o resto voltou a ficar em aberto.` });
             }}
           />
         </Sheet>

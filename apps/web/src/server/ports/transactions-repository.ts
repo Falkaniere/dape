@@ -55,6 +55,10 @@ export interface TransactionsRepository {
   /** Only of an expense that was not undone; false when there is none. Amount and date never change in place. */
   changeCategory(tx: Tx, id: string, category: string): Promise<boolean>;
   undo(tx: Tx, id: string, when: Date): Promise<ResultUndo>;
+  /** What the bank charged in a statement, when the user says it is not what the app calculates; null when unknown. */
+  setReportedTotal(tx: Tx, statementId: string, total: Cents | null): Promise<void>;
+  /** The same as null in the statement this transaction pays, if it pays one. */
+  forgetReportedTotalOf(tx: Tx, transactionId: string): Promise<void>;
   findOrCreateCounterpart(tx: Tx, nickname: string, newId: string): Promise<string>;
   insertReceivable(tx: Tx, a: { id: string; counterpartId: string; transactionId: string; amount: Cents | null }): Promise<void>;
 }

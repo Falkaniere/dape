@@ -45,6 +45,15 @@ export class TransactionsRepositoryDrizzle implements TransactionsRepository {
     return 'undone';
   }
 
+  async setReportedTotal(tx: Tx, statementId: string, total: number | null): Promise<void> {
+    await drizzleOf(tx).update(t.statements).set({ reportedTotalCents: total === null ? null : BigInt(total) }).where(eq(t.statements.id, statementId));
+  }
+
+  async forgetReportedTotalOf(tx: Tx, transactionId: string): Promise<void> {
+    const [paid] = await drizzleOf(tx).select({ statementId: t.transactions.statementId }).from(t.transactions).where(eq(t.transactions.id, transactionId));
+    if (paid && paid.statementId !== null) await this.setReportedTotal(tx, paid.statementId, null);
+  }
+
   async findOrCreateCounterpart(tx: Tx, nickname: string, newId: string): Promise<string> {
     const db = drizzleOf(tx);
     const existing = await db.select({ id: t.counterparts.id, nickname: t.counterparts.nickname }).from(t.counterparts);

@@ -91,6 +91,16 @@ describe('getNow', () => {
     expect(getNow(s, d('2027-01-03')).nextDue).toEqual({ kind: 'statement', description: 'Fatura Cartão principal', amount: reais(4435.5), due: '2027-01-05', daysLeft: 2 });
   });
 
+  it('a statement of a month that is over, not paid, is the next due and part of what leaves now', () => {
+    const s: Snapshot = {
+      ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.id !== 'paid-cycle-dec'),
+      reportedBalances: [{ accountId: 'cc', debtId: null, date: d('2026-12-01'), amount: reais(1) }, ...nowSnapshot.reportedBalances],
+    };
+    expect(getNow(s, TODAY).nextDue).toMatchObject({ kind: 'statement', amount: reais(3417.75), due: '2026-12-07', daysLeft: -37 });
+    const [late, paid] = [statementOf(s), statementOf(nowSnapshot)];
+    expect(late.left).toBe(paid.left - reais(3417.75));
+  });
+
   it('says what is missing, with what is already known', () => {
     const { highlight } = getNow({ ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] }, TODAY);
     expect(highlight).toEqual({

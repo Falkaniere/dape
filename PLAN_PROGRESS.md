@@ -531,6 +531,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Revisão antes do merge (superpowers):** corrigidos: o pagamento planejado de dívida do mês seguinte conta com o deste mês e não pode ser anotado adiantado; o fim da dívida segue a projeção (`projection/debt-schedule.ts`, agora usado também por `project.ts`); dívida quitada com os juros não fica negativa na tela; pagamentos do mês passado e do seguinte podem ser desfeitos; conta paga no cartão fica fora da soma das pagas; a parte de outras pessoas na fatura aparece; um Pix igual ao pagamento da fatura pede confirmação. Teste de propriedade compara a lista com a projeção.
 - **Aberto:** pagamento parcial de fatura quita a fatura no app, com aviso do que ficou de fora; conta de dois meses atrás sem pagamento não aparece; fatura de cartão pago por conta fora do saldo do dia a dia, ou que ficou com crédito, não aparece aqui.
 
+## Correção: fatura não paga e pagamento parcial (branch `fix/unpaid-statement`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-unpaid-statements.md`. Sem migração.
+- **Comportamento:**
+  - Uma fatura sem pagamento anotado continua saindo do saldo no mês atual depois que o mês dela vira. Vale desde o mês do primeiro saldo informado; antes disso é histórico de antes do app e não conta.
+  - Ela aparece em Contas (com o mês dela), em "O que já passou pelo seu saldo?" e como próxima fatura em Agora. Tudo o que a projeção conta pode ser respondido.
+  - Um pagamento menor que a fatura deixa o resto em aberto. No formulário, a pessoa diz se pagou só uma parte ou se quitou porque o banco cobrou só isso. O resto também pode ser fechado depois, sem outro pagamento, e isso pode ser desfeito.
+- **DoD verificado:** lint, typecheck, testes unitários (e propriedade: Contas e projeção pedem o mesmo dinheiro com fatura atrasada e paga em parte), integração, pgTAP, build e e2e (`late-statement.spec.ts`).
+- **Arquivos e testes:** core `statement/{statement-departures,unpaid-statements,due-date-balance,statement-outlook}.ts`, `projection/{project,balance-outlook,effects}.ts`, `occurrences/month-payables.ts`; web `use-cases/bills/{pay-item,settle-statement,get-bills}.ts`, `use-cases/{get-now,settlement/get-month-settlement,documents/pay-statement}.ts`, `use-cases/proposals/{create-proposal,undo-transaction}.ts`, `ports` e `adapters` de transações, `components/bills/*`, `components/settlement/month-settlement-card.tsx`, `components/now/{balance-and-due,statement-dates}.tsx`, com os testes. `app/api/bills/settled-statements/route.ts` só repassa ao caso de uso.
+- **Decisões:** "quitei" guarda o total cobrado em `statements.reported_total_cents`, que já existia sem uso; nenhum lançamento muda. Desfazer um pagamento da fatura esquece esse total. O exemplo dos testes de Agora dizia "tudo pago", mas o pagamento de janeiro não incluía as parcelas: foi corrigido.
+- **SOLID / Clean Architecture:** uma regra só no motor (`statementDepartures` e `leavingMonth`), usada por todas as telas; o caso de uso novo depende das portas que já existiam.
+- **Aberto:** os juros do que ficou em aberto não são calculados, e a tela diz isso; o saldo anterior lido no PDF da fatura seguinte continua sem virar gasto; contas fixas de um mês que já virou ainda ficam fora da projeção; um pagamento anotado antes com valor menor que o da fatura passa a mostrar o resto.
+
 ## Redesenho, etapa 9: Layout de computador (branch `feat/redesign-desktop`)
 
 - **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-28-redesign-desktop.md`. Sem migração.

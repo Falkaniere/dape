@@ -13,7 +13,8 @@ import { advanceDebtMonth, debtMonthKey, realDebtPayments } from './debt-schedul
 import { cashMovements } from './effects';
 import type { Movement } from './effects';
 import { accountBalance, anchorDate, debtBalance } from './balances';
-import { overdueStatements } from '../statement/unpaid-statements';
+import { leavingStatements, overdueStatements } from '../statement/unpaid-statements';
+import type { UnpaidStatement } from '../statement/unpaid-statements';
 import type { HolidaysByYear, Snapshot } from './snapshot';
 
 /**
@@ -212,10 +213,14 @@ export function project(
     if (isObligation && k === undefined && m.date > (endOf[horizon - 1] as CivilDate)) obligationsBeyondHorizon += m.amount;
     if (k !== undefined && inCash.has(m.accountId)) classify(m, byMonth[k] as MonthMovements);
   }
-  // A statement due before the balance and never confirmed as paid still leaves the cash this month.
-  const overdue = overdueStatements(anchored, today, holidaysByYear).reduce((t, f) => t + f.owed, 0);
-  (byMonth[0] as MonthMovements).statements += overdue;
-  (settledByMonth[0] as MonthMovements).statements -= overdue;
+  // A statement due before the balance and never confirmed as paid still leaves the cash this month, even from a month that is over.
+  const sumOwed = (list: readonly UnpaidStatement[]): number => list.reduce((t, f) => t + f.owed, 0);
+  const isFromPastMonth = (f: UnpaidStatement): boolean => referenceMonthOf(f.dueAt) < todayReferenceMonth;
+  const overdueList = overdueStatements(anchored, today, holidaysByYear);
+  const overdue = sumOwed(overdueList);
+  const lateAfterBalance = sumOwed(leavingStatements(anchored, today, holidaysByYear).filter(isFromPastMonth)) - sumOwed(overdueList.filter(isFromPastMonth));
+  (byMonth[0] as MonthMovements).statements += overdue + lateAfterBalance;
+  (settledByMonth[0] as MonthMovements).statements -= sumOwed(overdueList.filter((f) => !isFromPastMonth(f)));
   // obligationsAfter[k] = Σ (negative) of statement/installment movements dated after the end of month k.
   const obligationsAfter = referenceMonths.map(() => 0);
   let accumulated = obligationsBeyondHorizon;

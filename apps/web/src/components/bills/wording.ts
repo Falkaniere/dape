@@ -1,4 +1,4 @@
-import { formatRate, toEpochDays } from '@dape/core';
+import { formatRate, referenceMonthOf, toEpochDays } from '@dape/core';
 import type { Cents, CivilDate, InstallmentPlan, MonthPayables, MonthRange, Payable, ReferenceMonth } from '@dape/core';
 import type { Bills, GrowingDebt, PayingAccount } from '@/server/use-cases/bills/get-bills';
 import { dayAndMonth } from '../day-wording';
@@ -10,6 +10,14 @@ const lower = (month: ReferenceMonth): string => fullMonth(month).toLowerCase();
 /** "Fatura Nubank" for a statement, the description for the rest. */
 export function payableName({ kind, name }: { kind: Payable['kind']; name: string }): string {
   return kind === 'statement' ? `Fatura ${name}`.trim() : name;
+}
+
+const isFromPastMonth = (date: CivilDate, today: CivilDate): boolean => referenceMonthOf(date) < referenceMonthOf(today);
+
+/** The same, with the month when the statement is from one that is over: the current one can be in the same list. */
+export function payableTitle(item: Payable, today: CivilDate): string {
+  const late = item.kind === 'statement' && item.dueAt !== null && isFromPastMonth(item.dueAt, today);
+  return late ? `${payableName(item)} de ${lower(item.referenceMonth)}` : payableName(item);
 }
 
 /** How much is still due in the month, or that there is nothing left. */
@@ -27,7 +35,9 @@ export function billsSubtitle({ referenceMonth, unpaid }: MonthPayables): string
 
 const SOON_DAYS = 3;
 
-function dueNote(daysLeft: number): string | null {
+function dueNote(dueAt: CivilDate, today: CivilDate): string | null {
+  const daysLeft = toEpochDays(dueAt) - toEpochDays(today);
+  if (isFromPastMonth(dueAt, today)) return `Venceu em ${dayAndMonth(dueAt)}`;
   if (daysLeft === -1) return 'Venceu ontem';
   if (daysLeft < 0) return `Venceu há ${-daysLeft} dias`;
   if (daysLeft === 0) return 'Vence hoje';
@@ -36,12 +46,13 @@ function dueNote(daysLeft: number): string | null {
 }
 
 /** What is special about an unpaid item; null when the day already says it all. */
-export function payableNote({ kind, dueAt, openUntil, thirdParties }: Payable, today: CivilDate): string | null {
+export function payableNote({ kind, dueAt, openUntil, thirdParties, alreadyPaid }: Payable, today: CivilDate): string | null {
   if (kind === 'installment') return thirdParties > 0 ? 'Compra de outra pessoa, sai da conta no dia' : 'Parcela que sai da conta no dia';
-  const due = dueAt === null ? null : dueNote(toEpochDays(dueAt) - toEpochDays(today));
+  const due = dueAt === null ? null : dueNote(dueAt, today);
   const what = openUntil !== null ? `Fatura aberta até ${dayAndMonth(openUntil)}, valor até agora` : (due ?? (kind === 'debt' ? 'Pagamento planejado da dívida' : null));
   const others = thirdParties > 0 ? `${shortBrl(thirdParties)} são de outras pessoas` : null;
-  return [what, others].filter((n) => n !== null).join('. ') || null;
+  const before = alreadyPaid > 0 ? `Você já pagou ${shortBrl(alreadyPaid)}, falta esse valor` : null;
+  return [what, before, others].filter((n) => n !== null).join('. ') || null;
 }
 
 /** "3, R$ 4.670" */
@@ -64,11 +75,14 @@ export function balanceNote(date: CivilDate, account: PayingAccount | undefined)
   return `O saldo de ${account.name} foi informado em ${dayAndMonth(account.balanceDate)} e fica como está: o app entende que esse pagamento já tinha saído. Se ainda não tinha, atualize o saldo.`;
 }
 
-/** Paying less than the statement leaves the rest with the bank, with interest; more means the app is missing something. Never hidden. */
-export function differentAmountNote({ kind, amount }: Payable, paying: Cents | null): string | null {
+/** Paying less than the statement leaves the rest owed, unless the bank charged only that; more means the app is missing something. Never hidden. */
+export function differentAmountNote({ kind, amount }: Payable, paying: Cents | null, settles = false): string | null {
   if (kind !== 'statement' || paying === null || paying === amount) return null;
   if (paying > amount) return `São ${shortBrl((paying - amount) as Cents)} a mais do que o app tem nesta fatura. Confira se falta lançar alguma compra.`;
-  return `Ficam ${shortBrl((amount - paying) as Cents)} sem pagar. O banco cobra esse valor com juros na próxima fatura, e o app ainda não faz essa conta: lance quando ele aparecer.`;
+  const rest = shortBrl((amount - paying) as Cents);
+  return settles
+    ? `A fatura fica quitada. O app tem ${rest} a mais do que o banco cobrou: confira se algum lançamento está repetido ou errado.`
+    : `Ficam ${rest} em aberto, e a projeção conta que ainda vão sair. O banco cobra juros sobre esse valor, e o app não soma esses juros.`;
 }
 
 function joinNames(plans: readonly InstallmentPlan[]): string {

@@ -27,7 +27,7 @@ export interface GrowingDebt {
 }
 
 export interface Bills {
-  /** What last month left without a payment. The projection no longer counts its bills. */
+  /** What last month left without a payment. The projection does not count it; a late statement it counts is in `current`. */
   previous: MonthPayables;
   current: MonthPayables;
   next: MonthPayables;

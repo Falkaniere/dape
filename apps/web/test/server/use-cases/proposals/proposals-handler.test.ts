@@ -24,7 +24,7 @@ function build(over: { confirm?: unknown; undo?: string; transactions?: unknown[
       lock: async () => (over.confirm === undefined ? null : over.confirm),
       markConfirmed: async () => undefined, siblingReceivables: async () => [], insert: async () => undefined,
     },
-    transactions: { insert: async () => undefined, undo: async () => over.undo ?? 'undone', findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
+    transactions: { insert: async () => undefined, undo: async () => over.undo ?? 'undone', forgetReportedTotalOf: async () => undefined, findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
     snapshot: { load: async () => ({ snapshot: { accounts: [], cards: [], reportedBalances: [], statements: [], transactions: over.transactions ?? [], installments: [], bills: [], incomes: [], receivables: [], debts: [] }, dataVersion: 1 }) },
     clock: { today: () => civilDate('2027-01-05'), now: () => new Date() },
     ids: (() => { let n = 0; return () => `id-${++n}`; })(),

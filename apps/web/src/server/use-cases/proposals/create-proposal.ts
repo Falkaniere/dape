@@ -1,6 +1,6 @@
 import {
   referenceMonthOf, purchaseStatement, nationalBankHolidays, formatBrl, formatBrDate, formatRate, generateInstallments,
-  parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths,
+  parseDateText, parseInterestText, parseInstallmentsText, parseBrlAmount, monthInWords, addDays, addMonths, statementDepartures,
 } from '@dape/core';
 import type { Cents, ReferenceMonth, CivilDate, Ppm, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
@@ -209,7 +209,15 @@ function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, sou
         break;
       case 'income': effects.push(`Entra na conta ${paymentMethodName} em ${formatBrDate(date)}.`); break;
       case 'transfer': if (destinationId) effects.push(`Sai de ${paymentMethodName} e entra em ${destinationName} em ${formatBrDate(date)}.`); break;
-      case 'statement_payment': if (statement) effects.push(`Paga a fatura de ${monthInWords(statement.referenceMonth)}: não é uma despesa nova.`); break;
+      case 'statement_payment': {
+        if (!statement) break;
+        const owed = date > statement.closesAt ? (statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth)?.owed ?? 0) : 0;
+        const month = monthInWords(statement.referenceMonth);
+        effects.push(amount < owed
+          ? `Paga parte da fatura de ${month}: ${formatBrl((owed - amount) as Cents)} continuam em aberto. Não é uma despesa nova.`
+          : `Paga a fatura de ${month}: não é uma despesa nova.`);
+        break;
+      }
       case 'debt_payment': if (debt) effects.push(`Reduz a dívida ${debt.description} em ${formatBrDate(date)}.`); break;
       case 'reversal': effects.push('Devolve o valor ao mesmo meio da compra original.'); break;
     }

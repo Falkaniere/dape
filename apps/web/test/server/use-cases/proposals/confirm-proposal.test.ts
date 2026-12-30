@@ -41,7 +41,7 @@ function build(proposals: Record<string, Partial<LockedProposal>>, s: Snapshot =
     },
     transactions: {
       insert: async (_t, l, p, f) => void inserted.push({ l, p, f }),
-      changeCategory: async () => true, undo: async () => 'undone',
+      changeCategory: async () => true, setReportedTotal: async () => undefined, forgetReportedTotalOf: async () => undefined, undo: async () => 'undone',
       findOrCreateCounterpart: async (_t, nickname) => (counterparts.push(nickname), 'terceiro-1'),
       insertReceivable: async (_t, a) => void receivables.push(a),
     },

@@ -21,7 +21,7 @@ describe('PaceWarning', () => {
     expect(screen.getByText(/^Estimativa/)).toHaveTextContent('Estimativa: gastos até hoje e a sua última fatura. Sem histórico, Nubank fica de fora.');
   });
   it('with statements of more than one card, speaks of all of them', () => {
-    render(<PaceWarning highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY }] }} />);
+    render(<PaceWarning highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY, overdue: false }] }} />);
     expect(screen.getByText(/as faturas passam/)).toBeInTheDocument();
   });
   it('says nothing without a pace above the ceiling', () => {

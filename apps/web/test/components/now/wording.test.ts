@@ -11,7 +11,7 @@ describe('now wording', () => {
   it('names the month without the year', () => expect(monthName(referenceMonth('2027-03'))).toBe('março'));
   it('speaks of one statement, or of the ones due together', () => {
     expect(statementNoun(highlight)).toEqual({ one: true, inIt: 'nesta fatura', ofIt: 'desta fatura' });
-    const closed = { ...highlight, closedStatements: [{ cardName: 'Inter', amount: highlight.left, dueAt: TODAY }] };
+    const closed = { ...highlight, closedStatements: [{ cardName: 'Inter', amount: highlight.left, dueAt: TODAY, overdue: false }] };
     expect(statementNoun(closed)).toEqual({ one: false, inIt: 'nas faturas de fevereiro', ofIt: 'das faturas de fevereiro' });
   });
   it('says what is estimated and which cards the estimate leaves out', () => {

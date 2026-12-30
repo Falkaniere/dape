@@ -107,6 +107,29 @@ describe('monthPayables', () => {
     });
     expect(monthPayables(s, today, january).unpaid).toMatchObject([{ kind: 'statement', amount: 74000, thirdParties: 24000 }, { id: 'lent', thirdParties: 500 }]);
   });
+  describe('a statement of a month that is over', () => {
+    const december = c('2026-12');
+    const late = (balances: string[], transactions = [tx('p', { cardId: 'card', date: d('2026-11-10'), amount: R(50000) })]) => base({
+      statements: [statement({ referenceMonth: december, closesAt: d('2026-12-03'), dueAt: d('2026-12-10') })], transactions,
+      reportedBalances: balances.map((date) => ({ accountId: 'cc', debtId: null, date: d(date), amount: R(1) })),
+    });
+    const paid = (date: string, amount: number) => tx('pay', { type: 'statement_payment', accountId: 'cc', statementId: 'f', date: d(date), amount: R(amount) });
+    it('is still to be paid in the current month, not in its own', () => {
+      const s = late(['2026-12-01', '2027-01-12']);
+      expect(monthPayables(s, today, january).unpaid).toMatchObject([{ kind: 'statement', id: 'f', referenceMonth: december, amount: 50000, dueAt: '2026-12-10', canPay: true, alreadyPaid: 0 }]);
+      expect(monthPayables(s, today, december).unpaid).toEqual([]);
+    });
+    it('stays in its own month when it is from before the first balance: the projection does not count it', () => {
+      const s = late(['2027-01-12']);
+      expect(monthPayables(s, today, january).unpaid).toEqual([]);
+      expect(monthPayables(s, today, december).unpaid).toHaveLength(1);
+    });
+    it('paid late, the payment is in the month it was made; the rest of a partial one is still to be paid', () => {
+      const s = late(['2026-12-01', '2027-01-12'], [tx('p', { cardId: 'card', date: d('2026-11-10'), amount: R(50000) }), paid('2027-01-11', 20000)]);
+      expect(monthPayables(s, today, january)).toMatchObject({ unpaid: [{ amount: 30000, alreadyPaid: 20000 }], paid: [{ transactionId: 'pay', amount: 20000 }] });
+      expect(monthPayables(s, today, december).paid).toEqual([]);
+    });
+  });
   it('a past month lists only bills and statements nobody recorded as paid', () => {
     const s = base({
       bills: [bill('Luz', 15)], debts: [{ id: 'loan', description: 'Dívida', rate: R(1) as never, plannedPayment: R(30000), dueDay: 5, priority: 1, paidOffAt: null }],

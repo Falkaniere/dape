@@ -13,8 +13,9 @@ const accounts = [{ id: 'cc', name: 'Conta Itaú', balanceDate: civilDate('2027-
 function show(responses: Response[], item = power) {
   const send = vi.fn(async () => responses.shift());
   const onSaved = vi.fn();
-  render(<PaymentForm item={item} accounts={accounts} today={TODAY} send={send as never} onSaved={onSaved} />);
-  return { onSaved, sent: () => send.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string) as Record<string, unknown>) };
+  const onSettled = vi.fn();
+  render(<PaymentForm item={item} accounts={accounts} today={TODAY} send={send as never} onSaved={onSaved} onSettled={onSettled} />);
+  return { onSaved, onSettled, sent: () => send.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string) as Record<string, unknown>) };
 }
 const pay = () => userEvent.click(screen.getByRole('button', { name: 'Já paguei' }));
 
@@ -42,7 +43,26 @@ describe('PaymentForm', () => {
     expect(screen.getByLabelText('De qual conta saiu')).toHaveValue('nu');
     await userEvent.clear(screen.getByLabelText('Quanto você pagou'));
     await userEvent.type(screen.getByLabelText('Quanto você pagou'), '500');
-    expect(screen.getByText(/^Ficam R\$ 200 sem pagar/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Paguei só uma parte' })).toBeChecked();
+    expect(screen.getByText(/^Ficam R\$ 200 em aberto/)).toBeInTheDocument();
+  });
+  it('sends whether a smaller payment settled the statement, only when it is smaller', async () => {
+    const { sent } = show([reply(500), reply(500), reply(201, { transaction_id: 't' })], { ...power, kind: 'statement', id: 'f', name: 'Nubank', amount: reais(700) });
+    await pay();
+    expect(screen.queryByRole('radio')).toBeNull();
+    await userEvent.clear(screen.getByLabelText('Quanto você pagou'));
+    await userEvent.type(screen.getByLabelText('Quanto você pagou'), '500');
+    await pay();
+    await userEvent.click(screen.getByRole('radio', { name: 'Quitei: o banco cobrou só isso' }));
+    expect(screen.getByText(/^A fatura fica quitada/)).toBeInTheDocument();
+    await pay();
+    expect(sent().map((b) => b['settles'])).toEqual([undefined, false, true]);
+  });
+  it('a partly paid statement can be closed without another payment', async () => {
+    const { onSettled, sent } = show([reply(200)], { ...power, kind: 'statement', id: 'f', name: 'Nubank', amount: reais(200), alreadyPaid: reais(500) });
+    await userEvent.click(screen.getByRole('button', { name: 'Não falta mais nada nesta fatura' }));
+    expect(sent()).toEqual([{ id: 'f', settled: true }]);
+    expect(onSettled).toHaveBeenCalledOnce();
   });
   it('a similar transaction is shown first; changing something checks again', async () => {
     const { sent, onSaved } = show([reply(409, { suspicions: ['"Pix energia"'] }), reply(409, { suspicions: ['"Pix energia"'] }), reply(201, { transaction_id: 't' })]);

@@ -145,6 +145,16 @@ describe('createProposal', () => {
     expect(r.missing.map((f) => f.field)).toContain('link');
   });
 
+  it('says when a statement payment is only a part of it', async () => {
+    const statement = 'd0000000-0000-4000-8000-000000000001';
+    const s = { ...snapshot(), statements: [{ id: statement, cardId: CARD, referenceMonth: '2027-01', closesAt: civilDate('2027-01-03'), dueAt: civilDate('2027-01-11'), reportedTotal: null }], transactions: [
+      { id: 'p', type: 'expense', cardId: CARD, accountId: null, date: civilDate('2027-01-02'), amount: cents(70000), totalAmount: cents(70000), nInstallments: 1, counterpart: null, category: null, statementId: null },
+    ] } as unknown as Snapshot;
+    const effects = async (amount_text: string) => (await createProposal(build(s).dep, TX, input({ type: 'statement_payment', link_id: statement, amount_text }), 'chat')).effects;
+    expect(await effects('500')).toEqual(['Paga parte da fatura de janeiro de 2027: R$ 200,00 continuam em aberto. Não é uma despesa nova.']);
+    expect(await effects('700')).toEqual(['Paga a fatura de janeiro de 2027: não é uma despesa nova.']);
+  });
+
   it('a transfer requires a destination account', async () => {
     const r = await createProposal(build().dep, TX, input({ type: 'transfer', destination_id: null }), 'chat');
     expect(r.missing.map((f) => f.field)).toContain('destination');

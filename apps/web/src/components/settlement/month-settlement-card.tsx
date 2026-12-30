@@ -2,10 +2,12 @@
 
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatBrDate, formatBrl } from '@dape/core';
+import { formatBrDate, formatBrl, referenceMonthOf } from '@dape/core';
+import type { CivilDate } from '@dape/core';
 import type { MonthSettlement, SettlementItem } from '@/server/use-cases/settlement/get-month-settlement';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
+import { dayAndMonth } from '../day-wording';
 import { FormError } from '../first-run/form-field';
 import { ReportBalance } from '../money-screen/report-balance';
 import { BUTTON_TEXT, CARD, TITLE_SECAO } from '../styles';
@@ -19,11 +21,12 @@ interface Props {
   send: typeof fetch;
 }
 
-function ItemOption({ item, checked, onToggle }: { item: SettlementItem; checked: boolean; onToggle: () => void }) {
+function ItemOption({ item, balanceDate, checked, onToggle }: { item: SettlementItem; balanceDate: CivilDate; checked: boolean; onToggle: () => void }) {
+  const isLate = referenceMonthOf(item.date) < referenceMonthOf(balanceDate);
   return (
     <label className="flex min-h-12 items-center gap-3 border-t border-line-light py-1.5">
       <input type="checkbox" className="size-5 flex-none accent-accent" checked={checked} onChange={onToggle} />
-      <span className="min-w-0 flex-1 break-words">{item.description}, dia {Number(item.date.slice(8, 10))}</span>{' '}
+      <span className="min-w-0 flex-1 break-words">{item.description}, {isLate ? `venceu em ${dayAndMonth(item.date)}` : `dia ${Number(item.date.slice(8, 10))}`}</span>{' '}
       <strong className="whitespace-nowrap">{formatBrl(item.amount)}</strong>
     </label>
   );
@@ -113,7 +116,7 @@ export function MonthSettlementCard({ settlement, onChange, send }: Props) {
               Marque o que já tinha sido pago ou recebido quando você informou o saldo, em {formatBrDate(settlement.balanceDate)}. O que ficar sem marcar, a projeção conta que ainda vai sair ou entrar.
             </p>
             <div>
-              {settlement.items.map((i) => <ItemOption key={i.id} item={i} checked={checked.has(i.id)} onToggle={() => toggle(i.id)} />)}
+              {settlement.items.map((i) => <ItemOption key={i.id} item={i} balanceDate={settlement.balanceDate} checked={checked.has(i.id)} onToggle={() => toggle(i.id)} />)}
             </div>
             <Button type="submit" className="h-12" disabled={sending || checked.size === 0}>Salvar</Button>
           </form>

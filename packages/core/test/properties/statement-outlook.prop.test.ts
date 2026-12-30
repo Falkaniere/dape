@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addDays, paceEstimates, leavingStatements, referenceMonthOf, statementDefaultDates, nationalBankHolidays, statementOutlook } from '../../src/index';
+import { addDays, paceEstimates, leavingMonth, leavingStatements, statementDefaultDates, nationalBankHolidays, statementOutlook } from '../../src/index';
 import type { Cents, Snapshot, TransactionSnapshot } from '../../src/index';
 import { R, c, checkingAccount, creditCard, d, snapshotEmpty, tx } from '../projection/helpers';
 
@@ -54,7 +54,7 @@ describe('statementOutlook (properties)', () => {
       const { spending, installments, thirdParties } = o.currentParts;
       expect(spending + installments + thirdParties).toBe(o.current);
       const open = (id: string, month: string) => o.statements.some((x) => x.cardId === id && x.referenceMonth === month);
-      const others = leavingStatements(s, TODAY, nationalBankHolidays).filter((f) => referenceMonthOf(f.dueAt) === o.referenceMonth && !open(f.cardId, f.referenceMonth));
+      const others = leavingStatements(s, TODAY, nationalBankHolidays).filter((f) => leavingMonth(f.dueAt, TODAY) === o.referenceMonth && !open(f.cardId, f.referenceMonth));
       expect(o.current).toBe([...o.statements.map((x) => x.current), ...others.map((x) => x.owed)].reduce((t, v) => t + v, 0));
       expect(o.perDay * Math.max(1, o.daysToClose)).toBeLessThanOrEqual(Math.max(0, o.left));
     }), { numRuns: 200 });

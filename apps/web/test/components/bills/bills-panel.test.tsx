@@ -38,6 +38,16 @@ describe('BillsPanel', () => {
     expect(send.mock.calls[1]?.[0]).toBe('/api/transactions/t/undo');
     expect(refresh).toHaveBeenCalledTimes(2);
   });
+  it('closes a partly paid statement, and takes it back', async () => {
+    const statement = { ...billsView.current.unpaid[0]!, kind: 'statement' as const, id: 'f', name: 'Nubank', alreadyPaid: billsView.current.unpaidTotal };
+    const send = show([reply(200), reply(200)], { ...billsView, current: { ...billsView.current, unpaid: [statement] } });
+    await userEvent.click(screen.getByRole('button', { name: 'Já paguei Fatura Nubank' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Não falta mais nada nesta fatura' }));
+    expect(await screen.findByText('Fatura Nubank: não falta mais nada.')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Desfazer' }));
+    expect(await screen.findByText('Fatura Nubank: o resto voltou a ficar em aberto.')).toBeInTheDocument();
+    expect(send.mock.calls.map((c) => c[0])).toEqual(['/api/bills/settled-statements', '/api/bills/settled-statements']);
+  });
   it('undoes a payment of the paid list, and says when it could not', async () => {
     const send = show([reply(500, { error: { message: 'Não deu.' } })]);
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer pagamento de Escola', hidden: true }));

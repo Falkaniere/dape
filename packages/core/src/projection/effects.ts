@@ -14,8 +14,8 @@ import type { HolidaysByYear, TransactionSnapshot, Snapshot } from './snapshot';
  * - Expense on an account, in installments (bank slip or booklet): −installment on each `dueAt` (category `account_installment`).
  * - Expense on the card: no direct effect. The statement (sum of the reference month's installments, minus reversal
  *   credits) leaves the `paymentAccountId` on the adjusted `dueAt` — UNLESS a `statement_payment` already exists
- *   for that statement, made after the closing: then the real payment counts (category `statement`). A payment made
- *   while the statement is open is an advance: only the rest leaves on the due date.
+ *   for that statement, made after the closing and covering it: then the real payment counts (category `statement`).
+ *   After an advance (made while it is open) or a partial payment, only the rest leaves on the due date.
  * - Income: +totalAmount on the `date`.
  * - Transfer: −at the source, +at the destination (same date).
  * - Statement payment: −on the account and settles the statement. It is NOT a new expense.
@@ -125,10 +125,8 @@ export function cashMovements(
   for (const f of calculatedStatements(s, holidaysByYear)) {
     const accountId = cardAccount.get(f.cardId);
     const leaves = departure(f.cardId, f.referenceMonth);
-    if (accountId === undefined || leaves === null || leaves.paid !== null) continue;
-    // An advance larger than the statement is not money coming back: the bank keeps it as credit.
-    const owed = leaves.advance > 0 ? Math.max(0, f.total - leaves.advance) : f.total;
-    if (owed !== 0) all.push({ date: leaves.date, accountId, amount: cents(-owed), category: 'statement' });
+    if (accountId === undefined || leaves === null || leaves.owed === 0) continue;
+    all.push({ date: leaves.date, accountId, amount: cents(-leaves.owed), category: 'statement' });
   }
 
   return all

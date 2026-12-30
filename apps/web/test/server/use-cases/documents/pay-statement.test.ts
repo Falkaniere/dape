@@ -11,13 +11,19 @@ const snapshot = (transactions: unknown[] = []) => ({
   installments: [{ transactionId: 't', number: 1, total: 1, amount: 5000, statementId: 's', dueAt: null, referenceMonth: '2027-01' }],
 }) as unknown as Snapshot;
 
+const payment = (totalAmount: number) => ({ id: 'p', type: 'statement_payment', statementId: 's', cardId: null, date: civilDate('2027-01-08'), totalAmount });
+
 describe('statementToPay', () => {
   it('is the calculated total of the statement, paid from the card account', () => {
     expect(statementToPay(snapshot(), 'c', '2027-01')).toEqual({ statementId: 's', accountId: 'a', total: 5000 });
   });
 
+  it('after a partial payment, it is only the rest', () => {
+    expect(statementToPay(snapshot([payment(2000)]), 'c', '2027-01')?.total).toBe(3000);
+  });
+
   it('is null when the statement is already paid or does not exist', () => {
-    expect(statementToPay(snapshot([{ id: 'p', type: 'statement_payment', statementId: 's', cardId: null }]), 'c', '2027-01')).toBeNull();
+    expect(statementToPay(snapshot([payment(5000)]), 'c', '2027-01')).toBeNull();
     expect(statementToPay(snapshot(), 'c', '2027-02')).toBeNull();
   });
 });

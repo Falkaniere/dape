@@ -32,6 +32,11 @@ describe('MonthSettlementCard', () => {
     expect(onChange).toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('Anotado');
   });
+  it('says the month of what is late from another one', () => {
+    const late = { id: 'nov', type: 'statement' as const, description: 'Fatura Nubank', amount: cents(1), date: civilDate('2026-11-23'), settledOn: civilDate('2026-11-23'), accountId: 'cc' };
+    render(<MonthSettlementCard settlement={{ ...settlement, items: [late] }} send={fakeSend(recorded).send} onChange={() => undefined} />);
+    expect(screen.getByRole('checkbox', { name: /Fatura Nubank, venceu em 23 de novembro/ })).toBeInTheDocument();
+  });
   it('can be undone, even after nothing is left to ask', async () => {
     const { send, calls } = fakeSend(recorded, { status: 200, body: {} });
     const user = userEvent.setup();

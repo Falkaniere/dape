@@ -44,9 +44,8 @@ export function dueDateBalance(s: Snapshot, today: CivilDate, due: DueDate, holi
   const movements = cashMovements(s, from, due.dueAt, holidaysByYear)
     .filter((m) => cash.includes(m.accountId))
     .reduce((total, m) => total + m.amount, 0);
-  const overdue = overdueStatements(s, today, holidaysByYear)
-    .filter((f) => referenceMonthOf(f.dueAt) === month)
-    .reduce((total, f) => total + f.owed, 0);
+  // A later month starts from a balance that already has them.
+  const overdue = month === referenceMonthOf(today) ? overdueStatements(s, today, holidaysByYear).reduce((total, f) => total + f.owed, 0) : 0;
   const day = Number(due.dueAt.slice(8, 10));
   const paidThisMonth = (debtId: string): number => s.transactions
     .filter((t) => t.type === 'debt_payment' && t.debtId === debtId && referenceMonthOf(t.date) === month)
