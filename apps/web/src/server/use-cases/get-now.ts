@@ -20,7 +20,7 @@ export interface StatementHighlight {
   type: 'statement';
   /** Month in which the statements are due. */
   referenceMonth: ReferenceMonth;
-  statements: { cardName: string; closesAt: CivilDate; dueAt: CivilDate; paidWith: { type: 'fixed' | 'one_off' | 'variable'; day: number } | null }[];
+  statements: { cardId: string; cardName: string; closesAt: CivilDate; dueAt: CivilDate; paidWith: { type: 'fixed' | 'one_off' | 'variable'; day: number } | null }[];
   /** Due in the same month and no longer open: they are part of `current`. */
   closedStatements: { cardName: string; amount: Cents; dueAt: CivilDate }[];
   ceiling: Cents;
@@ -98,7 +98,7 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
     statements: outlook.statements.map(({ cardId, closesAt, dueAt }) => {
       const income = payingIncome(s, dueAt);
       const type = s.incomes.find((i) => i.id === income?.incomeId)?.type;
-      return { cardName: nameOf(cardId), closesAt, dueAt, paidWith: income === null || type === undefined ? null : { type, day: dayOf(income.date) } };
+      return { cardId, cardName: nameOf(cardId), closesAt, dueAt, paidWith: income === null || type === undefined ? null : { type, day: dayOf(income.date) } };
     }),
     closedStatements: closed.map((f) => ({ cardName: nameOf(f.cardId), amount: f.owed, dueAt: f.dueAt })),
     ceiling: outlook.ceiling,

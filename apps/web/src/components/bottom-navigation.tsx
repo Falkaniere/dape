@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { CHAT_HREF, TABS_APP, activeTab } from './app-tabs';
 import type { AppTab } from './app-tabs';
 
-const CURRENT_LABEL = 'font-bold text-plum shadow-[inset_0_-4px_0_var(--color-accent)]';
+const CURRENT_LABEL = 'font-bold text-plum shadow-[inset_0_-3px_0_var(--color-accent)]';
 
 function TabIcon({ tab }: { tab: AppTab }) {
   if (tab.href !== CHAT_HREF) return <span className="flex h-7 items-center">{tab.icon}</span>;
@@ -25,10 +25,10 @@ export function BottomNavigation() {
               <Link
                 href={tab.href}
                 {...(active ? { 'aria-current': 'page' as const } : {})}
-                className={`flex min-h-11 flex-1 flex-col items-center justify-end gap-0.5 pb-3 text-[13px] no-underline ${active ? 'text-plum' : 'text-muted'}`}
+                className={`flex min-h-11 flex-1 flex-col items-center justify-end gap-0.5 pb-3 text-[13px] no-underline ${active || tab.href === CHAT_HREF ? 'text-plum' : 'text-muted'}`}
               >
                 <TabIcon tab={tab} />
-                <span className={`px-0.5 pb-0.5 ${active ? CURRENT_LABEL : ''}`}>{tab.label}</span>
+                <span className={`${active ? CURRENT_LABEL : ''}`}>{tab.label}</span>
               </Link>
             </li>
           );

@@ -2,11 +2,13 @@
 
 import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import type { CivilDate } from '@dape/core';
 import { requestJson } from '../../client/request-json';
 import type { CategoryOption } from '@/categories';
 import { Button } from '../button';
 import { CategoryField } from '../category-field';
-import { BUTTON_TEXT, FIELD, LABEL, TITLE_SECAO } from '../styles';
+import { dayAndMonth } from '../day-wording';
+import { BUTTON_CONTORNO, BUTTON_TEXT, FIELD, LABEL, TITLE_SECAO } from '../styles';
 import type { TransactionDraft, UnreadField } from '@/server/validation/transaction-input';
 
 export interface PaymentMethodOption {
@@ -32,6 +34,10 @@ interface Props {
   /** With them, the form also asks for the category of an expense. */
   categories?: readonly CategoryOption[];
   onSaved?: (created: CreatedTransaction) => void;
+  /** Due date of the open statement of each card, to say where a purchase of today goes. */
+  openStatementDueAt?: Readonly<Record<string, CivilDate>>;
+  /** With it, the form has its own button to cancel and, once saved, to close. */
+  onClose?: () => void;
 }
 
 export interface CreatedTransaction {
@@ -46,7 +52,7 @@ export interface CreatedTransaction {
  * and then confirms it. The `idempotency_key` stays stable per attempt: a double click creates only 1 transaction.
  */
 export function TransactionForm({
-  paymentMethods, onChange, send = (...a) => fetch(...a), title = 'Lançar um gasto ou uma entrada', initial = {}, replacesProposalId, replacesTransactionId, categories, onSaved,
+  paymentMethods, onChange, send = (...a) => fetch(...a), title = 'Lançar um gasto ou uma entrada', initial = {}, replacesProposalId, replacesTransactionId, categories, onSaved, openStatementDueAt = {}, onClose,
 }: Props) {
   const id = useId();
   const key = useRef(crypto.randomUUID());
@@ -57,6 +63,10 @@ export function TransactionForm({
   const [undone, setUndone] = useState(false);
   const [type, setType] = useState(initial.type ?? 'expense');
   const [category, setCategory] = useState(initial.category ?? null);
+  const [paymentMethodId, setPaymentMethodId] = useState(paymentMethods.find((m) => m.id === initial.paymentMethodId)?.id ?? '');
+  const [isToday, setIsToday] = useState(!initial.dateText?.trim() && !initial.unread?.includes('date'));
+  // A required field cannot stay hidden: the browser would refuse to save without saying why.
+  const [detailsOpen, setDetailsOpen] = useState((initial.unread?.length ?? 0) > 0);
   const [keepLink, setKeepLink] = useState(true);
   const [keepCounterpart, setKeepCounterpart] = useState(true);
   // Category, link and person only make sense for the type they were read with.
@@ -66,6 +76,19 @@ export function TransactionForm({
   const unread = (field: UnreadField) => initial.unread?.includes(field) ?? false;
   const optional = (field: UnreadField) => (unread(field) ? '' : ' (opcional)');
   const hint = (field: UnreadField) => unread(field) && <p className="m-0 text-[15px] text-muted">Não entendi na mensagem. Preencha para salvar.</p>;
+
+  const isKnownExpense = initial.type === 'expense';
+  const asksCategory = categories !== undefined && type === 'expense' && counterpart === null;
+  const dueAt = openStatementDueAt[paymentMethodId];
+  const typeField = (
+    <>
+        <label htmlFor={`${id}-type`} className={LABEL}>Tipo</label>
+        <select id={`${id}-type`} className={FIELD} name="type" value={type} onChange={(e) => setType(e.target.value as 'expense' | 'income')}>
+          <option value="expense">Gasto</option>
+          <option value="income">Entrada</option>
+        </select>
+    </>
+  );
 
   async function save(e: FormEvent<HTMLFormElement>, confirmAnyway = false) {
     e.preventDefault();
@@ -115,30 +138,35 @@ export function TransactionForm({
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
       <h2 id={`${id}-title`} className={TITLE_SECAO}>{title}</h2>
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2">
-        <label htmlFor={`${id}-type`} className={LABEL}>Tipo</label>
-        <select id={`${id}-type`} className={FIELD} name="type" value={type} onChange={(e) => setType(e.target.value as 'expense' | 'income')}>
-          <option value="expense">Gasto</option>
-          <option value="income">Entrada</option>
-        </select>
+        {!isKnownExpense && typeField}
         <label htmlFor={`${id}-amount`} className={LABEL}>Valor</label>
         <input id={`${id}-amount`} className={FIELD} name="amount" inputMode="decimal" placeholder="84,90" defaultValue={initial.amountText} required />
         <label htmlFor={`${id}-description`} className={LABEL}>O que foi</label>
         <input id={`${id}-description`} className={FIELD} name="description" defaultValue={initial.description} required />
-        {categories !== undefined && type === 'expense' && counterpart === null && <CategoryField options={categories} value={category} onChange={setCategory} />}
         <label htmlFor={`${id}-paymentMethod`} className={LABEL}>Conta ou cartão</label>
-        <select id={`${id}-paymentMethod`} className={FIELD} name="paymentMethod" defaultValue={paymentMethods.find((m) => m.id === initial.paymentMethodId)?.id ?? ''}>
+        <select id={`${id}-paymentMethod`} className={FIELD} name="paymentMethod" value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)}>
           <option value="" disabled>Escolha…</option>
           {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-        <label htmlFor={`${id}-date`} className={LABEL}>Quando{optional('date')}</label>
-        <input id={`${id}-date`} className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" defaultValue={initial.dateText} required={unread('date')} />
-        {hint('date')}
-        <label htmlFor={`${id}-installments`} className={LABEL}>Parcelas{optional('installments')}</label>
-        <input id={`${id}-installments`} className={FIELD} name="installments" placeholder="10x" defaultValue={initial.installmentsText} required={unread('installments')} />
-        {hint('installments')}
-        <label htmlFor={`${id}-interest`} className={LABEL}>Juros{optional('interest')}</label>
-        <input id={`${id}-interest`} className={FIELD} name="interest" placeholder="2% ao mês" defaultValue={initial.interestText} required={unread('interest')} />
-        {hint('interest')}
+        {type === 'expense' && isToday && dueAt !== undefined && <p className="m-0 text-[14px] text-muted">Entra na fatura que vence em {dayAndMonth(dueAt)}.</p>}
+        <details open={detailsOpen} onToggle={(e) => setDetailsOpen(e.currentTarget.open)}>
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-[15px] text-plum underline underline-offset-[3px] [&::-webkit-details-marker]:hidden">
+            {asksCategory ? 'Mais detalhes: data, categoria, parcelas' : 'Mais detalhes: data e parcelas'}
+          </summary>
+          <div className="flex flex-col gap-2 pb-2">
+            {isKnownExpense && typeField}
+            <label htmlFor={`${id}-date`} className={LABEL}>Quando{optional('date')}</label>
+            <input id={`${id}-date`} className={FIELD} name="date" placeholder="hoje, ontem ou 28/12" defaultValue={initial.dateText} required={unread('date')} onChange={(e) => setIsToday(e.target.value.trim() === '')} />
+            {hint('date')}
+            {asksCategory && <CategoryField options={categories} value={category} onChange={setCategory} />}
+            <label htmlFor={`${id}-installments`} className={LABEL}>Parcelas{optional('installments')}</label>
+            <input id={`${id}-installments`} className={FIELD} name="installments" placeholder="10x" defaultValue={initial.installmentsText} required={unread('installments')} />
+            {hint('installments')}
+            <label htmlFor={`${id}-interest`} className={LABEL}>Juros{optional('interest')}</label>
+            <input id={`${id}-interest`} className={FIELD} name="interest" placeholder="2% ao mês" defaultValue={initial.interestText} required={unread('interest')} />
+            {hint('interest')}
+          </div>
+        </details>
         {linkId !== null && (
           <label className="flex min-h-11 items-center gap-2">
             <input type="checkbox" checked={keepLink} onChange={(e) => setKeepLink(e.target.checked)} />Manter ligado ao cadastro
@@ -149,7 +177,10 @@ export function TransactionForm({
             <input type="checkbox" checked={keepCounterpart} onChange={(e) => setKeepCounterpart(e.target.checked)} />Anotar que {counterpart} te deve
           </label>
         )}
-        <Button type="submit" className="mt-2 h-[52px] text-lg" disabled={sending}>Salvar</Button>
+        <div className="mt-2 flex gap-2.5">
+          {onClose !== undefined && <button type="button" className={`${BUTTON_CONTORNO} h-[52px] flex-1`} onClick={onClose}>{created !== null && !undone ? 'Fechar' : 'Cancelar'}</button>}
+          <Button type="submit" className="h-[52px] flex-1 text-lg" disabled={sending}>Salvar</Button>
+        </div>
         {duplicate && (
           <div role="alert" className="flex flex-col gap-2 rounded-xl bg-sky px-4 py-3">
             <p className="m-0">Parece que isso já foi lançado: {duplicate.join(' ')}</p>

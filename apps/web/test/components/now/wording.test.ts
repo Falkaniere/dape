@@ -23,7 +23,7 @@ describe('now wording', () => {
 });
 
 it('a short amount grows on a computer; a long one keeps the size that fits', () => {
-  expect(amountSize('R$ 323')).toContain('xl:text-[92px]');
+  expect(amountSize('R$ 323')).toContain('xl:text-[96px]');
   expect(amountSize('R$ 1.323')).not.toContain('xl:');
   expect(amountSize('−R$ 12.323')).toBe('text-[46px]');
 });

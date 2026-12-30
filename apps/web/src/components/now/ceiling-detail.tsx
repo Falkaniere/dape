@@ -26,7 +26,7 @@ export function CeilingDetail({ highlight }: { highlight: StatementHighlight }) 
     <details open={useWide()} className="group border-y border-line">
       <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
         <span className="flex-1">
-          <span className="flex flex-wrap justify-between gap-x-3 text-base font-bold"><span>Teto da fatura</span><span>{shortBrl(ceiling)}</span></span>
+          <span className="flex flex-wrap justify-between gap-x-3 text-[17px] font-bold"><span>Teto da fatura</span><span>{shortBrl(ceiling)}</span></span>
           <span className="block text-[14px] text-muted">O máximo que a fatura pode ter sem faltar dinheiro</span>
         </span>
         <ChevronIcon className="group-open:rotate-180" />

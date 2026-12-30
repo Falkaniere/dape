@@ -11,6 +11,8 @@ it('compares the ways of buying in a table, with red only for a negative balance
   expect(within(without).getByRole('rowheader')).toHaveTextContent('Sem a compra para comparar');
   expect(installments).toHaveTextContent('abril e maio, −R$ 1.858');
   expect(within(installments).getByText('−R$ 1.858').className).toContain('text-alert');
+  expect(within(installments).getByText('agosto').tagName).toBe('STRONG');
+  expect(within(without).getByText('julho').tagName).not.toBe('STRONG');
   expect(later).toHaveTextContent('nenhum mês negativo piora');
   expect(screen.getByText('Fato:')).toBeInTheDocument();
   expect(screen.getByText('Estimativa:')).toBeInTheDocument();

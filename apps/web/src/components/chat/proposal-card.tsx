@@ -10,7 +10,7 @@ import type { CategoryOption } from '@/categories';
 import type { ProposalCardData } from '@/server/use-cases/ai/proposal-card';
 import { dayAndMonth } from '../day-wording';
 import { shortBrl } from '../money';
-import { WarningIcon } from '../now/icons';
+import { CheckIcon, WarningIcon } from '../now/icons';
 import { Button } from '../button';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 import { CategoryPicker } from './category-picker';
@@ -152,8 +152,8 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
         </div>
       )}
       {state === 'confirmed' && (
-        <div className="flex flex-wrap items-center gap-4">
-          <span role="status" className="font-bold">Anotado.</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <span role="status" className="flex items-center gap-2 font-bold text-green"><CheckIcon />Anotado.</span>
           <button type="button" disabled={busy} onClick={() => void undo()} className={BUTTON_TEXT} ref={takeFocus}>Desfazer</button>
         </div>
       )}

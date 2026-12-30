@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { civilDate } from '@dape/core';
 import { TransactionForm } from '@/components/accounts/transaction-form';
 
 const paymentMethods = [{ id: 'c1', name: 'Conta Itaú', type: 'account' as const }, { id: 'k1', name: 'Itaú Visa', type: 'card' as const }];
@@ -104,5 +105,47 @@ describe('FormularioLancamento', () => {
     expect(JSON.parse((send.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({ replaces_transaction_id: 'old' });
     expect(await screen.findByText(/^Salvei/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+  });
+  it('for an expense, asks for the amount, what it was and the card; the rest waits in "Mais detalhes"', async () => {
+    render(<TransactionForm paymentMethods={paymentMethods} categories={[{ id: 'mercado', label: 'Mercado' }]} initial={{ type: 'expense' }} />);
+    const details = screen.getByText('Mais detalhes: data, categoria, parcelas').closest('details');
+    expect(details).not.toHaveAttribute('open');
+    for (const label of ['Tipo', 'Categoria', 'Quando (opcional)', 'Parcelas (opcional)', 'Juros (opcional)']) expect(details).toContainElement(screen.getByLabelText(label));
+    for (const label of ['Valor', 'O que foi', 'Conta ou cartão']) expect(details).not.toContainElement(screen.getByLabelText(label));
+  });
+  it('without knowing the type, keeps it in sight', () => {
+    render(<TransactionForm paymentMethods={paymentMethods} />);
+    expect(screen.getByText('Mais detalhes: data e parcelas').closest('details')).not.toContainElement(screen.getByLabelText('Tipo'));
+  });
+  it('opens the details when one of them has to be filled in', () => {
+    render(<TransactionForm paymentMethods={paymentMethods} initial={{ type: 'expense', unread: ['date'] }} />);
+    expect(screen.getByText(/^Mais detalhes/).closest('details')).toHaveAttribute('open');
+  });
+  it('says in which statement a purchase of today goes, and nothing when that is not known', async () => {
+    const user = userEvent.setup();
+    render(<TransactionForm paymentMethods={paymentMethods} initial={{ type: 'expense', paymentMethodId: 'k1' }} openStatementDueAt={{ k1: civilDate('2027-02-05') }} />);
+    const hint = 'Entra na fatura que vence em 5 de fevereiro.';
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Quando (opcional)'), 'ontem');
+    expect(screen.queryByText(hint)).toBeNull();
+    await user.clear(screen.getByLabelText('Quando (opcional)'));
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Conta ou cartão'), 'c1');
+    expect(screen.queryByText(hint)).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Conta ou cartão'), 'k1');
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada');
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+  it('can be cancelled, and closed once it is saved', async () => {
+    const onClose = vi.fn();
+    const send = vi.fn(async () => response(201, { transaction_id: 'L1', summary: 'x', effects: [] }));
+    const user = userEvent.setup();
+    render(<TransactionForm paymentMethods={paymentMethods} initial={{ type: 'expense', amountText: '10', description: 'Pão', paymentMethodId: 'c1' }} onClose={onClose} send={send as never} />);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await user.click(await screen.findByRole('button', { name: 'Fechar' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
