@@ -10,13 +10,14 @@ import type { ManualTransactionInput } from '../../validation/transaction-input'
 import { resolveCategory } from '@/categories';
 import { undoTransaction } from './undo-transaction';
 import type { ProposalsHandlerDependencies } from './proposals-handler';
+import { REGISTERED_MESSAGE, matchesForScreen, registryAnswerSchema } from './registry-question';
 import { TIED_MESSAGE, tiedTo } from './tied-transactions';
 import { recordManualTransaction } from './record-manual-transaction';
 import type { ManualResult } from './record-manual-transaction';
 
 const schema = transactionInputSchema.extend({
   idempotency_key: z.uuid(), confirm_anyway: z.boolean().optional(), replaces_proposal_id: z.uuid().optional(), replaces_transaction_id: z.uuid().optional(),
-  category: z.string().nullable(),
+  category: z.string().nullable(), registry: registryAnswerSchema.optional(),
 });
 
 /** Aborts the transaction (rollback) without storing an orphan proposal when there is a duplicate or data is missing. */
@@ -31,6 +32,7 @@ function response(r: ManualResult): ResponseHttp {
     case 'created': return { status: 201, body: { transaction_id: r.transactionId, summary: r.summary, effects: r.effects } };
     case 'missing': return { status: 422, body: { error: { field: r.missing[0]?.field ?? 'data', message: r.missing[0]?.question ?? '' }, missing: r.missing, summary: r.summary } };
     case 'duplicate': return { status: 409, body: { error: { field: 'duplicate', message: 'Parece que isso já foi lançado.' }, suspicions: r.suspicions } };
+    case 'registered': return { status: 409, body: { error: { field: 'registered', message: REGISTERED_MESSAGE }, matches: matchesForScreen(r.matches) } };
     case 'unavailable': return { status: 409, body: { error: { field: 'status', message: 'Não foi possível confirmar agora.' } } };
   }
 }
@@ -82,7 +84,7 @@ export async function handleManualTransaction(
     const field = issue?.code === 'unrecognized_keys' ? (issue.keys[0] ?? 'body') : String(issue?.path[0] ?? 'body');
     return { status: 422, body: { error: { field, message: issue?.code === 'unrecognized_keys' ? `O campo "${field}" não é aceito.` : `Confira o campo "${field}".` } } };
   }
-  const { idempotency_key: key, confirm_anyway: anyway, replaces_proposal_id: replacedId, replaces_transaction_id: replacedTransactionId, ...fields } = parse.data;
+  const { idempotency_key: key, confirm_anyway: anyway, replaces_proposal_id: replacedId, replaces_transaction_id: replacedTransactionId, registry, ...fields } = parse.data;
   const input: ManualTransactionInput = { ...fields, category: fields.category === null ? null : resolveCategory(fields.category) };
 
   try {
@@ -93,7 +95,7 @@ export async function handleManualTransaction(
         if (previous !== null) return { status: 200, body: { transaction_id: previous.resourceId, repeated: true } };
         if (replacedId !== undefined) await lockReplaced(dep, tx, replacedId);
         const statementMonth = replacedTransactionId === undefined ? null : await undoReplaced(dep, tx, replacedTransactionId, input);
-        const r = await recordManualTransaction(dep, tx, input, { confirmAnyway: anyway === true, statementMonth });
+        const r = await recordManualTransaction(dep, tx, input, { confirmAnyway: anyway === true, statementMonth, registry });
         if (r.type !== 'created') throw new Abort(response(r));
         if (replacedId !== undefined) await discardReplaced(dep, tx, replacedId);
         await dep.operation.recordIdempotency(tx, key, '/api/transactions', 201, r.transactionId);
