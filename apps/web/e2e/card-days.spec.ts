@@ -22,11 +22,11 @@ test('the days of a card with purchases can be corrected, and refused when a pai
   await form.getByRole('button', { name: 'Corrigir' }).click();
   await expect(form.getByRole('alert')).toContainText('fatura de janeiro de 2027, que já está paga');
 
-  // Closing on the 10th, the purchases after it (of the 11th) are due one month later.
+  // Closing on the 10th, the purchases from that day on (of the 10th and the 11th) are due one month later.
   await form.getByLabel('Vence no dia').fill('5');
   await form.getByLabel('Fecha no dia').fill('10');
   await form.getByRole('button', { name: 'Corrigir' }).click();
-  await expect(form.getByRole('status')).toHaveText('Dias corrigidos. 1 compra mudou de fatura.');
+  await expect(form.getByRole('status')).toHaveText('Dias corrigidos. 2 compras mudaram de fatura.');
   await form.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/card-days.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

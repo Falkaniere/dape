@@ -420,7 +420,7 @@ O `service_role` é usado só no expurgo de arquivos e na exclusão de conta, e 
 
 - `ultimoDiaValido(ano, mes, dia)`: dia 30 em fevereiro vira 28/02 (29/02 em 2028).
 - `ajustarParaDiaUtil(data, feriados)`: sábado e domingo vão para segunda; feriados entram como dado versionado. Caso obrigatório: 31/05 num sábado vai para 02/06 e muda o mês do caixa.
-- `faturaDaCompra(dataCompra, cartao, faturas)`: com fechamento em 10/03, compra em 09/03 cai na fatura que fecha em 10/03, e compra em 10/03 também; compra em 11/03 cai na próxima (decidido em 2026-12-28).
+- `faturaDaCompra(dataCompra, cartao, faturas)`: com fechamento em 10/03, compra em 09/03 cai na fatura que fecha em 10/03; compra em 10/03, o dia do fechamento, já cai na próxima (decidido em 2026-12-30).
 
 ### Ocorrências
 

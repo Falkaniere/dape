@@ -1,5 +1,6 @@
-import { lastValidDay, referenceMonthOf } from '../calendar/dates';
+import { addDays, lastValidDay, referenceMonthOf } from '../calendar/dates';
 import { nationalBankHolidays } from '../calendar/holidays';
+import { hasClosed } from '../calendar/purchase-statement';
 import { debtSchedule } from '../projection/debt-schedule';
 import { calculatedStatements } from '../projection/effects';
 import { billPayments } from '../projection/project';
@@ -24,7 +25,7 @@ export interface Payable {
   dueAt: CivilDate | null;
   /** Account it leaves from, when it is already known. */
   accountId: string | null;
-  /** Day the statement closes, while it still receives purchases. */
+  /** Last day that still goes to the statement (the day before the closing), while it receives purchases. */
   openUntil: CivilDate | null;
   /** Part of a statement, or a whole installment, that belongs to someone else. */
   thirdParties: Cents;
@@ -84,10 +85,10 @@ function dueStatements(s: Snapshot, today: CivilDate, month: ReferenceMonth, hol
   const paidUntilToday = (id: string | null): Cents =>
     total(s.transactions.filter((t) => t.type === 'statement_payment' && id !== null && t.statementId === id && t.date <= today).map((t) => ({ amount: t.totalAmount })));
   return unpaidStatements(s, holidaysByYear).filter((f) => monthOf(f) === month).map((f) => {
-    const open = f.closesAt >= today;
+    const open = !hasClosed(f.closesAt, today);
     return {
       kind: 'statement', id: f.statementId ?? f.cardId, name: s.cards.find((c) => c.id === f.cardId)?.name ?? '', referenceMonth: f.referenceMonth, amount: f.owed,
-      dueAt: f.dueAt, accountId: f.accountId, openUntil: open ? f.closesAt : null, thirdParties: ofOthers(f),
+      dueAt: f.dueAt, accountId: f.accountId, openUntil: open ? addDays(f.closesAt, -1) : null, thirdParties: ofOthers(f),
       alreadyPaid: open ? ZERO : paidUntilToday(f.statementId), canSettle: !open && f.statementId !== null && paymentsAfterClosing(s, f.statementId).length > 0, canPay: f.statementId !== null && !open,
     };
   });

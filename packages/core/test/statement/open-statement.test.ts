@@ -13,8 +13,9 @@ describe('openStatement', () => {
       cardId: 'card', referenceMonth: '2027-02', closesAt: '2027-01-25', dueAt: '2027-02-05', statementId: null, daysToClose: 12,
     });
   });
-  it('is still open on the closing day', () => {
-    expect(openStatement(s, creditCard(), d('2027-01-25'), nationalBankHolidays)).toMatchObject({ referenceMonth: '2027-02', daysToClose: 0 });
+  it('is still open the day before the closing; on the closing day the next one is', () => {
+    expect(openStatement(s, creditCard(), d('2027-01-24'), nationalBankHolidays)).toMatchObject({ referenceMonth: '2027-02', daysToClose: 1 });
+    expect(openStatement(s, creditCard(), d('2027-01-25'), nationalBankHolidays)).toMatchObject({ referenceMonth: '2027-03', closesAt: '2027-02-25', daysToClose: 31 });
   });
   it('after an early closing the next one is open', () => {
     const early = { id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-12'), dueAt: d('2027-02-05'), reportedTotal: null };
@@ -23,12 +24,12 @@ describe('openStatement', () => {
 });
 
 describe('statementCycle', () => {
-  it('goes from the day after the previous closing to the closing', () => {
-    expect(statementCycle(s, creditCard(), c('2027-02'), nationalBankHolidays)).toEqual({ opensAt: '2026-12-26', closesAt: '2027-01-25', days: 31 });
+  it('goes from the previous closing day to the day before the closing', () => {
+    expect(statementCycle(s, creditCard(), c('2027-02'), nationalBankHolidays)).toEqual({ opensAt: '2026-12-25', endsAt: '2027-01-24', days: 31 });
   });
   it('gets longer when the previous one closed early', () => {
     const early = { id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-20'), dueAt: d('2027-02-05'), reportedTotal: null };
-    expect(statementCycle({ ...s, statements: [early] }, creditCard(), c('2027-03'), nationalBankHolidays)).toEqual({ opensAt: '2027-01-21', closesAt: '2027-02-25', days: 36 });
+    expect(statementCycle({ ...s, statements: [early] }, creditCard(), c('2027-03'), nationalBankHolidays)).toEqual({ opensAt: '2027-01-20', endsAt: '2027-02-24', days: 36 });
   });
 });
 

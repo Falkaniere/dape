@@ -11,7 +11,7 @@ export interface OpenStatement {
   closesAt: CivilDate;
   dueAt: CivilDate;
   statementId: string | null;
-  /** Days after today until the closing; 0 on the closing day. */
+  /** Days that still take purchases, today included: 1 on the day before the closing. */
   daysToClose: number;
 }
 
@@ -25,14 +25,14 @@ export function openStatement(s: Snapshot, card: CardSnapshot, today: CivilDate,
   return { cardId: card.id, ...statement, daysToClose: daysBetween(today, statement.closesAt) };
 }
 
-/** The interval between two closings: from the day after the previous one to this one. */
+/** The interval between two closings: from the previous closing day to the day before this one. */
 export function statementCycle(
   s: Snapshot, card: CardSnapshot, month: ReferenceMonth, holidaysByYear: HolidaysByYear,
-): { opensAt: CivilDate; closesAt: CivilDate; days: number } {
+): { opensAt: CivilDate; endsAt: CivilDate; days: number } {
   const known = s.statements.filter((f) => f.cardId === card.id);
   const previous = statementDates(addMonths(month, -1), card, known, holidaysByYear).closesAt;
   const { closesAt } = statementDates(month, card, known, holidaysByYear);
-  return { opensAt: addDays(previous, 1), closesAt, days: daysBetween(previous, closesAt) };
+  return { opensAt: previous, endsAt: addDays(closesAt, -1), days: daysBetween(previous, closesAt) };
 }
 
 export interface PayingIncome {

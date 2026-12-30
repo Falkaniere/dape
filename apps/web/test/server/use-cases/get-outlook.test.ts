@@ -16,7 +16,7 @@ describe('getOutlook', () => {
   it('has 12 months, each starting from the balance of the previous one', () => {
     const { steps } = complete(nowSnapshot);
     expect(steps).toHaveLength(12);
-    expect(steps.slice(0, 2).map((x) => [x.inflows, x.outflows, x.endBalance])).toMatchObject([[reais(8488), expect.any(Number), reais(815)], [reais(8488), reais(10303), reais(-1000)]]);
+    expect(steps.slice(0, 2).map((x) => [x.inflows, x.outflows, x.endBalance])).toMatchObject([[reais(8488), expect.any(Number), reais(815)], [reais(8488), reais(10192.75), reais(-889.75)]]);
     for (const [i, x] of steps.slice(1).entries()) expect(x.endBalance).toBe((steps[i]?.endBalance ?? 0) + x.inflows - x.outflows);
   });
   it('agrees with what Agora says about the month the statement is due', () => {

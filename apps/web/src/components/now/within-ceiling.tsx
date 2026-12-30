@@ -8,7 +8,6 @@ import { StatementBar } from './statement-bar';
 import { amountSize, statementNoun } from './wording';
 
 function perDayInWords({ daysToClose, perDay }: StatementHighlight): string {
-  if (daysToClose === 0) return 'A fatura fecha hoje';
   return `${formatBrl(perDay)} por dia até fechar, ${daysToClose === 1 ? 'amanhã' : `em ${daysToClose} dias`}`;
 }
 

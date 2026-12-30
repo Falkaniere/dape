@@ -80,9 +80,9 @@ Valores sempre em centavos (inteiro), nunca float. Formatar só na borda da UI.
 | Termo | Significado |
 |---|---|
 | **Fatura** | Conjunto de lançamentos de um ciclo do cartão |
-| **Fechamento** | Dia em que a fatura para de receber lançamentos |
+| **Fechamento** | Dia em que a fatura para de receber lançamentos: a compra feita nesse dia já entra na próxima |
 | **Vencimento** | Dia em que a fatura é paga: no mesmo mês do fechamento se o dia do vencimento é maior que o do fechamento (fecha dia 3, vence dia 10); senão, no mês seguinte (fecha dia 25, vence dia 5) |
-| **Ciclo** | Intervalo entre dois fechamentos |
+| **Ciclo** | Intervalo entre dois fechamentos: do dia do fechamento anterior até a véspera do próximo |
 | **Teto de solvência** | Quanto a fatura PODE ser sem gerar buraco. Calculado, não escolhido |
 | **Meta** | O que o usuário gostaria de gastar. Opcional e secundária |
 | **Parcela** | Uma prestação de um parcelamento; entra na fatura no fechamento |
@@ -95,10 +95,11 @@ Toda transação PRECISA resolver isso. É a função mais importante do sistema
 
 ```ts
 function faturaDe(dataCompra: Date, diaFechamento: number, diaVencimento: number): { fechaEm: Date; venceEm: Date } {
-  // Compra no dia do fechamento ou antes → fatura que fecha neste mês.
-  // Depois do fechamento → fatura do mês seguinte.
-  const fechaEm = dataCompra.getDate() <= diaFechamento
-    ? ultimoDiaValido(ano(dataCompra), mes(dataCompra), diaFechamento)
+  // Compra antes do dia do fechamento → fatura que fecha neste mês.
+  // No dia do fechamento ou depois → fatura do mês seguinte.
+  const fechaNesteMes = ultimoDiaValido(ano(dataCompra), mes(dataCompra), diaFechamento);
+  const fechaEm = dataCompra < fechaNesteMes
+    ? fechaNesteMes
     : ultimoDiaValido(ano(dataCompra), mes(dataCompra) + 1, diaFechamento);
 
   // Vence no mesmo mês se o dia do vencimento é maior que o do fechamento; senão, no mês seguinte.
@@ -112,8 +113,8 @@ function faturaDe(dataCompra: Date, diaFechamento: number, diaVencimento: number
 
 ### Casos que DEVEM ter teste
 
-- Compra no próprio dia do fechamento → fatura que está fechando
-- Compra um dia depois → fatura seguinte
+- Compra na véspera do fechamento → fatura que está fechando
+- Compra no próprio dia do fechamento → fatura seguinte
 - Fechamento dia 31 em fevereiro
 - Virada de ano (dez → jan)
 - Fechamento antecipado manual (ver abaixo)

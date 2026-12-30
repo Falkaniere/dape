@@ -667,3 +667,13 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Três camadas:** regra de assunto no prompt; ferramenta `decline_off_topic`, com o texto escrito pelo app (`off_topic`); `answer-guard.ts`, que troca no servidor respostas com código, link, HTML ou mais de 1.500 caracteres, mesmo que a IA ignore o prompt.
 - **Arquivos e testes:** `ai/{answer-guard,orchestrator,templates}.ts`, `ai/tools/{definitions,dispatch}.ts`, com testes de mesmo nome (`definitions` no snapshot dos schemas). `system-prompt.ts` é só texto. Casos novos em `eval/cases/questions.jsonl` (q033 a q043).
 - **Aberto:** a IA real não foi exercitada; os casos de `eval/` não foram rodados (falta a chave). Uma resposta curta, em prosa, fora do assunto e sem números só é barrada pelo prompt e pela ferramenta.
+
+## Compra no dia do fechamento vai para a próxima fatura (branch `fix/closing-day-next-statement`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração. Decisão do Jonatas em 30/12/2026; troca a regra que o PR 71 tinha adotado.
+- **Comportamento:** a fatura para de receber compras no dia do fechamento. A compra desse dia, e o "ainda cabem" de Agora, já são da próxima. O ciclo vai do fechamento anterior até a véspera do próximo. No dia do fechamento a fatura já aparece como fechada em Contas e pode ser paga; um pagamento feito nesse dia quita, não é adiantamento.
+- **DoD verificado:** lint, typecheck, testes unitários, integração, pgTAP, build e e2e.
+- **Arquivos e testes:** core: `calendar/purchase-statement.ts` (`hasClosed`, a única definição de fatura fechada), `statement/{open-statement,spending-pace,statement-departures,statement-outlook}.ts`, `occurrences/month-payables.ts`. Web: `use-cases/get-now.ts`, `use-cases/bills/{pay-item,settle-statement}.ts`, `use-cases/proposals/{create-proposal,confirm-proposal}.ts`, `use-cases/settlement/get-month-settlement.ts`, `ai/tools/query-numbers.ts`, `components/now/{above,within}-ceiling.tsx`. Testes de mesmo nome; em `confirm-proposal.ts` o caso do dia do fechamento é coberto por `pay-item.test.ts`.
+- **Decisões:** o ritmo estima de amanhã até a véspera do fechamento, um dia a menos que antes. No exemplo do redesenho, a estimativa passa de R$ 1.000 para R$ 889,75 acima do teto; o teto e o valor por dia não mudam.
+- **SOLID / Clean Architecture:** a comparação de datas saiu dos casos de uso e ficou em uma função do domínio.
+- **Aberto:** compras já registradas em um dia de fechamento continuam na fatura em que foram gravadas. A fatura lida de um PDF continua valendo mais que esta regra, então um banco que feche de outro jeito é respeitado.

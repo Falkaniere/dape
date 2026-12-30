@@ -31,8 +31,8 @@ describe('statementOutlook', () => {
   it('above the ceiling there is nothing to spend per day', () => {
     expect(complete(base({ transactions: [spent(4500)] }))).toMatchObject({ left: -500, perDay: 0 });
   });
-  it('on the closing day, everything left is for today', () => {
-    expect(complete(base(), NONE, d('2027-01-25'))).toMatchObject({ daysToClose: 0, perDay: 4000 });
+  it('the day before the closing, everything left is for today', () => {
+    expect(complete(base(), NONE, d('2027-01-24'))).toMatchObject({ daysToClose: 1, perDay: 4000 });
   });
   it('the estimate closes the statement but does not change the ceiling', () => {
     expect(complete(base({ transactions: [spent(1000)] }), { ...NONE, cycles: 2, cardSpending: [estimate(3500)] })).toMatchObject({ ceiling: 4000, left: 3000, projected: 4500 });

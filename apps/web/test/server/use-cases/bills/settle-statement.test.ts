@@ -36,6 +36,10 @@ describe('handleSettleStatement', () => {
     expect(await m.send({ id: ID, settled: true })).toEqual({ status: 200, body: { id: ID, settled: true } });
     expect([m.totals, m.events]).toEqual([[50000], ['update statement']]);
   });
+  it('the closing day already counts as closed, for today and for the payment', async () => {
+    expect((await build({ today: '2027-01-03', paid: [['2027-01-03', 40000]] }).send({ id: ID, settled: true })).status).toBe(200);
+    expect((await build({ today: '2027-01-02', paid: [['2027-01-02', 40000]] }).send({ id: ID, settled: true })).status).toBe(409);
+  });
   it('can be taken back, and saying it twice changes nothing', async () => {
     const m = build({ paid: [['2027-01-11', 50000]], reportedTotal: 50000 });
     expect((await m.send({ id: ID, settled: true })).status).toBe(200);

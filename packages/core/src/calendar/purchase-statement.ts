@@ -45,9 +45,14 @@ export function statementDates(
   return { closesAt, dueAt, statementId: knownItem?.id ?? null };
 }
 
+/** A statement takes no more purchases from its closing day on, that day included. */
+export function hasClosed(closesAt: CivilDate, day: CivilDate): boolean {
+  return day >= closesAt;
+}
+
 /**
- * A purchase falls on the first statement with `purchaseDate <= closesAt`: a purchase ON the closing day still belongs
- * to the statement that is closing. Uses the dates in `known` when the reference month exists there.
+ * A purchase falls on the first statement not yet closed on its date: a purchase ON the closing day goes to the next one
+ * (decided by Jonatas on 2026-12-30). Uses the dates in `known` when the reference month exists there.
  */
 export function purchaseStatement(
   purchaseDate: CivilDate,
@@ -58,7 +63,7 @@ export function purchaseStatement(
   let referenceMonth = referenceMonthOf(purchaseDate);
   for (let i = 0; i < SEARCH_LIMIT; i++, referenceMonth = addMonths(referenceMonth, 1)) {
     const dates = statementDates(referenceMonth, card, known, holidaysByYear);
-    if (purchaseDate <= dates.closesAt) return { referenceMonth, ...dates };
+    if (!hasClosed(dates.closesAt, purchaseDate)) return { referenceMonth, ...dates };
   }
   throw new Error('No statement found for the purchase (inconsistent statement dates)');
 }

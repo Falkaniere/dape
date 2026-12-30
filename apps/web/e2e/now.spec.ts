@@ -23,7 +23,7 @@ test('Agora shows how much still fits and an expense above it turns the screen i
   const headline = page.getByRole('heading', { level: 2 }).first();
   await expect(headline).toHaveText('Ainda cabem R$ 323 nesta fatura');
   await expect(page.getByText('R$ 26,91 por dia até fechar, em 12 dias')).toBeVisible();
-  await expect(page.getByText(/No ritmo atual, a fatura passa R\$ 1\.000 do teto/)).toContainText('fevereiro termina em −R$ 1.000');
+  await expect(page.getByText(/No ritmo atual, a fatura passa R\$ 889,75 do teto/)).toContainText('fevereiro termina em −R$ 889,75');
   await page.getByText('Teto da fatura').first().click();
   await expect(page.getByText('Entra em fevereiro')).toBeVisible();
   await page.getByText('Teto da fatura').first().click();

@@ -68,7 +68,7 @@ function leftToSpend(s: Snapshot, today: CivilDate): string {
     ceiling < 0 ? `Mesmo sem ela, ${month} já terminaria em ${shortBrl(ceiling)}. A fatura já soma ${shortBrl(current)}.`
       : `O teto é ${shortBrl(ceiling)} (o máximo que a fatura pode ter sem faltar dinheiro) e já são ${shortBrl(current)}.`,
     ceilingEstimateInWords(highlight),
-    left > 0 ? `Dá ${shortBrl(perDay)} por dia até fechar${daysToClose === 0 ? ', hoje' : `, em ${daysToClose} ${daysToClose === 1 ? 'dia' : 'dias'}`}.` : null,
+    left > 0 ? `Dá ${shortBrl(perDay)} por dia até fechar, em ${daysToClose} ${daysToClose === 1 ? 'dia' : 'dias'}.` : null,
     ...statements.map((f) => `Fatura ${f.cardName}: fecha em ${dayAndMonth(f.closesAt)} e vence em ${dayAndMonth(f.dueAt)}.`),
     pace === null ? null : `Estimativa: no ritmo atual, a fatura passa ${shortBrl(pace.excess)} do teto e ${month} termina em ${shortBrl(pace.monthEnd)}.`,
     pace === null ? null : withoutPaceInWords(highlight),

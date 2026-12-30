@@ -50,7 +50,7 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
         {highlight.ceiling >= 0 && <ExcessBar ceiling={highlight.ceiling} excess={excess} />}
         <p className="m-0 text-lg leading-[1.4]">
           {statementNoun(highlight).one ? 'Se a fatura fechar' : 'Se as faturas fecharem'} assim, {month} termina em <strong className="whitespace-nowrap text-alert">{shortBrl(highlight.left)}</strong>.
-          {lastClosing !== undefined && ` Cada real gasto no cartão até ${weekdayAndDay(lastClosing)}, aumenta essa falta.`}
+          {lastClosing !== undefined && ` Cada real gasto no cartão antes de ${weekdayAndDay(lastClosing)}, aumenta essa falta.`}
         </p>
         <CeilingEstimate highlight={highlight} />
         <Link href="/spending" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Ver o que está pesando</Link>

@@ -20,11 +20,9 @@ describe('WithinCeiling', () => {
     render(<WithinCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);
     expect(screen.getByText('Estimativa: o teto já desconta R$ 474 de gastos fora do cartão.')).toBeInTheDocument();
   });
-  it('counts one day, and the closing day has no "per day"', () => {
-    const { rerender } = render(<WithinCeiling highlight={{ ...highlight, daysToClose: 1 }} />);
+  it('the day before the closing says it closes tomorrow', () => {
+    render(<WithinCeiling highlight={{ ...highlight, daysToClose: 1 }} />);
     expect(screen.getByText(/até fechar, amanhã/)).toBeInTheDocument();
-    rerender(<WithinCeiling highlight={{ ...highlight, daysToClose: 0 }} />);
-    expect(screen.getByText('A fatura fecha hoje')).toBeInTheDocument();
   });
   it('with more than one card, speaks of the statements of the month', () => {
     render(<WithinCeiling highlight={{ ...highlight, statements: [...highlight.statements, second] }} />);

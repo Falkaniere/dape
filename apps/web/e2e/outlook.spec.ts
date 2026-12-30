@@ -18,14 +18,14 @@ test('Projeção shows when the money runs out and what makes up each month, wit
   await expect(page).toHaveURL(/\/outlook$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('O dinheiro acaba em fevereiro');
   const february = page.getByRole('row', { name: /^Fevereiro/ });
-  await expect(february).toContainText('8.48810.303−1.000');
+  await expect(february).toContainText('8.48810.192,75−889,75');
   await expect(page.getByRole('row')).toHaveCount(13);
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBe(0);
   await page.screenshot({ path: 'test-results/outlook.png', fullPage: true });
 
   await february.click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fevereiro: saem R$ 10.303');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fevereiro: saem R$ 10.192,75');
   await expect(page.getByText('Outros gastos do cartão, no ritmo atual estimativa')).toBeInViewport();
   await expect(page.getByText('Fevereiro, acaba')).toBeAttached();
   await page.locator('[data-layout=phone] [data-step="2027-06"]').click();

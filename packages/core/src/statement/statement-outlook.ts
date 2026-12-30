@@ -35,7 +35,7 @@ export interface StatementOutlook {
   currentParts: { spending: Cents; installments: Cents; thirdParties: Cents; people: string[] };
   /** Ceiling minus current; negative when it is above the ceiling. */
   left: Cents;
-  /** Days until the last of the open statements closes. */
+  /** Days until the last of the open statements closes, today included: at least 1. */
   daysToClose: number;
   /** `left` split by the days until the closing, rounded DOWN; 0 above the ceiling. */
   perDay: Cents;
@@ -137,7 +137,7 @@ export function statementOutlook(
     currentParts,
     left,
     daysToClose,
-    perDay: left > 0 ? cents(Math.floor(left / Math.max(1, daysToClose))) : ZERO,
+    perDay: left > 0 ? cents(Math.floor(left / daysToClose)) : ZERO,
     projected: estimates.cycles === 0 ? null : add(current, openEstimate),
     dueDateShortfall: shortfall > Math.max(0, -left) ? shortfall : ZERO,
     steps,

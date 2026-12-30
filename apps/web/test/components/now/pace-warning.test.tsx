@@ -12,7 +12,7 @@ const highlight = getNow(nowSnapshot, TODAY).highlight as StatementHighlight;
 describe('PaceWarning', () => {
   it('says how much it passes, how the month ends and that it is an estimate', () => {
     render(<PaceWarning highlight={highlight} />);
-    expect(screen.getByText(/No ritmo atual/)).toHaveTextContent('No ritmo atual, a fatura passa R$ 1.000 do teto e fevereiro termina em −R$ 1.000.');
+    expect(screen.getByText(/No ritmo atual/)).toHaveTextContent('No ritmo atual, a fatura passa R$ 889,75 do teto e fevereiro termina em −R$ 889,75.');
     expect(screen.getByText('Estimativa: gastos até hoje e a mediana das suas últimas 3 faturas.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver a projeção' })).toHaveAttribute('href', '/outlook');
   });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ZERO, add, civilDate, detectDuplicates, formatBrDate, formatBrl, nationalBankHolidays, parseBrlAmount, referenceMonthOf, statementDepartures } from '@dape/core';
+import { ZERO, add, civilDate, detectDuplicates, formatBrDate, formatBrl, hasClosed, nationalBankHolidays, parseBrlAmount, referenceMonthOf, statementDepartures } from '@dape/core';
 import type { Cents, CivilDate, Payable, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import { getRequestUser } from '../get-request-user';
@@ -58,7 +58,7 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
   const { snapshot: s } = await dep.snapshot.load(tx);
   const date = civilDate(payment.date);
   const closesAt = item.kind === 'statement' ? s.statements.find((f) => f.id === item.id)?.closesAt : undefined;
-  if (closesAt !== undefined && date <= closesAt) return refuse(422, 'date', `Essa fatura fechou em ${formatBrDate(closesAt)}. Escolha um dia depois disso.`);
+  if (closesAt !== undefined && !hasClosed(closesAt, date)) return refuse(422, 'date', `Essa fatura fechou em ${formatBrDate(closesAt)}. Escolha esse dia ou um depois.`);
   if (item.kind === 'debt' && referenceMonthOf(date) !== item.referenceMonth) return refuse(422, 'date', 'Esse é o pagamento deste mês. Escolha um dia deste mês.');
   if (!s.accounts.some((a) => a.id === payment.account_id)) return refuse(422, 'account_id', 'Escolha a conta de onde saiu o dinheiro.');
   const similar = payment.confirm_anyway === true ? [] : similarExpenses(s, payment, date);
