@@ -93,6 +93,13 @@ describe('createProposal', () => {
     expect(r.effects[1]).toBe('10 parcelas de R$ 200,28, de fevereiro de 2027 a novembro de 2027, com juros de 1,99% ao mês (total R$ 2.002,80).');
   });
 
+  it('up to the day of the reported balance, says that the balance stays instead of "sai da conta"', async () => {
+    const s = { ...snapshot(), reportedBalances: [{ accountId: ACCOUNT, debtId: null, date: civilDate('2027-01-05'), amount: cents(1000) }] };
+    expect((await createProposal(build(s).dep, TX, input(), 'manual')).effects).toEqual([expect.stringContaining('fica como está')]);
+    expect((await createProposal(build(s).dep, TX, input({ type: 'income' }), 'manual')).effects).toEqual([expect.stringContaining('essa entrada já tinha caído')]);
+    expect((await createProposal(build().dep, TX, input(), 'manual')).effects).toEqual(['Sai da conta Conta Itaú em 05/01/2027.']);
+  });
+
   it('an installment expense on an account lists the monthly outflows', async () => {
     const r = await createProposal(build().dep, TX, input({ amount_text: '300', payment_method_id: ACCOUNT, installments_text: '3x', date_text: '05/01' }), 'chat');
     expect(r.effects[0]).toBe('Sai da conta Conta Itaú em 3 parcelas de R$ 100,00, a primeira em 05/01/2027.');

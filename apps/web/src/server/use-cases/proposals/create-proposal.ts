@@ -7,6 +7,7 @@ import type { Tx } from '../../ports/db-transaction-executor';
 import type { NewProposal, ProposalPersistence } from '../../ports/proposals-repository';
 import type { Clock } from '../../ports/clock';
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
+import { balanceNote } from './balance-note';
 import { findSuspicions, pairSuspicion } from './find-suspicions';
 import { currentStatementMonth, installmentsLeft } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
@@ -187,6 +188,7 @@ function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, sou
 
   // Readable effects
   if (amount !== null && date !== null && paymentMethodType !== null) {
+    const note = balanceNote({ type: e.type, date, paymentMethodId, paymentMethodType, installments }, s, today);
     switch (e.type) {
       case 'expense':
         if (paymentMethodType === 'card') {
@@ -206,10 +208,10 @@ function interpret(e: ManualTransactionInput, s: Snapshot, today: CivilDate, sou
           const withInterest = interestText.startsWith('com juros') ? `, ${interestText}` : '';
           effects.push(`Sai da conta ${paymentMethodName} em ${installments} parcelas de ${installmentAmount}, a primeira em ${formatBrDate(date)}${withInterest}.`);
         } else {
-          effects.push(`Sai da conta ${paymentMethodName} em ${formatBrDate(date)}.`);
+          effects.push(note ?? `Sai da conta ${paymentMethodName} em ${formatBrDate(date)}.`);
         }
         break;
-      case 'income': effects.push(`Entra na conta ${paymentMethodName} em ${formatBrDate(date)}.`); break;
+      case 'income': effects.push(note ?? `Entra na conta ${paymentMethodName} em ${formatBrDate(date)}.`); break;
       case 'transfer': if (destinationId) effects.push(`Sai de ${paymentMethodName} e entra em ${destinationName} em ${formatBrDate(date)}.`); break;
       case 'statement_payment': {
         if (!statement) break;

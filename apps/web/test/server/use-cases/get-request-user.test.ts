@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidSession } from '@/server/ports/session-verifier';
 import type { SessionVerifier } from '@/server/ports/session-verifier';
-import { extractTokenRequest, getRequestUser } from '@/server/use-cases/get-request-user';
+import { extractTokenRequest, getRequestUser, hasSessionCookie } from '@/server/use-cases/get-request-user';
 
 const claims = { sub: '11111111-1111-1111-1111-111111111111', role: 'authenticated' as const };
 const acceptingVerifier: SessionVerifier = { verify: async (t) => (t === 'bom' ? claims : Promise.reject(new InvalidSession())) };
@@ -30,6 +30,14 @@ describe('extractTokenRequest', () => {
     expect(extractTokenRequest({ authorization: null, cookies: {} })).toBeNull();
     expect(extractTokenRequest({ authorization: 'Basic xyz', cookies: {} })).toBeNull();
     expect(extractTokenRequest({ authorization: null, cookies: { 'sb-abc-auth-token': 'lixo{' } })).toBeNull();
+  });
+});
+
+describe('hasSessionCookie', () => {
+  it('recognizes the Supabase cookie, whole or split, whatever is inside', () => {
+    expect(hasSessionCookie({ 'sb-abc-auth-token': 'x' })).toBe(true);
+    expect(hasSessionCookie({ 'sb-abc-auth-token.0': 'x' })).toBe(true);
+    expect(hasSessionCookie({ theme: 'x', 'sb-abc-auth-token-code-verifier': 'x' })).toBe(false);
   });
 });
 

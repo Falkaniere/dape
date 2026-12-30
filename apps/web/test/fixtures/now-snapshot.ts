@@ -28,3 +28,10 @@ export const aboveCeilingSnapshot: Snapshot = {
   ...nowSnapshot,
   transactions: [...nowSnapshot.transactions, tx('store', { cardId: 'card', date: d('2027-01-12'), amount: reais(730) })],
 };
+
+/** February has plenty, but January ends R$ 85 below zero. */
+export const shortMonthSnapshot: Snapshot = {
+  ...nowSnapshot,
+  reportedBalances: nowSnapshot.reportedBalances.map((b) => ({ ...b, amount: reais(345) })),
+  incomes: nowSnapshot.incomes.map((i) => ({ ...i, amount: reais(12488) })),
+};

@@ -4,14 +4,14 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { createAuthenticatorSupabase } from '../../client/supabase-authenticator';
 import { requestJson } from '../../client/request-json';
-import type { Authenticator } from '../../client/authenticator';
+import type { Authenticator, SignOut } from '../../client/authenticator';
 import { Button } from '../button';
 import { FIELD, LABEL, TITLE_SECAO } from '../styles';
 
 interface Props {
   email: string;
   send?: typeof fetch;
-  authenticator?: Authenticator;
+  authenticator?: Authenticator & SignOut;
   onDelete?: () => void;
 }
 
@@ -40,9 +40,12 @@ export function DeleteProfile({ email, send = (...a) => fetch(...a), authenticat
     setBusy(true);
     setError(null);
     const r = await requestJson(send, '/api/profile/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmation, code }) });
+    if (r.ok) {
+      await authenticate.signOut();
+      return onDelete();
+    }
     setBusy(false);
-    if (r.ok) onDelete();
-    else setError(r.body.error?.message ?? 'Não deu para excluir agora.');
+    setError(r.body.error?.message ?? 'Não deu para excluir agora.');
   }
 
   return (

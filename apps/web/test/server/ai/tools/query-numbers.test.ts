@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@dape/core';
 import { queryNumbers } from '@/server/ai/tools/query-numbers';
-import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais } from '../../../fixtures/now-snapshot';
+import { TODAY, aboveCeilingSnapshot, nowSnapshot, reais, shortMonthSnapshot } from '../../../fixtures/now-snapshot';
 import { d, tx } from '../../../../../../packages/core/test/projection/helpers';
 import { TX, readOnlyDependencies } from './support';
 
@@ -18,6 +18,9 @@ describe('query_numbers', () => {
     expect(t).toContain('Dá R$ 26,91 por dia até fechar, em 12 dias.');
     expect(t).toContain('Estimativa: no ritmo atual, a fatura passa R$ 1.000 do teto');
     expect(t).toContain('Saldo hoje: R$ 1.245.');
+  });
+  it('left_to_spend also says that the money runs out before the statement', async () => {
+    expect(await text('left_to_spend', null, shortMonthSnapshot)).toContain('Antes disso vai faltar dinheiro: janeiro termina em −R$ 85.');
   });
   it('above the ceiling there is no amount per day', async () => {
     const t = await text('left_to_spend', null, aboveCeilingSnapshot);

@@ -62,7 +62,7 @@ export async function assignPaymentMethod(dep: BatchReadDependencies, claims: Us
         const duplicateOf = pairSuspicion(next, snapshot, taken);
         await dep.batches.updateProposal(tx, line.id, next, missingFields, duplicateOf);
       }
-      const view = await readBatchView(dep.batches, tx, batchId);
+      const view = await readBatchView(dep, tx, batchId);
       return view === null ? { type: 'not_found' } : { type: 'batch', ...view };
     },
     { write: true },

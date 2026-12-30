@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { civilDate } from '@dape/core';
+import { civilDate, referenceMonth } from '@dape/core';
 import { recordManualTransaction } from '@/server/use-cases/proposals/record-manual-transaction';
 import type { ConfirmationDependencies } from '@/server/use-cases/proposals/confirm-proposal';
 import type { Tx } from '@/server/ports/db-transaction-executor';
@@ -11,7 +11,9 @@ const input = (over = {}) => ({
   interest_text: null, category: null, reversed_transaction_id: null, link_id: null, nickname_counterpart: null, ...over,
 });
 
-function build() {
+const rent = { id: 'rent', description: 'Aluguel', amount: 80000, recurrence: 'monthly', dueDay: 7, dueMonth: null, start: '2026-01-01', end: null };
+
+function build(bills: unknown[] = []) {
   const stored = new Map<string, LockedProposal>();
   const inserted: string[] = [];
   let n = 0;
@@ -23,7 +25,7 @@ function build() {
       siblingReceivables: async () => [],
     },
     transactions: { insert: async (_t: Tx, l: { id: string }) => void inserted.push(l.id), undo: async () => 'undone', findOrCreateCounterpart: async () => 't', insertReceivable: async () => undefined },
-    snapshot: { load: async () => ({ dataVersion: 1, snapshot: { accounts: [{ id: ACCOUNT, name: 'Itaú', type: 'checking', inCash: true, inPosition: true }], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills: [], incomes: [], receivables: [], debts: [] } }) },
+    snapshot: { load: async () => ({ dataVersion: 1, snapshot: { accounts: [{ id: ACCOUNT, name: 'Itaú', type: 'checking', inCash: true, inPosition: true }], cards: [], reportedBalances: [], statements: [], transactions: [], installments: [], bills, incomes: [], receivables: [], debts: [] } }) },
     clock: { today: () => civilDate('2027-01-05'), now: () => new Date() },
     ids: () => `id-${++n}`,
   } as unknown as ConfirmationDependencies;
@@ -42,5 +44,12 @@ describe('recordManualTransaction', () => {
     const r = await recordManualTransaction(m.dep, {} as Tx, input({ amount_text: 'uns 80' }), { confirmAnyway: false });
     expect(r).toMatchObject({ type: 'missing', missing: [{ field: 'amount' }] });
     expect(m.inserted).toEqual([]);
+  });
+  it('asks about a registered bill; the answer goes on and the effect says it', async () => {
+    const m = build([rent]);
+    const pix = input({ amount_text: '800', description: 'Pix' });
+    expect(await recordManualTransaction(m.dep, {} as Tx, pix, { confirmAnyway: false })).toMatchObject({ type: 'registered', matches: [{ id: 'rent' }] });
+    const r = await recordManualTransaction(m.dep, {} as Tx, pix, { confirmAnyway: false, registry: { id: 'rent', referenceMonth: referenceMonth('2027-01') } });
+    expect(r).toMatchObject({ type: 'created', effects: [expect.any(String), expect.stringContaining('É o pagamento de Aluguel')] });
   });
 });

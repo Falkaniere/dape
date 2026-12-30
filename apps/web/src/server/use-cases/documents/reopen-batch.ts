@@ -29,7 +29,7 @@ export async function reopenBatch(dep: ReopenDependencies, claims: UserClaims, b
         const duplicateOf = pairSuspicion(line.data as ProposalData, snapshot, taken);
         if (duplicateOf !== null || line.hasDuplicateSuspicion) await dep.batches.updateProposal(tx, line.id, line.data, line.missingFields, duplicateOf);
       }
-      const view = await readBatchView(dep.batches, tx, batchId);
+      const view = await readBatchView(dep, tx, batchId);
       return view === null ? { type: 'not_found' } : { type: 'batch', ...view };
     },
     { write: true },

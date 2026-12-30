@@ -68,7 +68,7 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
     type: RECORDED_AS[payment.kind], amount_text: payment.amount_text, description: item.kind === 'statement' ? `Fatura ${item.name}`.trim() : item.name,
     date_text: formatBrDate(date), payment_method_id: payment.account_id, destination_id: null, installments_text: null, interest_text: null, category: null,
     reversed_transaction_id: null, link_id: item.id, nickname_counterpart: null,
-  }, { confirmAnyway: payment.confirm_anyway === true, ...(item.kind === 'bill' && { billMonth: item.referenceMonth }) });
+  }, { confirmAnyway: payment.confirm_anyway === true, ...(item.kind === 'bill' && { linkMonth: item.referenceMonth }) });
   const charged = chargedByBank(s, item, payment);
   switch (r.type) {
     case 'created':
@@ -78,6 +78,7 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
       return { status: 201, body: { transaction_id: r.transactionId } };
     case 'missing': return refuse(422, r.missing[0]?.field ?? 'data', r.missing[0]?.question ?? 'Confira os dados.');
     case 'duplicate': return alreadyThere(r.suspicions);
+    case 'registered':
     case 'unavailable': return refuse(409, 'status', 'Não foi possível anotar agora.');
   }
 }

@@ -144,7 +144,7 @@ async function storeBatch(
     await createProposal(proposals, tx, l.input, source, { batchId, documentInstallment: l.documentInstallment, statementMonth, taken });
   }
   await dep.documents.markProcessed(tx, document.id);
-  const view = await readBatchView(dep.batches, tx, batchId);
+  const view = await readBatchView({ batches: dep.batches, snapshot: proposals.snapshot }, tx, batchId);
   if (view === null) throw new Error('The batch just stored was not found');
   return { type: 'batch', card: cardSuggestionOf(extraction, today), ...view };
 }

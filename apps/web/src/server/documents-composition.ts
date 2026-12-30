@@ -28,7 +28,7 @@ export function dependenciesUpload(): HandlerDependenciesUpload {
 
 /** Reading a batch needs only the database: the page does not depend on Storage or the AI being configured. */
 export function batchReadDependencies() {
-  return { executor: handlerDependencies().executor, batches: new BatchesRepositorySql() };
+  return { executor: handlerDependencies().executor, batches: new BatchesRepositorySql(), snapshot: proposalsHandlerDependencies().snapshot };
 }
 
 let handler: DocumentsHandlerDependencies | undefined;

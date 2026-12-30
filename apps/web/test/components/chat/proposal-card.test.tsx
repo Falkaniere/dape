@@ -15,7 +15,7 @@ const correction = {
 };
 const card = (over: Partial<ProposalCardInfo> = {}): ProposalCardInfo => ({
   id: 'p1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: civilDate('2027-01-05'), isToday: false, paymentMethod: { name: 'Conta Itaú', type: 'account' },
-  category: 'mercado', counterpart: null, preview: null, correction, ...over,
+  category: 'mercado', counterpart: null, preview: null, balanceNote: null, correction, ...over,
 });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
@@ -39,6 +39,15 @@ describe('CartaoProposta', () => {
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Lazer');
     expect(screen.queryByText(/acima do teto/)).toBeNull();
     expect(row('O que foi')).toHaveTextContent('Mercado');
+  });
+
+  it('says when the balance will not move, before and after confirming', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1' }));
+    render(<ProposalCard card={card({ balanceNote: 'O saldo fica como está.' })} send={send} />);
+    expect(screen.getByText('O saldo fica como está.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Está certo' }));
+    expect(await screen.findByText('Anotado.')).toBeInTheDocument();
+    expect(screen.getByText('O saldo fica como está.')).toBeInTheDocument();
   });
 
   it('in installments: the total is the big number and each installment has its row', () => {
@@ -170,6 +179,20 @@ describe('CartaoProposta', () => {
     send.mockResolvedValueOnce(json(201, { transaction_id: 'L2' }));
     await user.click(screen.getByRole('button', { name: 'Lançar mesmo assim' }));
     expect(JSON.parse((send.mock.calls[1]?.[1] as RequestInit).body as string)).toEqual({ confirm_anyway: true });
+  });
+
+  it('something already registered (409) is asked on the card, and the answer confirms it', async () => {
+    const match = { kind: 'income', id: 'salary', name: 'Salário', reference_month: '2027-02', amount: 300000, due_at: '2027-02-05' };
+    const send = vi.fn<typeof fetch>(async () => json(409, { error: { message: 'x' }, matches: [match] }));
+    const user = userEvent.setup();
+    render(<ProposalCard card={card()} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você já cadastrou a renda Salário');
+    expect(screen.queryByRole('button', { name: 'Está certo' })).toBeNull();
+    send.mockResolvedValueOnce(json(201, { transaction_id: 'L2' }));
+    await user.click(screen.getByRole('button', { name: 'Não, é outra entrada' }));
+    expect(JSON.parse((send.mock.calls[1]?.[1] as RequestInit).body as string)).toEqual({ confirm_anyway: false, registry: 'apart' });
+    expect(await screen.findByText('Anotado.')).toBeInTheDocument();
   });
 
   it('without an amount it cannot confirm; an already confirmed proposal shows Undo; an expired one is unavailable', () => {

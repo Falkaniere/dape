@@ -1,14 +1,17 @@
-import type { Cents, ReferenceMonth } from '@dape/core';
+import type { Cents, ReferenceMonth, Snapshot } from '@dape/core';
 import type { UserClaims, DbTransactionExecutor, Tx } from '../../ports/db-transaction-executor';
 import type { BatchProposal, BatchesRepository } from '../../ports/batches-repository';
 import type { DiscrepanciesRepository } from '../../ports/discrepancies-repository';
 import type { Clock } from '../../ports/clock';
 import { confirmProposal } from '../proposals/confirm-proposal';
 import type { ConfirmationDependencies } from '../proposals/confirm-proposal';
+import type { RegistryAnswer } from '../proposals/registry-question';
 import { pairSuspicion } from '../proposals/find-suspicions';
 import type { ProposalData } from '../../validation/transaction-input';
 import { checkBatch, describeBatch } from './batch-items';
 import type { ItemBatch } from './batch-items';
+import { answersToReview, offerRegistry } from './batch-registry';
+import type { RegistryAnswers } from './batch-registry';
 
 export interface DecisionDependencies {
   executor: DbTransactionExecutor;
@@ -21,8 +24,12 @@ export interface DecisionDependencies {
 /**
  * `acknowledgedDuplicates`: chosen lines whose duplicate warning was on the screen. A stored suspicion alone does not prove it was seen
  * (the answer may have been lost). Absent only in pages opened before it existed: then the stored suspicions count as seen.
+ * `registryAnswers`: whether each line is something registered. Absent only in pages opened before the question existed: recorded apart.
  */
-export type Decision = { mode: 'all' } | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined } | { mode: 'discard' };
+export type Decision =
+  | { mode: 'all' }
+  | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined; registryAnswers?: RegistryAnswers | undefined }
+  | { mode: 'discard' };
 
 export type DecisionResult =
   /**
@@ -32,6 +39,8 @@ export type DecisionResult =
   | { type: 'decided'; confirmed: number; discarded: number; notConfirmed: { proposalId: string; reason: string }[]; discrepancy: Cents | null }
   /** Chosen lines were recorded elsewhere after the review opened: nothing was decided, and the lines go back with the warning. */
   | { type: 'new_duplicates'; items: ItemBatch[] }
+  /** A chosen line may be something registered and the answer is missing or no longer fits: nothing was decided. */
+  | { type: 'registry_questions'; items: ItemBatch[] }
   | { type: 'not_found' };
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -53,6 +62,14 @@ async function flagNewDuplicates(dep: DecisionDependencies, tx: Tx, unwarned: re
     flagged.add(p.id);
   }
   return flagged;
+}
+
+/** The complete lines with no possible duplicate and nothing to ask: what "Confirmar todas" takes. */
+async function withoutDoubts(pending: readonly BatchProposal[], loadSnapshot: () => Promise<Snapshot>): Promise<string[]> {
+  const clean = describeBatch(pending).filter((i) => i.checkedByDefault).map((i) => i.proposalId);
+  if (clean.length === 0) return [];
+  const offers = offerRegistry(pending, await loadSnapshot());
+  return clean.filter((id) => !offers.has(id));
 }
 
 /** Nothing recorded, or no total in the document: there is nothing to check against. */
@@ -84,28 +101,30 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
       const proposals = await dep.batches.batchProposals(tx, batchId);
       if (proposals === null) return { type: 'not_found' };
       const pending = proposals.filter((p) => p.status === 'pending');
-      const chosen = new Set(
-        decision.mode === 'discard'
-          ? []
-          : decision.mode === 'selected'
-            ? decision.ids
-            : describeBatch(pending).filter((i) => i.checkedByDefault).map((i) => i.proposalId),
-      );
+      const loadSnapshot = async (): Promise<Snapshot> => (await dep.confirmation.snapshot.load(tx)).snapshot;
+      const chosen = new Set(decision.mode === 'discard' ? [] : decision.mode === 'selected' ? decision.ids : await withoutDoubts(pending, loadSnapshot));
 
       if (decision.mode === 'selected') {
         const acknowledged = decision.acknowledgedDuplicates && new Set(decision.acknowledgedDuplicates);
         const warned = (p: BatchProposal) => acknowledged?.has(p.id) ?? p.hasDuplicateSuspicion;
-        const flagged = await flagNewDuplicates(dep, tx, pending.filter((p) => chosen.has(p.id) && !warned(p)));
+        const toRecord = pending.filter((p) => chosen.has(p.id));
+        const flagged = await flagNewDuplicates(dep, tx, toRecord.filter((p) => !warned(p)));
         if (flagged.size > 0) {
-          const again = (await dep.batches.batchProposals(tx, batchId)) ?? [];
-          return { type: 'new_duplicates', items: describeBatch(again.filter((p) => p.status === 'pending').map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }))) };
+          const again = ((await dep.batches.batchProposals(tx, batchId)) ?? []).filter((p) => p.status === 'pending')
+            .map((p) => ({ ...p, hasDuplicateSuspicion: p.hasDuplicateSuspicion || flagged.has(p.id) }));
+          return { type: 'new_duplicates', items: describeBatch(again, offerRegistry(again, await loadSnapshot(), { ...(decision.registryAnswers && { answers: decision.registryAnswers }), chosen })) };
+        }
+        if (decision.registryAnswers !== undefined && toRecord.length > 0) {
+          const snapshot = await loadSnapshot();
+          if (answersToReview(toRecord, snapshot, decision.registryAnswers)) return { type: 'registry_questions', items: describeBatch(pending, offerRegistry(pending, snapshot, { answers: decision.registryAnswers, chosen })) };
         }
       }
+      const answerOf = (id: string): RegistryAnswer => (decision.mode === 'selected' ? decision.registryAnswers?.get(id) : undefined) ?? 'apart';
 
       const recorded = new Set(proposals.filter((p) => p.status === 'confirmed').map((p) => p.id));
       const notConfirmed: { proposalId: string; reason: string }[] = [];
       for (const p of pending.filter((x) => chosen.has(x.id))) {
-        const r = await confirmProposal(dep.confirmation, tx, p.id, { confirmAnyway: decision.mode === 'selected' });
+        const r = await confirmProposal(dep.confirmation, tx, p.id, { confirmAnyway: decision.mode === 'selected', registry: answerOf(p.id) });
         if (r.type === 'confirmed' || r.type === 'already_confirmed') recorded.add(p.id);
         else notConfirmed.push({ proposalId: p.id, reason: r.type });
       }
