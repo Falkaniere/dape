@@ -71,6 +71,11 @@ describe('bill payments (integration)', () => {
     expect([last.status, await total()]).toEqual([201, 65000]);
     await handleUndo(dep, { transactionId: (last.body as { transaction_id: string }).transaction_id, credentials: as('a') });
     expect(await total()).toBeNull();
+    // Paid in full, a purchase recorded later does not open it again.
+    expect((await pay({ ...statement, amount_text: '200' })).status).toBe(201);
+    expect(await total()).toBe(70000);
+    await admin`insert into app.transactions (user_id, type, description, amount_cents, total_amount_cents, date, card_id) values (${A}, 'expense', 'Esquecida', 30000, 30000, '2027-01-02', ${CARD})`;
+    expect((await pay({ ...statement, amount_text: '300' })).status).toBe(409);
   });
   it('the same request twice is one payment; undone, the bill can be paid again', async () => {
     const key = newId();

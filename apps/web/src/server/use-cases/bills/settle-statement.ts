@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nationalBankHolidays, statementDepartures } from '@dape/core';
+import { nationalBankHolidays, paymentsAfterClosing, statementDepartures } from '@dape/core';
 import type { Cents, CivilDate, Snapshot } from '@dape/core';
 import { getRequestUser } from '../get-request-user';
 import type { RequestCredentials } from '../get-request-user';
@@ -15,8 +15,7 @@ function partlyPaid(s: Snapshot, id: string, today: CivilDate): Cents | null {
   const statement = s.statements.find((f) => f.id === id);
   if (statement === undefined || statement.closesAt >= today) return null;
   const leaves = statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth);
-  const paidAfterClosing = s.transactions.some((t) => t.type === 'statement_payment' && t.statementId === id && t.date > statement.closesAt);
-  return leaves !== null && leaves.owed > 0 && paidAfterClosing ? leaves.advance : null;
+  return leaves !== null && leaves.owed > 0 && paymentsAfterClosing(s, id).length > 0 ? leaves.advance : null;
 }
 
 /**

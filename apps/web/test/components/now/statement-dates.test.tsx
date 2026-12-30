@@ -19,7 +19,7 @@ describe('StatementDates', () => {
     if (!first) throw new Error('no statement');
     render(<StatementDates highlight={{
       ...highlight, statements: [first, { ...first, cardName: 'Nubank', paidWith: { type: 'variable', day: 28 } }],
-      closedStatements: [{ cardName: 'Inter', amount: reais(100), dueAt: civilDate('2027-02-03'), overdue: false }, { cardName: 'Visa', amount: reais(70), dueAt: civilDate('2027-01-05'), overdue: true }],
+      closedStatements: [{ cardName: 'Inter', amount: reais(100), dueAt: civilDate('2027-02-03'), overdue: false, partlyPaid: false }, { cardName: 'Visa', amount: reais(70), dueAt: civilDate('2027-01-05'), overdue: true, partlyPaid: true }],
     }} />);
     expect(screen.getByText(/^Cartão principal: fecha segunda/)).toBeInTheDocument();
     expect(screen.getByText('Nubank: fecha segunda, 25 de janeiro. Vence 5 de fevereiro.')).toBeInTheDocument();

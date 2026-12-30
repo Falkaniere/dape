@@ -18,6 +18,12 @@ export interface StatementDeparture {
   owed: Cents;
 }
 
+/** Payments of a statement made after it closed: only one of these can settle it. */
+export function paymentsAfterClosing(s: Snapshot, statementId: string): Snapshot['transactions'] {
+  const statement = s.statements.find((f) => f.id === statementId);
+  return s.transactions.filter((t) => statement !== undefined && t.type === 'statement_payment' && t.statementId === statementId && t.date > statement.closesAt);
+}
+
 /**
  * When each card statement leaves the account. Only a recorded payment makes it paid, never the date: one made after the
  * closing, that with the others covers the charges, or the total the bank charged when the user said it was lower.

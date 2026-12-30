@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { add, civilDate, detectDuplicates, formatBrDate, formatBrl, parseBrlAmount, referenceMonthOf } from '@dape/core';
+import { ZERO, add, civilDate, detectDuplicates, formatBrDate, formatBrl, nationalBankHolidays, parseBrlAmount, referenceMonthOf, statementDepartures } from '@dape/core';
 import type { Cents, CivilDate, Payable, Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import { getRequestUser } from '../get-request-user';
@@ -43,10 +43,12 @@ function similarExpenses(s: Snapshot, payment: Payment, date: CivilDate): string
     .flatMap(({ transactionId }) => expenses.filter((t) => t.id === transactionId).map((t) => `"${t.description}" de ${formatBrl(t.totalAmount)} em ${formatBrDate(t.date)}`));
 }
 
-/** All that was paid, when the user says it settled the statement; null keeps the calculated total. */
-function chargedByBank(item: Payable, payment: Payment): Cents | null {
+/** All that was paid of a statement when the user says that a smaller payment settled it; null when they did not. */
+function chargedByBank(s: Snapshot, item: Payable, payment: Payment): Cents | null {
   const amount = parseBrlAmount(payment.amount_text);
-  return payment.settles === true && amount.ok && amount.value < item.amount ? add(item.alreadyPaid, amount.value) : null;
+  const statement = s.statements.find((f) => f.id === item.id);
+  if (item.kind !== 'statement' || payment.settles !== true || statement === undefined || !amount.ok || amount.value >= item.amount) return null;
+  return add(statementDepartures(s, nationalBankHolidays)(statement.cardId, statement.referenceMonth)?.advance ?? ZERO, amount.value);
 }
 
 const alreadyThere = (suspicions: string[]): ResponseHttp =>
@@ -67,9 +69,10 @@ async function record(dep: ProposalsHandlerDependencies, tx: Tx, item: Payable, 
     date_text: formatBrDate(date), payment_method_id: payment.account_id, destination_id: null, installments_text: null, interest_text: null, category: null,
     reversed_transaction_id: null, link_id: item.id, nickname_counterpart: null,
   }, { confirmAnyway: payment.confirm_anyway === true, ...(item.kind === 'bill' && { billMonth: item.referenceMonth }) });
+  const charged = chargedByBank(s, item, payment);
   switch (r.type) {
     case 'created':
-      if (item.kind === 'statement') await dep.transactions.setReportedTotal(tx, item.id, chargedByBank(item, payment));
+      if (charged !== null) await dep.transactions.setReportedTotal(tx, item.id, charged);
       await dep.operation.recordIdempotency(tx, payment.idempotency_key, '/api/bills/payments', 201, r.transactionId);
       await dep.operation.recordEvent(tx, 'create', 'transaction', r.transactionId);
       return { status: 201, body: { transaction_id: r.transactionId } };

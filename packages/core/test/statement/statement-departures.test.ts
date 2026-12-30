@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { nationalBankHolidays } from '../../src/calendar/holidays';
-import { statementDepartures } from '../../src/statement/statement-departures';
+import { paymentsAfterClosing, statementDepartures } from '../../src/statement/statement-departures';
 import { R, c, creditCard, d, snapshotEmpty, tx } from '../projection/helpers';
 
 const statement = { id: 'f', cardId: 'card', referenceMonth: c('2027-02'), closesAt: d('2027-01-25'), dueAt: d('2027-02-06'), reportedTotal: null };
 const pay = (id: string, date: string, amount: number) => tx(id, { type: 'statement_payment', statementId: 'f', accountId: 'cc', date: d(date), amount: R(amount) });
+
+describe('paymentsAfterClosing', () => {
+  it('leaves out the advances and the payments of other statements', () => {
+    const s = { ...snapshotEmpty(), cards: [creditCard()], statements: [statement], transactions: [pay('a', '2027-01-25', 1), pay('b', '2027-01-26', 1), { ...pay('c', '2027-01-26', 1), statementId: 'g' }] };
+    expect(paymentsAfterClosing(s, 'f').map((t) => t.id)).toEqual(['b']);
+    expect(paymentsAfterClosing(s, 'g')).toEqual([]);
+  });
+});
 
 describe('statementDepartures', () => {
   it('an unpaid statement leaves on the due date, moved to a business day', () => {

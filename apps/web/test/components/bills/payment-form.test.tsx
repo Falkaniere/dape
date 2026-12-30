@@ -59,7 +59,7 @@ describe('PaymentForm', () => {
     expect(sent().map((b) => b['settles'])).toEqual([undefined, false, true]);
   });
   it('a partly paid statement can be closed without another payment', async () => {
-    const { onSettled, sent } = show([reply(200)], { ...power, kind: 'statement', id: 'f', name: 'Nubank', amount: reais(200), alreadyPaid: reais(500) });
+    const { onSettled, sent } = show([reply(200)], { ...power, kind: 'statement', id: 'f', name: 'Nubank', amount: reais(200), alreadyPaid: reais(500), canSettle: true });
     await userEvent.click(screen.getByRole('button', { name: 'Não falta mais nada nesta fatura' }));
     expect(sent()).toEqual([{ id: 'f', settled: true }]);
     expect(onSettled).toHaveBeenCalledOnce();

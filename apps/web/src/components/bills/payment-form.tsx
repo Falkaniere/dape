@@ -84,7 +84,7 @@ export function PaymentForm({ item, accounts, today, onSaved, onSettled, send }:
         <Button type="submit" className="h-[52px] text-lg" disabled={state.sending}>{state.suspicions === null ? 'Já paguei' : 'É outro, anotar mesmo assim'}</Button>
         <FormError message={state.error} />
       </form>
-      {item.alreadyPaid > 0 && <SettleStatement id={item.id} onSettled={onSettled} send={send} />}
+      {item.canSettle && <SettleStatement id={item.id} onSettled={onSettled} send={send} />}
     </div>
   );
 }

@@ -124,6 +124,13 @@ describe('monthPayables', () => {
       expect(monthPayables(s, today, january).unpaid).toEqual([]);
       expect(monthPayables(s, today, december).unpaid).toHaveLength(1);
     });
+    it('the rest can be said not to be owed only after a payment made after the closing, and one still to be made is not paid', () => {
+      const market = tx('p', { cardId: 'card', date: d('2026-11-10'), amount: R(50000) });
+      const row = (date: string) => monthPayables(late(['2026-12-01', '2027-01-12'], [market, paid(date, 20000)]), today, january).unpaid[0];
+      expect(row('2026-12-02')).toMatchObject({ amount: 30000, alreadyPaid: 20000, canSettle: false });
+      expect(row('2026-12-09')).toMatchObject({ amount: 30000, alreadyPaid: 20000, canSettle: true });
+      expect(row('2027-01-20')).toMatchObject({ amount: 30000, alreadyPaid: 0, canSettle: true });
+    });
     it('paid late, the payment is in the month it was made; the rest of a partial one is still to be paid', () => {
       const s = late(['2026-12-01', '2027-01-12'], [tx('p', { cardId: 'card', date: d('2026-11-10'), amount: R(50000) }), paid('2027-01-11', 20000)]);
       expect(monthPayables(s, today, january)).toMatchObject({ unpaid: [{ amount: 30000, alreadyPaid: 20000 }], paid: [{ transactionId: 'pay', amount: 20000 }] });

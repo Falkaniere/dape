@@ -39,7 +39,7 @@ describe('BillsPanel', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
   it('closes a partly paid statement, and takes it back', async () => {
-    const statement = { ...billsView.current.unpaid[0]!, kind: 'statement' as const, id: 'f', name: 'Nubank', alreadyPaid: billsView.current.unpaidTotal };
+    const statement = { ...billsView.current.unpaid[0]!, kind: 'statement' as const, id: 'f', name: 'Nubank', alreadyPaid: billsView.current.unpaidTotal, canSettle: true };
     const send = show([reply(200), reply(200)], { ...billsView, current: { ...billsView.current, unpaid: [statement] } });
     await userEvent.click(screen.getByRole('button', { name: 'Já paguei Fatura Nubank' }));
     await userEvent.click(screen.getByRole('button', { name: 'Não falta mais nada nesta fatura' }));

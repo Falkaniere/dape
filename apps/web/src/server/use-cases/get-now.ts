@@ -1,6 +1,6 @@
 import {
-  OUTLOOK_MONTHS, add, balanceOutlook, cashToday, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
-  statementOutlook, toEpochDays,
+  OUTLOOK_MONTHS, ZERO, add, balanceOutlook, cashToday, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
+  statementDepartures, statementOutlook, toEpochDays,
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, OutlookStep, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
 import { nextBill } from './bills/get-bills';
@@ -22,7 +22,7 @@ export interface StatementHighlight {
   referenceMonth: ReferenceMonth;
   statements: { cardName: string; closesAt: CivilDate; dueAt: CivilDate; paidWith: { type: 'fixed' | 'one_off' | 'variable'; day: number } | null }[];
   /** They leave in the same month and are no longer open, late ones included: they are part of `current`. */
-  closedStatements: { cardName: string; amount: Cents; dueAt: CivilDate; overdue: boolean }[];
+  closedStatements: { cardName: string; amount: Cents; dueAt: CivilDate; overdue: boolean; partlyPaid: boolean }[];
   ceiling: Cents;
   ceilingParts: StatementOutlook['ceilingParts'];
   /** Part of the ceiling that is an estimate of spending outside the card. */
@@ -92,6 +92,8 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
   const nameOf = cardNameIn(s);
   const isOpen = (cardId: string, month: ReferenceMonth): boolean => outlook.statements.some((o) => o.cardId === cardId && o.referenceMonth === month);
   const closed = leaving.filter((f) => f.closesAt < today && leavingMonth(f.dueAt, today) === outlook.referenceMonth && !isOpen(f.cardId, f.referenceMonth));
+  const departure = statementDepartures(s, nationalBankHolidays);
+  const paidOf = (f: UnpaidStatement): Cents => departure(f.cardId, f.referenceMonth)?.advance ?? ZERO;
   return {
     type: 'statement',
     referenceMonth: outlook.referenceMonth,
@@ -100,7 +102,7 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
       const type = s.incomes.find((i) => i.id === income?.incomeId)?.type;
       return { cardName: nameOf(cardId), closesAt, dueAt, paidWith: income === null || type === undefined ? null : { type, day: dayOf(income.date) } };
     }),
-    closedStatements: closed.map((f) => ({ cardName: nameOf(f.cardId), amount: f.owed, dueAt: f.dueAt, overdue: f.dueAt < today })),
+    closedStatements: closed.map((f) => ({ cardName: nameOf(f.cardId), amount: f.owed, dueAt: f.dueAt, overdue: f.dueAt < today, partlyPaid: paidOf(f) > 0 })),
     ceiling: outlook.ceiling,
     ceilingParts: outlook.ceilingParts,
     estimatedInCeiling: outlook.estimatedInCeiling,

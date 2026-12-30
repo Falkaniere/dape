@@ -28,7 +28,7 @@ describe('AboveCeiling', () => {
     expect(screen.getByText('Entra em fevereiro')).toBeInTheDocument();
   });
   it('with statements of more than one card, speaks of all of them', () => {
-    render(<AboveCeiling highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY, overdue: false }] }} />);
+    render(<AboveCeiling highlight={{ ...highlight, closedStatements: [{ cardName: 'Inter', amount: reais(10), dueAt: TODAY, overdue: false, partlyPaid: false }] }} />);
     expect(screen.getByText(/Se as faturas fecharem assim/)).toBeInTheDocument();
   });
   it('with a ceiling below zero, says that the month already lacks money without the statement', () => {

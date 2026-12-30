@@ -13,7 +13,7 @@ export function StatementDates({ highlight: { statements, closedStatements, dueD
   return (
     <div className="flex flex-col gap-1.5 text-[15px] leading-[1.35] text-muted">
       {statements.map((x) => <p key={`${x.cardName}-${x.closesAt}`} className="m-0">{several ? `${x.cardName}: f${datesOf(x)}` : `F${datesOf(x)}`}</p>)}
-      {closedStatements.map((x) => <p key={`${x.cardName}-${x.dueAt}`} className="m-0">{x.cardName}: já fechou em {shortBrl(x.amount)}. {x.overdue ? 'Venceu' : 'Vence'} {dayAndMonth(x.dueAt)}.</p>)}
+      {closedStatements.map((x) => <p key={`${x.cardName}-${x.dueAt}`} className="m-0">{x.cardName}: {x.partlyPaid ? 'já fechou e ainda faltam' : 'já fechou em'} {shortBrl(x.amount)}. {x.overdue ? 'Venceu' : 'Vence'} {dayAndMonth(x.dueAt)}.</p>)}
       {dueDateShortfall > 0 && (
         <p className="m-0 text-plum">No vencimento ainda faltam {shortBrl(dueDateShortfall)}: parte do dinheiro do mês só entra depois.</p>
       )}

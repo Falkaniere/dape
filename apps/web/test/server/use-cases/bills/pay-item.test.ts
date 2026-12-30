@@ -78,10 +78,10 @@ describe('handlePayItem', () => {
     await m.pay(partial);
     await m.pay({ ...partial, idempotency_key: uuid(12), amount_text: '150', settles: true });
     expect(m.inserted.map((t) => t.totalAmount)).toEqual([50000, 15000]);
-    expect(m.totals).toEqual([[STATEMENT, null], [STATEMENT, 65000]]);
+    expect(m.totals).toEqual([[STATEMENT, 65000]]);
     const full = build();
     await full.pay({ ...partial, amount_text: '700', settles: true });
-    expect(full.totals).toEqual([[STATEMENT, null]]);
+    expect(full.totals).toEqual([[STATEMENT, 70000]]);
   });
   it('a late statement of an older month can still be paid', async () => {
     const old = { id: STATEMENT, cardId: CARD, referenceMonth: '2026-10', closesAt: d('2026-10-03'), dueAt: d('2026-10-13'), reportedTotal: null };

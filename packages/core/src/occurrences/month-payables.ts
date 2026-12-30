@@ -5,7 +5,7 @@ import { calculatedStatements } from '../projection/effects';
 import { billPayments } from '../projection/project';
 import type { HolidaysByYear, Snapshot, TransactionSnapshot } from '../projection/snapshot';
 import { statementBreakdown, takeFrom } from '../statement/statement-breakdown';
-import { statementDepartures } from '../statement/statement-departures';
+import { paymentsAfterClosing, statementDepartures } from '../statement/statement-departures';
 import { leavingMonth, leavingStatements, unpaidStatements } from '../statement/unpaid-statements';
 import type { UnpaidStatement } from '../statement/unpaid-statements';
 import { ZERO, add, cents } from '../types/brands';
@@ -28,8 +28,10 @@ export interface Payable {
   openUntil: CivilDate | null;
   /** Part of a statement, or a whole installment, that belongs to someone else. */
   thirdParties: Cents;
-  /** Paid of a closed statement, without settling it. */
+  /** Paid of a closed statement up to today, without settling it. */
   alreadyPaid: Cents;
+  /** A partly paid statement whose rest the user can say is not owed. */
+  canSettle: boolean;
   /** A payment can be recorded. An installment leaves the account by itself; an open statement is not settled by a payment; a debt
    * payment counts in the month it is made, so next month's cannot be recorded ahead. */
   canPay: boolean;
@@ -64,7 +66,7 @@ function unpaidBills(s: Snapshot, month: ReferenceMonth, holidaysByYear: Holiday
   return s.bills.flatMap((b): Payable[] => {
     const occurrence = billOccurrence(b, month, payments, holidays);
     if (occurrence === null || occurrence.paid) return [];
-    return [{ kind: 'bill', id: b.id, name: b.description, referenceMonth: month, amount: occurrence.amount, dueAt: occurrence.due, accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canPay: true }];
+    return [{ kind: 'bill', id: b.id, name: b.description, referenceMonth: month, amount: occurrence.amount, dueAt: occurrence.due, accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canSettle: false, canPay: true }];
   });
 }
 
@@ -79,13 +81,14 @@ function dueStatements(s: Snapshot, today: CivilDate, month: ReferenceMonth, hol
   };
   const leaving = new Set(leavingStatements(s, today, holidaysByYear).map((f) => `${f.cardId}|${f.referenceMonth}`));
   const monthOf = (f: UnpaidStatement): ReferenceMonth => (leaving.has(`${f.cardId}|${f.referenceMonth}`) ? leavingMonth(f.dueAt, today) : referenceMonthOf(f.dueAt));
-  const departure = statementDepartures(s, holidaysByYear);
+  const paidUntilToday = (id: string | null): Cents =>
+    total(s.transactions.filter((t) => t.type === 'statement_payment' && id !== null && t.statementId === id && t.date <= today).map((t) => ({ amount: t.totalAmount })));
   return unpaidStatements(s, holidaysByYear).filter((f) => monthOf(f) === month).map((f) => {
     const open = f.closesAt >= today;
     return {
       kind: 'statement', id: f.statementId ?? f.cardId, name: s.cards.find((c) => c.id === f.cardId)?.name ?? '', referenceMonth: f.referenceMonth, amount: f.owed,
       dueAt: f.dueAt, accountId: f.accountId, openUntil: open ? f.closesAt : null, thirdParties: ofOthers(f),
-      alreadyPaid: open ? ZERO : (departure(f.cardId, f.referenceMonth)?.advance ?? ZERO), canPay: f.statementId !== null && !open,
+      alreadyPaid: open ? ZERO : paidUntilToday(f.statementId), canSettle: !open && f.statementId !== null && paymentsAfterClosing(s, f.statementId).length > 0, canPay: f.statementId !== null && !open,
     };
   });
 }
@@ -98,7 +101,7 @@ function accountInstallments(s: Snapshot, today: CivilDate, month: ReferenceMont
     : s.installments.filter((i) => i.transactionId === t.id).map((i) => ({ dueAt: i.dueAt ?? t.date, amount: i.amount }));
   return s.transactions.filter((t) => t.type === 'expense' && t.accountId !== null && inCash.has(t.accountId) && t.billId === null).flatMap((t) =>
     leaving(t).filter((i) => i.dueAt > today && referenceMonthOf(i.dueAt) === month).map(({ dueAt, amount }): Payable => ({
-      kind: 'installment', id: t.id, name: t.description, referenceMonth: month, amount, dueAt, accountId: t.accountId, openUntil: null, thirdParties: t.counterpart === null ? ZERO : amount, alreadyPaid: ZERO, canPay: false,
+      kind: 'installment', id: t.id, name: t.description, referenceMonth: month, amount, dueAt, accountId: t.accountId, openUntil: null, thirdParties: t.counterpart === null ? ZERO : amount, alreadyPaid: ZERO, canSettle: false, canPay: false,
     })));
 }
 
@@ -111,7 +114,7 @@ function plannedDebtPayments(s: Snapshot, today: CivilDate, month: ReferenceMont
     if (planned === 0) return [];
     return [{
       kind: 'debt', id: d.id, name: d.description, referenceMonth: month, amount: planned, dueAt: d.dueDay === null ? null : lastValidDay(month, d.dueDay),
-      accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canPay: month === current,
+      accountId: null, openUntil: null, thirdParties: ZERO, alreadyPaid: ZERO, canSettle: false, canPay: month === current,
     }];
   });
 }
