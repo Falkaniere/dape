@@ -543,7 +543,7 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 ## Correção: dias de um cartão que já tem compras (branch `fix/card-days`)
 
-- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-card-days.md`. Migração `0007` (uma policy e um grant de update em `installments.statement_id` e `installments.reference_month`); a aplicação em produção espera o sim de Jonatas.
+- **Status:** DONE (pedido avulso, fora do plano principal). Plano em `docs/superpowers/plans/2026-12-30-card-days.md`. Migração `0007` (uma policy e um grant de update em `installments.statement_id` e `installments.reference_month`); Jonatas autorizou a aplicação em produção em 2026-12-30, antes do merge.
 - **Comportamento:**
   - Em Contas, "Corrigir os dias de um cartão" troca o fechamento e o vencimento. Cada compra vai para a fatura em que teria entrado pela data dela, e as parcelas seguintes andam junto. A tela diz quantas compras mudaram de fatura.
   - Fatura com pagamento anotado depois do fechamento não muda: nem as datas, nem as compras. Compra lida de uma fatura do banco (também por foto), ou com o mês escolhido à mão, também fica.
