@@ -1,5 +1,5 @@
 import {
-  OUTLOOK_MONTHS, ZERO, add, balanceOutlook, cashToday, hasClosed, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
+  OUTLOOK_MONTHS, ZERO, add, balanceOutlook, cardPace, cashToday, hasClosed, leavingMonth, leavingStatements, monthIncome, nationalBankHolidays, paceEstimates, payingIncome, referenceMonthOf,
   statementDepartures, statementOutlook, toEpochDays,
 } from '@dape/core';
 import type { Cents, CivilDate, MissingData, OutlookStep, ReferenceMonth, Snapshot, SpendingEstimates, StatementOutlook, UnpaidStatement } from '@dape/core';
@@ -35,8 +35,8 @@ export interface StatementHighlight {
   perDay: Cents;
   /** They add up to `current`. `people` are the nicknames of the third parties. */
   parts: StatementOutlook['currentParts'];
-  /** Only when the estimate goes above the ceiling. */
-  pace: { cycles: number; excess: Cents; monthEnd: Cents } | null;
+  /** What the open statements usually take per day and how the month ends if it goes on; null without history. */
+  pace: { perDay: Cents; monthEnd: Cents } | null;
   cardsWithoutPace: string[];
   dueDateShortfall: Cents;
   /** The first month before the one of the statement that ends below zero: the ceiling says nothing about it. */
@@ -92,6 +92,12 @@ const monthEndOf = (step: OutlookStep): NowMonthEnd => ({
   referenceMonth: step.referenceMonth, endBalance: step.endBalance, estimate: add(step.parts.accountEstimate, step.parts.cardEstimate),
 });
 
+/** The daily habit of the cards with an open statement; one without history adds nothing and the screen names it. */
+function openPerDay(s: Snapshot, today: CivilDate, { statements }: StatementOutlook): Cents {
+  const open = new Set(statements.map((o) => o.cardId));
+  return add(...s.cards.filter((c) => open.has(c.id)).map((c) => cardPace(s, c, today, nationalBankHolidays)?.perDay ?? ZERO));
+}
+
 function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOutlook, estimates: SpendingEstimates, leaving: readonly UnpaidStatement[]): StatementHighlight {
   const step = outlook.steps.find((x) => x.referenceMonth === outlook.referenceMonth);
   if (!step) throw new Error('The statement is due outside the outlook');
@@ -119,7 +125,7 @@ function statementHighlight(s: Snapshot, today: CivilDate, outlook: StatementOut
     daysToClose: outlook.daysToClose,
     perDay: outlook.perDay,
     parts: outlook.currentParts,
-    pace: outlook.projected !== null && step.endBalance < 0 ? { cycles: estimates.cycles, excess: (-step.endBalance) as Cents, monthEnd: step.endBalance } : null,
+    pace: outlook.projected === null ? null : { perDay: openPerDay(s, today, outlook), monthEnd: step.endBalance },
     cardsWithoutPace: estimates.cardsWithoutPace.map(nameOf),
     dueDateShortfall: outlook.dueDateShortfall,
     monthShortfall: short === undefined ? null : monthEndOf(short),

@@ -1,3 +1,4 @@
+import { add, cents } from '@dape/core';
 import type { Cents, CivilDate } from '@dape/core';
 import type { Spending, SpendingItem } from '@/server/use-cases/spending/get-spending';
 import { joined } from '../joined';
@@ -25,6 +26,17 @@ export function headline({ categories }: Spending): string {
   if (categories.some((c) => c.ceiling !== null)) return 'Nenhuma categoria passou do teto';
   if (largest) return `${largest.label} é o que mais pesa`;
   return categories.some((c) => c.spent > 0) ? 'Falta dizer o que são seus gastos' : 'Nenhum gasto até agora';
+}
+
+/** Under the title: what still fits in total, and how much of it the categories above their ceiling already took. */
+export function leftInTotal({ left, categories, statements }: Spending): string | null {
+  if (left === null) return null;
+  const one = statements.length === 1;
+  if (left < 0) return `No total, ${one ? 'a fatura passou' : 'as faturas passaram'} ${shortBrl(cents(-left))} do teto.`;
+  const fits = `No total, ainda cabem ${shortBrl(left)} ${one ? 'nesta fatura' : 'nas faturas'}.`;
+  const over = categories.flatMap((c) => (c.left !== null && c.left < 0 ? [{ label: c.label, excess: cents(-c.left) }] : []));
+  if (over.length === 0) return fits;
+  return `${fits} Os ${shortBrl(add(...over.map((c) => c.excess)))} a mais saem do que era das outras categorias.`;
 }
 
 /** "Gastos R$ 2.512 + parcelas R$ 1.128 + de Irmão R$ 240 = fatura de R$ 3.880 até hoje" */

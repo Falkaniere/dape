@@ -23,13 +23,13 @@ describe('ListaMensagens', () => {
       <MessageList
         messages={[
           { id: 'm1', role: 'user', text: '<img src=x onerror=alert(1)> mercado 84,90', cards: [{ id: 'p1', messageId: 'm1', status: 'pending', transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null, category: null, counterpart: null, isToday: false, preview: null, balanceNote: null, correction: null }] },
-          { id: 'm2', role: 'assistant', text: 'Anotei. Está certo?', cards: [] },
+          { id: 'm2', role: 'assistant', text: 'Anotei. Anotar?', cards: [] },
         ]}
       />,
     );
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText(/onerror/)).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Proposta: Mercado' })).toBeInTheDocument();
-    expect(screen.getByText('Anotei. Está certo?')).toBeInTheDocument();
+    expect(screen.getByText('Anotei. Anotar?')).toBeInTheDocument();
   });
 });

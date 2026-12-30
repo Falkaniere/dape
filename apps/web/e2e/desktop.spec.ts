@@ -41,6 +41,23 @@ test('on a computer, the projection has the 12 months side by side', async ({ pa
   await page.screenshot({ path: 'test-results/outlook-1024.png', fullPage: true });
 });
 
+test('on a computer, the Conversa opens beside any screen and follows to the next one', async ({ page, context }) => {
+  await signInAsNewUser(context, brief.user);
+  await page.goto(`${BRIEF_URL}/outlook`);
+  const conversation = page.getByRole('complementary', { name: 'Conversa' });
+  await expect(conversation).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.getByRole('button', { name: 'Abrir conversa' }).click();
+  await expect(conversation.getByLabel('Mensagem')).toBeInViewport({ ratio: 1 });
+  expect(await overflow(page)).toBe(0);
+  await page.screenshot({ path: 'test-results/outlook-with-chat.png' });
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Contas' }).click();
+  await expect(page).toHaveURL(/\/accounts$/);
+  await expect(conversation.getByLabel('Mensagem')).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar conversa' }).click();
+  await expect(conversation).toBeHidden();
+});
+
 test('a phone that never gets wide has a single message field, in the Conversa', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await signInAsNewUser(context, brief.user);
@@ -67,14 +84,14 @@ test('on a computer, confirming in the Conversa beside Agora updates how much st
   await expect(headline).toHaveText('Ainda cabem R$ 323 nesta fatura');
   await expect(page.getByText('Entra em fevereiro')).toBeVisible();
   const conversation = page.getByRole('complementary', { name: 'Conversa' });
-  await expect(conversation.getByText('Depois disso, cabem R$ 238,10')).toBeVisible();
+  await expect(conversation.getByText('Anotando, ainda cabem R$ 238,10')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: 'test-results/now-desktop.png' });
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await overflow(page)).toBe(0);
   await expect(conversation.getByLabel('Mensagem')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/now-1024.png' });
-  await conversation.getByRole('button', { name: 'Está certo' }).click();
+  await conversation.getByRole('button', { name: 'Anotar' }).click();
   await expect(headline).toHaveText('Ainda cabem R$ 238,10 nesta fatura');
 
   await page.setViewportSize({ width: 1280, height: 800 });

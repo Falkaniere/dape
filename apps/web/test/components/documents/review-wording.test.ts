@@ -18,19 +18,19 @@ describe('itemDetail and duplicateInWords', () => {
     expect(itemDetail(reviewItem({ date: null }))).toBe('');
   });
   it('says why it may be a duplicate', () => {
-    expect(duplicateInWords({ type: 'same_document' })).toBe('Possível duplicata: mesmo valor, mesmo dia');
-    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: { description: 'Feira', date: civilDate('2026-12-20') } })).toBe('Possível duplicata: parece com “Feira”, de 20 dez, que já está no app');
-    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: null })).toBe('Possível duplicata: já há um lançamento parecido no app');
+    expect(duplicateInWords({ type: 'same_document' })).toBe('Possível repetição: mesmo valor, mesmo dia');
+    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: { description: 'Feira', date: civilDate('2026-12-20') } })).toBe('Possível repetição: parece com “Feira”, de 20 dez, que já está no app');
+    expect(duplicateInWords({ type: 'recorded', recordedAs: 't1|', similar: null })).toBe('Possível repetição: já há um lançamento parecido no app');
   });
 });
 
 describe('differenceInWords', () => {
   it('missing in the app, or more than the document', () => {
-    expect(differenceInWords(cents(4700), cents(0))).toEqual({ title: 'Pendência de R$ 47,00.', text: 'O app não ajusta números para fechar a conta. Pode ser uma linha que não li, uma tarifa ou juros.' });
-    expect(differenceInWords(cents(-4700), cents(0)).text).toBe('As linhas somam mais que o total. O app não ajusta números para fechar a conta. Pode ser um estorno que o app não desconta ou uma linha repetida.');
+    expect(differenceInWords(cents(4700), cents(0))).toEqual({ title: 'Pendência de R$ 47,00.', text: 'Não mudo nenhum valor para a soma bater. Pode ser uma linha que não li, uma tarifa ou juros.' });
+    expect(differenceInWords(cents(-4700), cents(0)).text).toBe('As linhas somam mais que o total. Não mudo nenhum valor para a soma bater. Pode ser um estorno que o app não desconta ou uma linha repetida.');
   });
   it('is explained when it is exactly what was unchecked', () => {
-    expect(differenceInWords(cents(1850), cents(1850)).text).toBe('É o que está nas linhas desmarcadas: o documento cobra, mas elas não vão para o app. O app não ajusta números para fechar a conta.');
+    expect(differenceInWords(cents(1850), cents(1850)).text).toBe('É o que está nas linhas desmarcadas: o documento cobra, mas elas não vão para o app. Não mudo nenhum valor para a soma bater.');
   });
 });
 

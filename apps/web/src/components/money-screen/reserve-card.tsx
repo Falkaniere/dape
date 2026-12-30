@@ -1,5 +1,6 @@
 import type { Reserve } from '@/server/use-cases/get-reserve';
 import { shortBrl } from '../money';
+import { BUTTON_CONTORNO } from '../styles';
 
 const LockIcon = () => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
@@ -22,7 +23,7 @@ function Amount({ reserve: { accounts, saved, goal } }: { reserve: Reserve }) {
 }
 
 /** The money kept aside, always apart from the balance (docs/redesign/screens/09-your-money.png). */
-export function ReserveCard({ reserve }: { reserve: Reserve }) {
+export function ReserveCard({ reserve, onMove }: { reserve: Reserve; onMove?: (() => void) | undefined }) {
   const { accounts, goal } = reserve;
   return (
     <section aria-labelledby="reserve-title" className="flex flex-col gap-2 rounded-2xl bg-sky p-[18px] text-base leading-[1.45]">
@@ -35,8 +36,8 @@ export function ReserveCard({ reserve }: { reserve: Reserve }) {
           ))}
         </ul>
       )}
-      <p className="m-0">{goal === null ? 'A meta aparece quando você cadastrar suas contas fixas.' : 'A meta é um mês de contas fixas.'} A reserva não entra na projeção: o app conta como se ela não existisse.</p>
-      {accounts.length > 0 && <p className="m-0 text-[14px] text-muted">Se você tirar dinheiro dela, o app pergunta antes e mostra o novo saldo.</p>}
+      <p className="m-0">{goal === null ? 'A meta aparece quando você cadastrar suas contas fixas.' : 'A meta é um mês de contas fixas.'} A projeção não conta com a reserva.</p>
+      {onMove && <button type="button" className={`${BUTTON_CONTORNO} mt-1 min-h-12 !rounded-xl bg-white`} onClick={onMove}>Usar ou guardar na reserva</button>}
     </section>
   );
 }

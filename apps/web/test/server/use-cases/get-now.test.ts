@@ -32,7 +32,7 @@ describe('getNow', () => {
       daysToClose: 12,
       perDay: 2691,
       parts: { spending: reais(2512), installments: reais(1128), thirdParties: reais(240), people: ['Irmão'] },
-      pace: { cycles: 3, excess: reais(889.75), monthEnd: reais(-889.75) },
+      pace: { perDay: reais(110.25), monthEnd: reais(-889.75) },
       cardsWithoutPace: [],
       dueDateShortfall: 0,
       monthShortfall: null,
@@ -49,9 +49,10 @@ describe('getNow', () => {
     expect(statementOf(aboveCeilingSnapshot)).toMatchObject({ current: reais(4610), left: reais(-407), perDay: 0 });
   });
 
-  it('has no pace warning when the month still ends well, or without history', () => {
+  it('gives the pace also when the month still ends well, and none without history', () => {
     const rich: Snapshot = { ...nowSnapshot, reportedBalances: nowSnapshot.reportedBalances.map((b) => ({ ...b, amount: reais(9000) })) };
-    expect(statementOf(rich).pace).toBeNull();
+    expect(statementOf(rich).pace).toMatchObject({ perDay: reais(110.25) });
+    expect(statementOf(rich).pace?.monthEnd).toBeGreaterThan(0);
     const fresh: Snapshot = { ...nowSnapshot, transactions: nowSnapshot.transactions.filter((t) => t.source !== 'pdf') };
     expect(statementOf(fresh)).toMatchObject({ pace: null, cardsWithoutPace: ['Cartão principal'] });
   });

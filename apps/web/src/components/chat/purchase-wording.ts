@@ -58,23 +58,30 @@ function comesBackLater({ turns }: BalanceImpact, without: BalanceImpact): boole
 /** The payment falls after the last month: the comparison did not see it. */
 const isUnseen = (o: PurchaseOption): boolean => o.firstMonth === null;
 
+/** Under the way of buying: that it is the app's example, or how the month of a later payment ends. */
+function noteOf({ kind, firstMonth }: PurchaseOption, { comparison, said, rate }: PurchaseSimulation): string | null {
+  const { from, later } = comparison;
+  if (kind === 'installments') return said !== null ? null : rate ? 'exemplo' : 'exemplo sem juros';
+  if (kind !== 'later') return null;
+  const ends = firstMonth === null ? null : `${monthFrom(from, firstMonth.referenceMonth)} termina ${firstMonth.endBalance < 0 ? 'em' : 'com'} ${shortBrl(firstMonth.endBalance)}`;
+  return [later === 'found' ? 'primeiro mês em que cabe' : null, ends].filter((x) => x !== null).join(', ') || null;
+}
+
 /** One row for not buying and one for each way of buying, in the order of the core: nothing is ranked. */
 export function purchaseRows(simulation: PurchaseSimulation): PurchaseRow[] {
   const { comparison } = simulation;
-  const { from, without, options, later } = comparison;
+  const { from, without, options } = comparison;
   return [
     { how: 'Sem a compra', note: 'para comparar', worst: worstInWords(without, from), back: backInWords(without, comparison), later: false },
     ...options.map((o): PurchaseRow => {
       if (isUnseen(o)) {
-        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta conta', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}`, later: false };
+        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta projeção', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}`, later: false };
       }
       const atOnce = o.turns.alreadyNegative && !without.turns.alreadyNegative ? 'fica negativo na hora; volta: ' : '';
       const kept = !o.worsens && o.lowest.endBalance < 0;
-      const ends = o.kind === 'later' && o.firstMonth !== null
-        ? `, e ${monthFrom(from, o.firstMonth.referenceMonth)} termina ${o.firstMonth.endBalance < 0 ? 'em' : 'com'} ${shortBrl(o.firstMonth.endBalance)}` : '';
       return {
-        how: howInWords(o, simulation), note: o.kind === 'later' && later === 'found' ? 'primeiro mês em que cabe' : null,
-        worst: kept ? { months: 'nenhum mês negativo piora', amount: null, negative: false } : worstInWords(o, from), back: `${atOnce}${backInWords(o, comparison)}${ends}`,
+        how: howInWords(o, simulation), note: noteOf(o, simulation),
+        worst: kept ? { months: 'não piora o negativo', amount: null, negative: false } : worstInWords(o, from), back: `${atOnce}${backInWords(o, comparison)}`,
         later: comesBackLater(o, without),
       };
     }),
@@ -94,14 +101,31 @@ function withoutInWords({ without: { turns }, from, until }: PurchaseComparison)
   return `Sem a compra, seu saldo já fica negativo ${end === turns.runsOut ? `em ${start}` : `de ${start} a ${monthFrom(from, end)}`}${again}.`;
 }
 
+/** Buying now worsens and waiting does not: each half is said. Null when it is not that clear a split. */
+function nowAgainstLater({ comparison: { from, without } }: PurchaseSimulation, seen: readonly PurchaseOption[]): string | null {
+  const now = seen.filter((o) => o.kind !== 'later');
+  const later = seen.find((o) => o.kind === 'later');
+  if (later === undefined || later.worsens || now.length === 0 || !now.every((o) => o.worsens)) return null;
+  const month = monthFrom(from, later.date.slice(0, 7) as ReferenceMonth);
+  return isNegative(without.turns)
+    ? `Comprando agora, os meses no negativo pioram. Em ${month}, não.`
+    : `Comprando agora, o saldo fica negativo. Em ${month}, nenhum mês fica negativo.`;
+}
+
 /** The answer in two sentences. Never yes or no: what it does to the balance. */
-export function purchaseLead({ comparison }: PurchaseSimulation): string {
+export function purchaseVerdict(simulation: PurchaseSimulation): { verdict: string; context: string } {
+  const { comparison } = simulation;
   const seen = comparison.options.filter((o) => !isUnseen(o));
   const worse = seen.filter((o) => o.worsens).length;
   const verdict = worse === 0 ? 'Nenhuma opção deixa o saldo negativo nem piora um mês que já é.'
     : worse === seen.length ? 'Em todas as opções, o saldo fica negativo ou pior do que já estava.'
-    : 'Depende de como e quando.';
-  return `${verdict} ${withoutInWords(comparison)}`;
+    : nowAgainstLater(simulation, seen) ?? 'Depende de como e quando.';
+  return { verdict, context: withoutInWords(comparison) };
+}
+
+export function purchaseLead(simulation: PurchaseSimulation): string {
+  const { verdict, context } = purchaseVerdict(simulation);
+  return `${verdict} ${context}`;
 }
 
 /** What the user said, what the app assumed and what is estimated. */
@@ -112,9 +136,10 @@ export function purchaseNotes({ comparison, amount, said, rate, estimate }: Purc
   const lastInstallment = plan?.firstMonth ? addMonths(plan.firstMonth.referenceMonth, plan.nInstallments - 1) : null;
   const last = monthFrom(comparison.from, comparison.until);
   return [
-    { label: 'Fato', text: `preço de ${shortBrl(amount)}${said !== null && times !== null ? ` em ${plan?.nInstallments}x` : ''}${interest}, como você disse.` },
+    { label: 'Fato', text: `o preço de ${shortBrl(amount)}${said !== null && times !== null ? ` em ${plan?.nInstallments}x` : ''}${interest}, que você disse.` },
     ...(times === null || (said !== null && interest !== '') ? [] : [{
-      label: said === null ? 'Exemplo' : 'Atenção', text: `${times}${interest === '' ? ' é sem juros' : interest}. Confirme as parcelas com a loja.`,
+      label: said === null ? 'Exemplo' : 'Atenção',
+      text: `${said === null && interest === '' ? `${plan?.nInstallments}x sem juros` : `${times}${interest === '' ? ' é sem juros' : interest}`}. Confirme as parcelas com a loja.`,
     }]),
     ...(lastInstallment !== null && lastInstallment > comparison.until ? [{ label: 'Depois', text: `as parcelas vão até ${monthFrom(comparison.from, lastInstallment)}, além desta conta.` }] : []),
     ...(comparison.later === 'none' ? [{ label: 'Mais tarde', text: `à vista, essa compra não cabe em nenhum mês até ${last} sem faltar dinheiro.` }] : []),
@@ -129,9 +154,11 @@ export function purchaseNotes({ comparison, amount, said, rate, estimate }: Purc
 
 /** The whole comparison as text: what stays in the conversation after the table is gone. */
 export function purchaseText(simulation: PurchaseSimulation): string {
-  const rows = purchaseRows(simulation).map(({ how, worst, back }) => {
+  const rows = purchaseRows(simulation).map(({ how, note, worst, back }, i) => {
     const lowest = worst.amount === null ? worst.months : `pior mês ${worst.months}, ${worst.amount}`;
-    return `${how}: ${lowest}. Volta ao azul: ${back}.`;
+    // The first row is the comparison itself: its note says nothing outside the table.
+    const extra = i === 0 || note === null ? '' : ` ${note.charAt(0).toUpperCase()}${note.slice(1)}.`;
+    return `${how}: ${lowest}. Volta ao azul: ${back}.${extra}`;
   });
   return [purchaseLead(simulation), ...rows, ...purchaseNotes(simulation).map(({ label, text }) => `${label}: ${text}`)].join('\n');
 }

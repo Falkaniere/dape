@@ -153,6 +153,19 @@ describe('confirmProposal', () => {
     expect(m.confirmed.map((c) => c[0])).toEqual(['p1', 'p2']);
   });
 
+  it('a purchase said to be of someone else on the review becomes money they owe, whole', async () => {
+    const m = build({ p1: {} });
+    await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false, counterpart: 'Bia' });
+    expect(m.counterparts).toEqual(['Bia']);
+    expect(m.receivables).toEqual([{ id: expect.any(String), counterpartId: 'terceiro-1', transactionId: 'id-1', amount: null }]);
+  });
+
+  it('only a purchase can be of someone else', async () => {
+    const m = build({ p1: { data: { ...baseData, type: 'income' } } });
+    await confirmProposal(m.dep, TX, 'p1', { confirmAnyway: false, counterpart: 'Bia' });
+    expect(m.receivables).toEqual([]);
+  });
+
   it('a receivables proposal is not confirmed on its own', async () => {
     const m = build({ p2: { data: { ...baseData, kind: 'receivables', transactionProposalId: 'p1' } } });
     expect((await confirmProposal(m.dep, TX, 'p2', { confirmAnyway: false })).type).toBe('unavailable');

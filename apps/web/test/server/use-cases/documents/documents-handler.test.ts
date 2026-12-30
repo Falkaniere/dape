@@ -90,6 +90,12 @@ describe('handleBatchReopening', () => {
     expect((await handleBatchDecision(dep, { batchId: UUID, body: lost, credentials: cred })).status).toBe(409);
   });
 
+  it('a name that is empty or longer than the column is a 422', async () => {
+    const decide = (nickname: string) => handleBatchDecision(build(), { batchId: UUID, body: { mode: 'selected', ids: [UUID], third_parties: [{ proposal_id: UUID, nickname }] }, credentials: cred });
+    expect((await decide('   ')).status).toBe(422);
+    expect((await decide('a'.repeat(61))).status).toBe(422);
+  });
+
   it('a line that may be something registered is a 409 with the question; an unreadable answer is a 422', async () => {
     const dep = build();
     const data = { type: 'expense', totalAmount: 5000, amount: 5000, date: '2027-01-04', description: 'Pix', paymentMethodId: 'acc', paymentMethodType: 'account', installments: 1, linkId: null, nicknameCounterpart: null, documentInstallment: null, source: 'pdf' };

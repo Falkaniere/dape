@@ -11,16 +11,16 @@ const show = (over: Partial<typeof groceries> = {}, onOpen = vi.fn()) => render(
 describe('CategoryRow', () => {
   it('above the ceiling, says it in words besides the color', () => {
     show();
-    expect(screen.getByRole('button')).toHaveAccessibleName('Mercado R$ 1.180 de R$ 1.100 R$ 80 acima');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Mercado R$ 1.180 de R$ 1.100 R$ 80 acima do teto');
     expect(screen.getByText(/acima/).className).toMatch(/text-alert/);
   });
-  it('within, says what still fits; red is only for above', () => {
+  it('within, says how far below the ceiling, in neutral; red is only for above', () => {
     show({ spent: reais(290), ceiling: reais(380), left: reais(90) });
-    expect(screen.getByText('Cabem mais R$ 90').className).not.toMatch(/alert/);
+    expect(screen.getByText('R$ 90 abaixo do teto').className).not.toMatch(/alert|green/);
   });
   it('nothing spent and exactly at the ceiling', () => {
     show({ spent: reais(0), ceiling: reais(150), left: reais(150) });
-    expect(screen.getByText('Nada gasto. Cabem mais R$ 150')).toBeInTheDocument();
+    expect(screen.getByText('Nada gasto. R$ 150 abaixo do teto')).toBeInTheDocument();
     show({ spent: reais(150), ceiling: reais(150), left: reais(0) });
     expect(screen.getByText('Chegou no teto')).toBeInTheDocument();
   });

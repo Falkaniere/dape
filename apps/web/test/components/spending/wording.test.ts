@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { civilDate } from '@dape/core';
-import { dayHeading, headline, itemDetail, matches, periodInWords, totalInWords } from '@/components/spending/wording';
+import { dayHeading, headline, itemDetail, leftInTotal, matches, periodInWords, totalInWords } from '@/components/spending/wording';
 import { TODAY, itemOf, reais, spendingView as view } from '../../fixtures/spending-view';
 
 const only = (n: number) => ({ ...view, categories: view.categories.slice(0, n) });
@@ -9,6 +9,15 @@ const category = (label: string, spent: number, ceiling: number | null) => ({
 });
 
 describe('spending wording', () => {
+  it('under the title: what fits in total, and who used the room of the others', () => {
+    expect(leftInTotal(view)).toBe('No total, ainda cabem R$ 323 nesta fatura. Os R$ 142 a mais saem do que era das outras categorias.');
+    expect(leftInTotal({ ...view, categories: [category('A', 3, 2)] })).toBe('No total, ainda cabem R$ 323 nesta fatura. Os R$ 1 a mais saem do que era das outras categorias.');
+    expect(leftInTotal({ ...view, categories: ['A', 'B', 'C', 'D'].map((l) => category(l, 2, 1)) })).toContain('a mais saem do que era das outras categorias');
+    expect(leftInTotal({ ...view, categories: [category('A', 1, 2)] })).toBe('No total, ainda cabem R$ 323 nesta fatura.');
+    expect(leftInTotal({ ...view, left: reais(-407) })).toBe('No total, a fatura passou R$ 407 do teto.');
+    expect(leftInTotal({ ...view, left: null })).toBeNull();
+    expect(leftInTotal({ ...view, categories: [], statements: [...view.statements, ...view.statements] })).toBe('No total, ainda cabem R$ 323 nas faturas.');
+  });
   it('the headline names who passed the ceiling', () => {
     expect(headline(view)).toBe('Mercado e Comer fora passaram do teto');
     expect(headline(only(1))).toBe('Mercado passou do teto');

@@ -91,12 +91,12 @@ function joinNames(plans: readonly InstallmentPlan[]): string {
   return `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}`;
 }
 
-/** "Em junho caem R$ 848 por mês" */
+/** "A partir de junho, você paga R$ 848 a menos por mês" */
 export function reliefHeadline({ relief, ranges }: Bills['installments'], today: ReferenceMonth): string {
   const [only] = ranges;
   if (relief === null || only === undefined) return 'Parcelas';
   const month = monthFrom(today, relief.referenceMonth);
-  return `Em ${month} caem ${shortBrl(relief.amount)} por mês`;
+  return `A partir de ${month}, você paga ${shortBrl(relief.amount)} a menos por mês`;
 }
 
 export function reliefDetail({ relief, byMonth, remainingAmount }: Bills['installments'], today: ReferenceMonth): string {
@@ -109,10 +109,12 @@ export function reliefDetail({ relief, byMonth, remainingAmount }: Bills['instal
   return `${ends}${when} as parcelas somam ${shortBrl(first.amount)}; falta pagar ${shortBrl(remainingAmount)}.`;
 }
 
-/** "Parcela 6 de 10. Acaba em maio." */
-export function planDetail({ nextNumber, count, remaining, endsAt }: InstallmentPlan, today: ReferenceMonth): string {
-  const month = monthFrom(today, endsAt);
-  return remaining === 1 ? `Última parcela, em ${month}.` : `Parcela ${nextNumber} de ${count}. Acaba em ${month}.`;
+/** "6 de 10 já cobradas" and "Faltam 4, acaba em maio". Charged is not paid: only the user says a statement was paid. */
+export function planProgress({ count, remaining, endsAt }: InstallmentPlan, today: ReferenceMonth): { charged: string; left: string } {
+  return {
+    charged: `${count - remaining} de ${count} já cobradas`,
+    left: `${remaining === 1 ? 'Falta' : 'Faltam'} ${remaining}, acaba em ${monthFrom(today, endsAt)}`,
+  };
 }
 
 /** "Janeiro a maio", or only "Janeiro" */

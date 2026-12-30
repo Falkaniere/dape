@@ -35,10 +35,12 @@ const bodyPaymentMethod = z.strictObject({ payment_method_id: z.string().regex(U
 const bodyPaid = z.strictObject({ pay_on: z.iso.date().optional() });
 const chosenLines = z.array(z.string().regex(UUID)).max(MAX_CHOSEN_LINES);
 const registryAnswers = z.array(z.strictObject({ proposal_id: z.string().regex(UUID), registry: registryAnswerSchema })).max(MAX_CHOSEN_LINES);
+/** As long as the column of the nickname takes. */
+const thirdParties = z.array(z.strictObject({ proposal_id: z.string().regex(UUID), nickname: z.string().trim().min(1).max(60) })).max(MAX_CHOSEN_LINES);
 const bodyDecide = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('all') }),
   z.strictObject({ mode: z.literal('discard') }),
-  z.strictObject({ mode: z.literal('selected'), ids: chosenLines, acknowledged_duplicates: chosenLines.optional(), registry_answers: registryAnswers.optional() }),
+  z.strictObject({ mode: z.literal('selected'), ids: chosenLines, acknowledged_duplicates: chosenLines.optional(), registry_answers: registryAnswers.optional(), third_parties: thirdParties.optional() }),
 ]);
 
 /** POST /api/documents/:id/process. An AI failure is 200 with `type: failure` (the screen opens the manual form). */
@@ -67,7 +69,7 @@ export async function handleBatchDecision(
   const body = bodyDecide.safeParse(req.body);
   if (!body.success) return { status: 422, body: { error: { field: 'mode', message: 'Escolha confirmar todas, confirmar selecionadas ou descartar.' } } };
   const decision: Decision = body.data.mode === 'selected'
-    ? { mode: 'selected', ids: body.data.ids, acknowledgedDuplicates: body.data.acknowledged_duplicates, registryAnswers: body.data.registry_answers && new Map(body.data.registry_answers.map((a) => [a.proposal_id, a.registry])) }
+    ? { mode: 'selected', ids: body.data.ids, acknowledgedDuplicates: body.data.acknowledged_duplicates, registryAnswers: body.data.registry_answers && new Map(body.data.registry_answers.map((a) => [a.proposal_id, a.registry])), thirdParties: body.data.third_parties && new Map(body.data.third_parties.map((x) => [x.proposal_id, x.nickname])) }
     : body.data;
   const r = await decideBatch(dep.decision, claims, req.batchId, decision);
   if (r.type === 'new_duplicates') return { status: 409, body: { error: { field: 'duplicates', message: NEW_DUPLICATES }, items: r.items } };

@@ -19,6 +19,11 @@ describe('OutlookWideTable', () => {
     expect(cells('Saldo no fim')[1]?.className).toMatch(/text-alert/);
     expect(cells('Saldo no fim')[0]?.className).not.toMatch(/text-alert/);
   });
+  it('beside the Conversa it scrolls instead of squeezing the numbers into each other', () => {
+    render(<OutlookWideTable steps={view.steps} marks={view.marks} index={0} onSelect={() => undefined} />);
+    expect(screen.getByRole('table').className).toContain('min-w-[920px]');
+    expect(screen.getByRole('table').parentElement?.className).toContain('overflow-x-auto');
+  });
   it('a month of another year says which', () => {
     const steps = view.steps.map((s, i) => (i === 11 ? { ...s, referenceMonth: '2028-01' as typeof s.referenceMonth } : s));
     render(<OutlookWideTable steps={steps} marks={view.marks} index={0} onSelect={() => undefined} />);

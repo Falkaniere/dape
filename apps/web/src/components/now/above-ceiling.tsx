@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { cents } from '@dape/core';
+import { cents, formatBrl } from '@dape/core';
+import type { Cents } from '@dape/core';
 import type { StatementHighlight } from '@/server/use-cases/get-now';
 import { weekdayAndDay } from '../day-wording';
 import { shortBrl } from '../money';
 import { HATCHED_ALERT } from '../styles';
-import { CeilingDetail } from './ceiling-detail';
 import { CeilingEstimate } from './ceiling-estimate';
 import { WarningIcon } from './icons';
 import { amountSize, monthName, statementNoun } from './wording';
@@ -32,11 +32,35 @@ function ExcessBar({ ceiling, excess }: { ceiling: number; excess: number }) {
   );
 }
 
+/** How the month ends from here: with nothing else bought and, with a history, going on as usual. */
+function MonthEndComparison({ highlight: { left, pace, referenceMonth, statements } }: { highlight: StatementHighlight }) {
+  const month = monthName(referenceMonth);
+  const lastClosing = statements.map((x) => x.closesAt).sort().at(-1);
+  const column = (label: string, amount: Cents) => (
+    <div className="flex flex-col">
+      <span className="text-[14px] text-muted">{label}</span>{' '}
+      <strong className={`font-heading text-[22px] whitespace-nowrap ${amount < 0 ? 'text-alert' : ''}`}>{shortBrl(amount)}</strong>
+    </div>
+  );
+  return (
+    <div className="flex flex-col rounded-2xl border border-line bg-white px-4 py-3">
+      <p className="m-0 text-base font-bold">{month.charAt(0).toUpperCase() + month.slice(1)} termina em</p>
+      <div className="grid grid-cols-2 gap-3 pt-1">
+        {column('Se não gastar mais', left)}
+        {pace !== null && column('Se continuar assim', pace.monthEnd)}
+      </div>
+      {pace !== null && lastClosing !== undefined && (
+        <p className="m-0 pt-2 text-[14px] leading-[1.35] text-muted">
+          O ritmo é uma estimativa: cerca de {formatBrl(pace.perDay).replace(/,00$/, '')} por dia até {weekdayAndDay(lastClosing)}.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Agora when the statement passed the ceiling (docs/redesign/screens/02-now-above-ceiling.png). */
 export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
   const excess = cents(-highlight.left);
-  const month = monthName(highlight.referenceMonth);
-  const lastClosing = highlight.statements.map((x) => x.closesAt).sort().at(-1);
   return (
     <div className="flex flex-col gap-[18px]">
       <div className="flex flex-col gap-1 bg-alert px-5 pt-3.5 pb-[18px] text-white lg:mx-5 lg:rounded-2xl">
@@ -48,15 +72,11 @@ export function AboveCeiling({ highlight }: { highlight: StatementHighlight }) {
       </div>
       <div className="flex flex-col gap-3.5 px-5">
         {highlight.ceiling >= 0 && <ExcessBar ceiling={highlight.ceiling} excess={excess} />}
-        <p className="m-0 text-lg leading-[1.4]">
-          {statementNoun(highlight).one ? 'Se a fatura fechar' : 'Se as faturas fecharem'} assim, {month} termina em <strong className="whitespace-nowrap text-alert">{shortBrl(highlight.left)}</strong>.
-          {lastClosing !== undefined && ` Cada real gasto no cartão antes de ${weekdayAndDay(lastClosing)}, aumenta essa falta.`}
-        </p>
+        <MonthEndComparison highlight={highlight} />
         <CeilingEstimate highlight={highlight} />
         <Link href="/spending" className="flex min-h-13 items-center justify-center rounded-xl bg-plum px-4 text-[17px] font-bold text-white no-underline">Ver o que está pesando</Link>
         {/* On a computer the Conversa is already beside. */}
-        <Link href="/chat" className="flex lg:hidden min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Planejar {month} na conversa</Link>
-        <CeilingDetail highlight={highlight} />
+        <Link href="/chat?ask=cover" className="flex lg:hidden min-h-11 items-center self-center text-base text-plum underline underline-offset-[3px]">Perguntar como cobrir os {shortBrl(excess)}</Link>
       </div>
     </div>
   );

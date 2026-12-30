@@ -8,6 +8,7 @@ import type { ProposalsHandlerDependencies } from './use-cases/proposals/proposa
 import { TransactionsRepositoryDrizzle } from './adapters/db/transactions-repository-drizzle';
 import { ProposalsRepositoryDrizzle } from './adapters/db/proposals-repository-drizzle';
 import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
+import type { MoveReserveDependencies } from './use-cases/registry/move-reserve';
 import type { CardDaysDependencies } from './use-cases/registry/correct-card-days';
 import { CardDaysRepositoryDrizzle } from './adapters/db/card-days-repository-drizzle';
 import type { ConsentDependencies } from './use-cases/ai/handle-consent';
@@ -49,6 +50,11 @@ export function proposalsHandlerDependencies(): ProposalsHandlerDependencies {
     proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: new SnapshotRepositoryDrizzle(),
   };
   return proposalsDependencies;
+}
+
+export function moveReserveDependencies(): MoveReserveDependencies {
+  const base = handlerDependencies();
+  return { executor: base.executor, verifier: base.verifier, operation: base.operation, clock: base.clock, ids: base.ids, repo: base.repo, snapshot: new SnapshotRepositoryDrizzle() };
 }
 
 export function cardDaysDependencies(): CardDaysDependencies {

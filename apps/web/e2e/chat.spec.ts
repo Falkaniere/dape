@@ -32,18 +32,18 @@ test('an expense shows its statement and what fits afterwards, and a purchase is
   await signInAsNewUser(context, brief.user);
   await page.goto(`${BRIEF_URL}/chat`);
   const header = page.locator('main header');
-  await expect(header).toContainText('Cabem R$ 323');
+  await expect(header).toContainText('Ainda cabem R$ 323');
   const card = page.getByRole('article', { name: 'Proposta: Mercado' });
   await expect(card).toContainText('Entra na que vence em 5 de fevereiro');
-  await expect(card).toContainText('Depois disso, cabem R$ 238,10');
+  await expect(card).toContainText('Anotando, ainda cabem R$ 238,10');
   await expect(card).toContainText('Mercado fica R$ 164,90 acima do teto.');
   expect((await card.getByRole('combobox', { name: 'Categoria' }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.screenshot({ path: 'test-results/chat-transaction.png' });
-  await card.getByRole('button', { name: 'Está certo' }).click();
+  await card.getByRole('button', { name: 'Anotar' }).click();
   await expect(card.getByText('Anotado.')).toBeVisible();
   await page.screenshot({ path: 'test-results/chat-recorded.png' });
-  await expect(header).toContainText('Cabem R$ 238,10');
+  await expect(header).toContainText('Ainda cabem R$ 238,10');
 
   // The AI is not called: the route answers what the orchestrator would, with the numbers of the core.
   const simulation = tvSimulation();

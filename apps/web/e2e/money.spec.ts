@@ -29,6 +29,16 @@ test('Seu dinheiro shows the balance and the reserve apart; taking from the rese
   await expect(reserve).toContainText('R$ 2.500 de R$ 5.100');
   await expect(headline).toHaveText('R$ 1.245 na conta hoje');
 
+  await reserve.getByRole('button', { name: 'Usar ou guardar na reserva' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Usar ou guardar na reserva' });
+  await sheet.getByLabel('Valor, em reais').fill('400');
+  await expect(sheet.getByRole('row', { name: /Reserva fica com/ })).toContainText('R$ 2.100');
+  await expect(sheet.getByRole('row', { name: /Conta fica com/ })).toContainText('R$ 1.645');
+  await page.screenshot({ path: 'test-results/reserve-move.png' });
+  await sheet.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(reserve).toContainText('R$ 2.100 de R$ 5.100');
+  await expect(headline).toHaveText('R$ 1.645 na conta hoje');
+
   await page.goto(`${BRIEF_URL}/reserve`);
   await expect(page).toHaveURL(/\/money$/);
 });

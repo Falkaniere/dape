@@ -164,6 +164,13 @@ describe('decideBatch: lines that may be something registered', () => {
     const r = await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, registryAnswers: new Map() });
     expect(r).toMatchObject({ type: 'registry_questions', items: [{ proposalId: 'p0', registered: null }, { proposalId: 'p1', registered: { id: bill } }] });
   });
+  it('a chosen line said to be of someone else is confirmed with their name', async () => {
+    const m = withRent();
+    const names: string[] = [];
+    Object.assign(m.dep.confirmation.transactions, { findOrCreateCounterpart: async (_tx: Tx, nickname: string) => (names.push(nickname), 'c1'), insertReceivable: async () => undefined });
+    expect(await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, thirdParties: new Map([['p1', 'Bia']]) })).toMatchObject({ confirmed: 1 });
+    expect(names).toEqual(['Bia']);
+  });
   it('a page opened before the question existed records apart, as it did', async () => {
     const m = withRent();
     expect(await decideBatch(m.dep, CLAIMS, 'l1', selected)).toMatchObject({ type: 'decided', confirmed: 1 });

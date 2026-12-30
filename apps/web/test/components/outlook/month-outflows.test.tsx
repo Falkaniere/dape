@@ -10,6 +10,11 @@ describe('MonthOutflows', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('Abril: saem R$ 8.620');
     expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Contas fixas fato 5.100', 'Parcelas fato 1.128', 'Outros gastos do cartão, no ritmo atual estimativa 2.392']);
   });
+  it('inside the table, lists the lines without repeating the total of the row', () => {
+    render(<MonthOutflows step={view.steps[3]!} inline />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
   it('a month without outflows says so', () => {
     const none = Object.fromEntries(Object.keys(view.steps[0]!.parts).map((k) => [k, reais(0)])) as never;
     render(<MonthOutflows step={{ ...view.steps[3]!, outflows: reais(0), parts: none }} />);

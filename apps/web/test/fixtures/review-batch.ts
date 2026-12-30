@@ -3,7 +3,7 @@ import type { BatchView } from '@/server/use-cases/documents/batch-view';
 import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 
 export const reviewItem = (over: Partial<ItemBatch> = {}): ItemBatch => ({
-  proposalId: 'p1', status: 'pending', description: 'Supermercado', date: civilDate('2026-12-18'), amount: cents(28760), installment: null, missing: [], duplicate: null, registered: null, checkedByDefault: true, ...over,
+  proposalId: 'p1', status: 'pending', description: 'Supermercado', date: civilDate('2026-12-18'), amount: cents(28760), installment: null, missing: [], duplicate: null, registered: null, canBeThirdParty: true, checkedByDefault: true, ...over,
 });
 
 /** The first lines of docs/redesign/screens/08-document-review.png, with a total R$ 47,00 above them. */

@@ -136,7 +136,11 @@ export async function confirmProposal(
   tx: Tx,
   proposalId: string,
   /** `linkMonth`: the month a bill payment is for, when it is not the one it was paid in. `registry`: the answer to `registered`. */
-  options: { confirmAnyway: boolean; category?: string | undefined; linkMonth?: ReferenceMonth; registry?: RegistryAnswer | undefined },
+  options: {
+    confirmAnyway: boolean; category?: string | undefined; linkMonth?: ReferenceMonth; registry?: RegistryAnswer | undefined;
+    /** Said on the review of a document: the purchase is this person's, who owes it whole. */
+    counterpart?: string | undefined;
+  },
 ): Promise<ConfirmationResult> {
   const proposal = await dep.proposals.lock(tx, proposalId);
   if (!proposal) return { type: 'not_found' };
@@ -184,6 +188,12 @@ export async function confirmProposal(
   const settledFor = totalWhenSettled(transaction, snapshot);
   if (settledFor !== null) await dep.transactions.setReportedTotal(tx, settledFor.statementId, settledFor.total);
   await dep.proposals.markConfirmed(tx, proposalId, transactionId);
+
+  if (options.counterpart !== undefined && d.type === 'expense') {
+    const counterpartId = await dep.transactions.findOrCreateCounterpart(tx, options.counterpart, dep.ids());
+    await dep.transactions.insertReceivable(tx, { id: dep.ids(), counterpartId, transactionId, amount: null });
+    return { type: 'confirmed', transactionId, ...(linked !== undefined && { linked }) };
+  }
 
   for (const sibling of await dep.proposals.siblingReceivables(tx, proposalId)) {
     const siblingData = proposalDataSchema.parse(sibling.data);

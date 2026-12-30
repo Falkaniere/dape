@@ -16,7 +16,7 @@ test('Contas shows what is due and what ends, and a payment can be recorded and 
   await page.goto(`${BRIEF_URL}/accounts`);
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('R$ 430 ainda vencem em janeiro');
-  await expect(page.getByRole('heading', { name: 'Em junho caem R$ 848 por mês' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A partir de junho, você paga R$ 848 a menos por mês' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.screenshot({ path: 'test-results/bills.png', fullPage: true });
 

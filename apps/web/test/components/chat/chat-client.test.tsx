@@ -39,6 +39,16 @@ describe('ConversaCliente', () => {
     expect(screen.getByText('m2')).toBeInTheDocument();
   });
 
+  it('opens with the question already written and says so until it is sent', async () => {
+    const send = vi.fn(async () => ndjson({ type: 'response' }));
+    render(<ChatClient messages={[]} paymentMethods={paymentMethods} send={send} draft={{ text: 'Como cubro R$ 407 em fevereiro?', note: 'A fatura passou R$ 407 do teto.' }} />);
+    expect(screen.getByText('A fatura passou R$ 407 do teto.')).toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('A fatura passou R$ 407 do teto.')).not.toBeInTheDocument();
+  });
+
   it('sends the text to /api/chat, reads the last NDJSON line and reloads from the database', async () => {
     const send = vi.fn(async () => ndjson({ type: 'processing' }, { type: 'response', text: 'Anotei.', proposalIds: ['p1'], userMessageId: 'm1' }));
     const user = userEvent.setup();

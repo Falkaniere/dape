@@ -27,6 +27,15 @@ describe('CampoMensagem', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  it('starts with a written message, which is only sent by the user', async () => {
+    const onSend = vi.fn();
+    render(<MessageField onSend={onSend} initialText="Como cubro R$ 407 em fevereiro?" />);
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('Como cubro R$ 407 em fevereiro?');
+    expect(onSend).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onSend).toHaveBeenCalledWith('Como cubro R$ 407 em fevereiro?');
+  });
+
   it('limita o tamanho a 2.000 caracteres', () => {
     render(<MessageField onSend={vi.fn()} />);
     expect(screen.getByLabelText('Mensagem')).toHaveAttribute('maxlength', '2000');

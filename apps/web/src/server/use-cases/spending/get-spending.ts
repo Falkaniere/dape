@@ -1,5 +1,6 @@
 import {
-  accountSpendingLines, add, categoryTotals, cents, formatBrDate, formatBrl, nationalBankHolidays, openSpending, referenceMonthOf, statementBreakdown,
+  OUTLOOK_MONTHS, accountSpendingLines, add, categoryTotals, cents, formatBrDate, formatBrl, nationalBankHolidays, openSpending, paceEstimates, referenceMonthOf,
+  statementBreakdown, statementOutlook,
 } from '@dape/core';
 import type { AccountSpendingLine, CategoryTotal, Cents, CivilDate, ReferenceMonth, Snapshot, StatementLine } from '@dape/core';
 import { NO_CATEGORY, categoryLabel, categoryOptions } from '@/categories';
@@ -51,6 +52,8 @@ export interface Spending {
   month: ReferenceMonth;
   statements: { cardName: string; closesAt: CivilDate }[];
   categories: SpendingCategory[];
+  /** What still fits under the ceiling of the statements, as in Agora; null without a card or while it cannot be calculated. */
+  left: Cents | null;
   people: SpendingPerson[];
   /** owed = spending + installments + third parties − advance */
   totals: { spending: Cents; installments: Cents; thirdParties: Cents; advance: Cents; owed: Cents };
@@ -130,6 +133,7 @@ export function getSpending(s: Snapshot, ceilings: readonly CategoryCeiling[], t
   const month = referenceMonthOf(today);
   const open = openSpending(s, today, nationalBankHolidays);
   const fromAccounts = accountSpendingLines(s, month);
+  const outlook = open.statements.length > 0 ? statementOutlook(s, today, paceEstimates(s, today, OUTLOOK_MONTHS)) : null;
   const basis = open.statements.length > 0 ? 'statement' : 'month';
   const lines: readonly Line[] = basis === 'statement' ? open.lines : fromAccounts;
   const breakdown = statementBreakdown(lines);
@@ -142,6 +146,7 @@ export function getSpending(s: Snapshot, ceilings: readonly CategoryCeiling[], t
     statements: open.statements
       .map((o) => ({ cardName: s.cards.find((card) => card.id === o.cardId)?.name ?? '', closesAt: o.closesAt }))
       .sort((a, b) => (a.closesAt < b.closesAt ? -1 : 1)),
+    left: outlook?.type === 'complete' ? outlook.left : null,
     categories: categoryTotals(lines, chosen).map(({ category, ...total }) => ({ id: category, label: category === null ? NO_CATEGORY : categoryLabel(category), ...total })),
     people: peopleOf(s, shownIds, breakdown.thirdParties, month),
     totals: {

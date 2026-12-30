@@ -17,9 +17,9 @@ function Bar({ spent, ceiling }: { spent: number; ceiling: number }) {
 }
 
 function Verdict({ spent, left }: { spent: number; left: NonNullable<SpendingCategory['left']> }) {
-  if (left < 0) return <span className="flex items-center gap-1.5 text-[14px] font-bold text-alert"><span aria-hidden="true">↑</span>{shortBrl(Math.abs(left) as typeof left)} acima</span>;
+  if (left < 0) return <span className="flex items-center gap-1.5 text-[14px] font-bold text-alert"><span aria-hidden="true">↑</span>{shortBrl(Math.abs(left) as typeof left)} acima do teto</span>;
   if (left === 0) return <span className="text-[15px]">Chegou no teto</span>;
-  return <span className="text-[14px] text-green">{spent <= 0 && 'Nada gasto. '}Cabem mais {shortBrl(left)}</span>;
+  return <span className="text-[14px] text-muted">{`${spent <= 0 ? 'Nada gasto. ' : ''}${shortBrl(left)} abaixo do teto`}</span>;
 }
 
 /** One category. Tapping it sets the ceiling; what is not classified yet asks to be. */

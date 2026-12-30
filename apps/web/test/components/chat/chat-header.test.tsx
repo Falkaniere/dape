@@ -8,7 +8,7 @@ import { reais } from '../../fixtures/now-snapshot';
 it('goes back to Agora and says how much still fits', () => {
   const { container } = render(<ChatHeader left={reais(323)} />);
   expect(screen.getByRole('link', { name: 'Voltar para Agora' })).toHaveAttribute('href', '/now');
-  expect(container).toHaveTextContent('Cabem R$ 323');
+  expect(container).toHaveTextContent('Ainda cabem R$ 323');
 });
 it('above the ceiling, the words say it, not only the color', () => {
   const { container } = render(<ChatHeader left={reais(-407)} />);

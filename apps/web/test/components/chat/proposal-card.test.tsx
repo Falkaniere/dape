@@ -34,7 +34,7 @@ describe('CartaoProposta', () => {
     expect(row('Fatura')).toHaveTextContent('Entra na que vence em 5 de fevereiro');
     expect(row('Quando')).toBeNull();
     expect(row('O que foi')).toBeNull();
-    expect(screen.getByText('Depois disso, cabem R$ 238,10')).toBeInTheDocument();
+    expect(screen.getByText('Anotando, ainda cabem R$ 238,10')).toBeInTheDocument();
     expect(screen.getByText('Mercado fica R$ 164,90 acima do teto.')).toBeInTheDocument();
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Lazer');
     expect(screen.queryByText(/acima do teto/)).toBeNull();
@@ -45,7 +45,7 @@ describe('CartaoProposta', () => {
     const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1' }));
     render(<ProposalCard card={card({ balanceNote: 'O saldo fica como está.' })} send={send} />);
     expect(screen.getByText('O saldo fica como está.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Está certo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar' }));
     expect(await screen.findByText('Anotado.')).toBeInTheDocument();
     expect(screen.getByText('O saldo fica como está.')).toBeInTheDocument();
   });
@@ -65,7 +65,7 @@ describe('CartaoProposta', () => {
   it('without an amount: warns that the amount is missing and does not let it confirm', () => {
     render(<ProposalCard card={card({ amount: null })} />);
     expect(screen.getByText('Falta o valor.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Está certo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anotar' })).toBeDisabled();
   });
 
   it('shows amount, date and payment method with the two paths', () => {
@@ -74,16 +74,16 @@ describe('CartaoProposta', () => {
     expect(screen.getByText('R$ 84,90')).toBeInTheDocument();
     expect(row('Quando')).toHaveTextContent('5 de janeiro');
     expect(row('Conta')).toHaveTextContent('Conta Itaú');
-    expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Anotar' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Corrigir' })).toBeEnabled();
   });
 
-  it('"Está certo" confirms with Idempotency-Key and then offers Undo', async () => {
+  it('"Anotar" confirms with Idempotency-Key and then offers Undo', async () => {
     const send = vi.fn<typeof fetch>(async () => json(201, { transaction_id: 'L1' }));
     const onChange = vi.fn();
     const user = userEvent.setup();
     render(<ProposalCard card={card()} send={send} onChange={onChange} />);
-    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar' }));
     const [url, init] = send.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/proposals/p1/confirm');
     expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('chave-1');
@@ -101,7 +101,7 @@ describe('CartaoProposta', () => {
     const user = userEvent.setup();
     render(<ProposalCard card={card()} send={send} />);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'Comer fora');
-    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar' }));
     expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ confirm_anyway: false, category: 'restaurantes' });
     expect(await screen.findByText('Anotado.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Categoria' })).toBeNull();
@@ -129,7 +129,7 @@ describe('CartaoProposta', () => {
     const user = userEvent.setup();
     render(<ProposalCard card={card()} paymentMethods={paymentMethods} send={send} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: 'Corrigir' }));
-    expect(screen.queryByRole('button', { name: 'Está certo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Anotar' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('O que foi')).toHaveValue('Mercado');
     expect(screen.getByLabelText('Conta ou cartão')).toHaveValue('c1');
     expect(screen.getByLabelText('Quando (opcional)')).toHaveValue('05/01/2027');
@@ -153,7 +153,7 @@ describe('CartaoProposta', () => {
     render(<ProposalCard card={card()} paymentMethods={paymentMethods} send={send} />);
     await user.click(screen.getByRole('button', { name: 'Corrigir' }));
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Anotar' })).toBeEnabled();
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -174,7 +174,7 @@ describe('CartaoProposta', () => {
     const send = vi.fn<typeof fetch>(async () => json(409, { error: { message: 'x' }, suspicions: ['Mercado 84,90 em 05/01.'] }));
     const user = userEvent.setup();
     render(<ProposalCard card={card()} send={send} />);
-    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Parece que isso já foi lançado');
     send.mockResolvedValueOnce(json(201, { transaction_id: 'L2' }));
     await user.click(screen.getByRole('button', { name: 'Lançar mesmo assim' }));
@@ -186,9 +186,9 @@ describe('CartaoProposta', () => {
     const send = vi.fn<typeof fetch>(async () => json(409, { error: { message: 'x' }, matches: [match] }));
     const user = userEvent.setup();
     render(<ProposalCard card={card()} send={send} />);
-    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Você já cadastrou a renda Salário');
-    expect(screen.queryByRole('button', { name: 'Está certo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anotar' })).toBeNull();
     send.mockResolvedValueOnce(json(201, { transaction_id: 'L2' }));
     await user.click(screen.getByRole('button', { name: 'Não, é outra entrada' }));
     expect(JSON.parse((send.mock.calls[1]?.[1] as RequestInit).body as string)).toEqual({ confirm_anyway: false, registry: 'apart' });
@@ -197,7 +197,7 @@ describe('CartaoProposta', () => {
 
   it('without an amount it cannot confirm; an already confirmed proposal shows Undo; an expired one is unavailable', () => {
     const a = render(<ProposalCard card={card({ amount: null })} />);
-    expect(screen.getByRole('button', { name: 'Está certo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anotar' })).toBeDisabled();
     a.unmount();
     const b = render(<ProposalCard card={card({ status: 'confirmed', transactionId: 'L1' })} />);
     expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();

@@ -7,6 +7,7 @@ import type { CategoryOption } from '@/categories';
 import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { DocumentBusyContext } from '../documents/document-busy';
+import type { Draft } from './cover-draft';
 import { MessageField } from './message-field';
 import type { MessageFieldHandle } from './message-field';
 import { MessageList } from './message-list';
@@ -33,9 +34,11 @@ interface Props {
   send?: typeof fetch;
   /** Painel aberto pelo clipe (foto ou PDF). */
   attachment?: ReactNode;
+  /** A question left written for the user. */
+  draft?: Draft;
 }
 
-export function ChatClient({ messages, paymentMethods, categoryOptions, send = (...a) => fetch(...a), attachment }: Props) {
+export function ChatClient({ messages, paymentMethods, categoryOptions, send = (...a) => fetch(...a), attachment, draft }: Props) {
   const router = useRouter();
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -44,6 +47,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
   // Only for this visit: the table is not stored, the text that says the same is.
   const [drawn, setDrawn] = useState<Record<string, DrawnAnswer>>({});
   const field = useRef<MessageFieldHandle>(null);
+  const [sent, setSent] = useState(false);
   const [attachmentAberto, setAttachmentAberto] = useState(false);
   const [documentBusy, setDocumentBusy] = useState(false);
 
@@ -54,6 +58,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
   }, [messages.length, pending, failure]);
 
   async function onSend(text: string) {
+    setSent(true);
     setThinking(true);
     setPending(text);
     setFailure(null);
@@ -82,6 +87,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-end gap-2.5 px-4 pt-2 pb-4">
         <MessageList messages={messages} paymentMethods={paymentMethods} drawn={drawn} {...(categoryOptions && { categoryOptions })} onChange={() => router.refresh()} />
+        {draft !== undefined && !sent && <p className="m-0 max-w-[300px] self-start rounded-[18px_18px_18px_4px] border border-line bg-white px-4 py-3 leading-[1.4]">{draft.note}</p>}
         {latest !== undefined && <SimulationChips simulation={latest} onSend={(t) => void onSend(t)} onStart={(t) => field.current?.start(t)} disabled={thinking} />}
         {pending !== null && <p className="max-w-[270px] self-end rounded-[18px_18px_4px_18px] bg-plum px-4 py-3 leading-[1.4] whitespace-pre-wrap text-white">{pending}</p>}
         {thinking && <p role="status" className="self-start text-muted">Pensando…</p>}
@@ -102,6 +108,7 @@ export function ChatClient({ messages, paymentMethods, categoryOptions, send = (
         )}
         <MessageField
           ref={field}
+          {...(draft && { initialText: draft.text })}
           onSend={(t) => void onSend(t)} disabled={thinking} waiting={documentBusy ? 'Lendo o documento…' : null}
           {...(attachment !== undefined ? { onAnexar: () => setAttachmentAberto((a) => !a), attachmentAberto } : {})}
         />

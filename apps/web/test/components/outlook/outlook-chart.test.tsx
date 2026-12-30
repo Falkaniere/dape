@@ -21,6 +21,12 @@ describe('OutlookChart', () => {
     render(<OutlookChart outlook={view} label="resumo" onSelect={vi.fn()} />);
     expect(screen.queryByText('5.870')).toBeNull();
   });
+  it('says where today is, draws the other scenario lighter and marks the chosen month', () => {
+    const { container } = render(<OutlookChart outlook={view} label="resumo" onSelect={vi.fn()} chosen={7} />);
+    expect(screen.getByText('hoje')).toBeInTheDocument();
+    expect(container.querySelector('[data-scenario]')).toHaveAttribute('stroke', '#8A6372');
+    expect(Number(container.querySelector('[data-chosen]')?.getAttribute('x'))).toBeGreaterThan(200);
+  });
   it('touching a step chooses the month', () => {
     const onSelect = vi.fn();
     const { container } = render(<OutlookChart outlook={view} label="resumo" onSelect={onSelect} />);

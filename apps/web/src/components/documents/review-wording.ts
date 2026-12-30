@@ -8,7 +8,7 @@ import { shortBrl } from '../money';
 import { fullMonth } from '../months';
 
 const FIRST_LINES = 5;
-const NO_ADJUSTMENT = 'O app não ajusta números para fechar a conta.';
+const NO_ADJUSTMENT = 'Não mudo nenhum valor para a soma bater.';
 
 type Document = Pick<BatchView, 'source' | 'statementMonth'>;
 
@@ -28,9 +28,9 @@ export function itemDetail({ date, installment }: ItemBatch): string {
 }
 
 export function duplicateInWords(duplicate: PossibleDuplicate): string {
-  if (duplicate.type === 'same_document') return 'Possível duplicata: mesmo valor, mesmo dia';
-  if (duplicate.similar === null) return 'Possível duplicata: já há um lançamento parecido no app';
-  return `Possível duplicata: parece com “${duplicate.similar.description}”, de ${dayAndShortMonth(duplicate.similar.date)}, que já está no app`;
+  if (duplicate.type === 'same_document') return 'Possível repetição: mesmo valor, mesmo dia';
+  if (duplicate.similar === null) return 'Possível repetição: já há um lançamento parecido no app';
+  return `Possível repetição: parece com “${duplicate.similar.description}”, de ${dayAndShortMonth(duplicate.similar.date)}, que já está no app`;
 }
 
 /** "É Aluguel, a conta de R$ 800 que você cadastrou para 20 de janeiro?" */

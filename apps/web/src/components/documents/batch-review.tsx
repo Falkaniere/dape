@@ -1,12 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { cents, checkDocument, formatBrl } from '@dape/core';
+import { add, cents, checkDocument, formatBrl } from '@dape/core';
 import type { Cents } from '@dape/core';
 import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 import type { BatchView } from '@/server/use-cases/documents/batch-view';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
+import { shortBrl } from '../money';
 import type { RegistryReply } from '../registry-question';
 import { BUTTON_CONTORNO, BUTTON_TEXT } from '../styles';
 import { ReviewLine } from './review-line';
@@ -36,6 +37,7 @@ interface Selected {
   ids: string[];
   acknowledged_duplicates: string[];
   registry_answers: { proposal_id: string; registry: RegistryReply }[];
+  third_parties?: { proposal_id: string; nickname: string }[];
 }
 const sameQuestion = (a: ItemReview, b: ItemReview | undefined): boolean => a.registered?.id === b?.registered?.id && a.registered?.reference_month === b?.registered?.reference_month;
 const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -48,6 +50,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
   const [items, setItems] = useState(batch.items);
   const [checked, setChecked] = useState(() => checkedByDefault(batch.items));
   const [answers, setAnswers] = useState<ReadonlyMap<string, RegistryReply>>(new Map());
+  const [owners, setOwners] = useState<ReadonlyMap<string, string>>(new Map());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -130,8 +133,24 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
       list.current?.querySelector<HTMLInputElement>(`[data-line="${unanswered}"] input[type=radio]`)?.focus();
       return setError(others.length === 0 ? 'Falta responder a pergunta de 1 linha marcada.' : `Falta responder a pergunta de ${others.length + 1} linhas marcadas.`);
     }
+    // A name typed and not saved would leave the purchase counted as the user's.
+    const draft = [...(list.current?.querySelectorAll<HTMLInputElement>('input[data-owner-draft]') ?? [])].find((e) => e.value.trim() !== '');
+    if (draft !== undefined) {
+      draft.focus();
+      return setError('Salve ou apague o nome de quem é a compra.');
+    }
     const registry = questions.flatMap((id) => { const reply = answers.get(id); return reply === undefined ? [] : [{ proposal_id: id, registry: reply }]; });
-    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry });
+    const thirdParties = [...owners].filter(([id]) => checked.has(id)).map(([id, nickname]) => ({ proposal_id: id, nickname }));
+    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry, ...(thirdParties.length > 0 && { third_parties: thirdParties }) });
+  }
+
+  function setOwner(id: string, owner: string | null) {
+    setOwners((current) => {
+      const next = new Map(current);
+      if (owner === null) next.delete(id);
+      else next.set(id, owner);
+      return next;
+    });
   }
 
   function checkNow() {
@@ -143,19 +162,21 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
   const lines = items.map((i) => ({ amount: i.amount, checked: checked.has(i.proposalId), recordedAs: i.duplicate?.type === 'recorded' ? i.duplicate.recordedAs : null }));
   const check = checkDocument({ total: batch.documentTotal, carried: batch.carried, lines });
   const pending = check.difference !== null && check.difference !== 0;
+  const thirdPartySum = add(...items.flatMap((i) => (i.amount !== null && checked.has(i.proposalId) && owners.has(i.proposalId) ? [i.amount] : [])));
   const visible = showAll ? items : visibleItems(items);
   const hidden = items.length - visible.length;
   const unchecked = items.length - checked.size;
   return (
     <section aria-labelledby="title-review" className="flex flex-col">
       <h2 id="title-review" className="m-0 pb-2.5 font-heading text-[28px] leading-[1.1] font-bold text-balance">{reviewTitle({ ...batch, items })}</h2>
-      <p className="m-0 pb-4 text-base leading-[1.4] text-muted">Desmarque o que estiver repetido ou não for seu.</p>
+      <p className="m-0 pb-4 text-base leading-[1.4] text-muted">Desmarque só o que estiver repetido. Se a compra é de outra pessoa, diga de quem: você ainda deve ao banco.</p>
       {batch.warnings.map((w) => <p key={w} className="m-0 mb-3 rounded-xl bg-sky-2 px-3.5 py-2.5 text-[15px] leading-[1.4]">{w}</p>)}
       <ul ref={list} tabIndex={-1} aria-label="Linhas do documento" className="m-0 list-none scroll-mt-16 lg:scroll-mt-36 p-0">
         {visible.map((item) => (
           <ReviewLine
             key={item.proposalId} item={item} checked={checked.has(item.proposalId)} answer={answers.get(item.proposalId)} onToggle={() => toggle(item.proposalId)}
             onAnswer={(answer) => setAnswers((current) => new Map(current).set(item.proposalId, answer))}
+            owner={owners.get(item.proposalId)} onOwner={(owner) => setOwner(item.proposalId, owner)}
           />
         ))}
       </ul>
@@ -165,15 +186,15 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
         </button>
       )}
       <div className="flex flex-col gap-3 pt-6">
-        <ReviewTotals batch={batch} check={check} />
+        <ReviewTotals batch={batch} check={check} thirdPartySum={thirdPartySum} />
         {pending ? (
           <>
-            <div className="flex gap-2.5">
-              <button type="button" className={`${BUTTON_CONTORNO} min-h-12 flex-1 bg-white !px-2 disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>Deixar pendente</button>
-              <Button className="min-h-12 flex-1 px-2" disabled={busy} onClick={checkNow}>Conferir agora</Button>
-            </div>
+            <button type="button" className={`${BUTTON_CONTORNO} min-h-12 bg-white !px-3 disabled:opacity-50`} disabled={busy || checked.size === 0} onClick={recordChecked}>
+              Anotar {checked.size} e deixar uma pendência de {shortBrl(cents(Math.abs(check.difference as Cents)))}
+            </button>
+            <Button className="min-h-12" disabled={busy} onClick={checkNow}>Revisar as linhas</Button>
             <p className="m-0 text-[15px] leading-[1.4] text-muted">
-              {checked.size === 0 ? 'Marque ao menos uma linha para anotar.' : `“Deixar pendente” anota ${linesInWords(checked.size)}. A pendência aparece em Gastos até ser resolvida.`}
+              {checked.size === 0 ? 'Marque ao menos uma linha para anotar.' : 'A pendência aparece em Gastos até ser resolvida.'}
             </p>
           </>
         ) : (

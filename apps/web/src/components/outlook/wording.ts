@@ -44,10 +44,10 @@ export function missingFromEstimate({ hasPace, cardsWithoutPace, cardsOutsideBal
   ].filter((n) => n !== null);
 }
 
-/** "Se parar no teto nesta fatura: volta ao azul em junho" */
+/** "Se não passar do teto nesta fatura: volta ao azul em junho" */
 export function scenarioInWords({ balances, turns, aboveCeiling, oneStatement, cardName }: CeilingScenario): string {
   const where = !oneStatement ? 'nestas faturas' : cardName === null ? 'nesta fatura' : `na fatura de ${cardName}`;
-  const what = aboveCeiling ? `Se não gastar mais nada ${where}` : `Se parar no teto ${where}`;
+  const what = aboveCeiling ? `Se não gastar mais nada ${where}` : `Se não passar do teto ${where}`;
   const [step] = balances;
   if (!step) return what;
   if (!turns.alreadyNegative && turns.runsOut === null) return `${what}: o dinheiro não acaba`;

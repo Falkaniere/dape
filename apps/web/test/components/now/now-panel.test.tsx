@@ -27,7 +27,7 @@ describe('NowPanel', () => {
   it('within the ceiling: how much still fits, the warning, the dates, the balance and the next bill', () => {
     show(nowSnapshot);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ainda cabem R$ 323 nesta fatura');
-    expect(screen.getByText(/No ritmo atual/)).toBeInTheDocument();
+    expect(screen.getByText(/Se continuar assim/)).toBeInTheDocument();
     expect(screen.getByText(/Fecha segunda, 25 de janeiro/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Saldo hoje/ })).toHaveTextContent('R$ 1.245');
   });
@@ -36,16 +36,17 @@ describe('NowPanel', () => {
     expect(screen.getByText('Vai faltar dinheiro em janeiro').closest('[data-group=context]')).not.toBeNull();
     expect(screen.queryByText('Dentro do teto')).not.toBeInTheDocument();
   });
-  it('the warning opens the second group, before the dates', () => {
+  it('the pace goes right under the number; the sum of the ceiling opens the second group, before the dates', () => {
     show(nowSnapshot);
-    const group = screen.getByText(/No ritmo atual/).closest('[data-group=context]');
-    expect(group).toContainElement(screen.getByText(/Fecha segunda, 25 de janeiro/));
+    const group = screen.getByText(/Fecha segunda, 25 de janeiro/).closest('[data-group=context]');
+    expect(group).toContainElement(screen.getAllByText('Teto da fatura')[0] as HTMLElement);
+    expect(group).not.toContainElement(screen.getByText(/Se continuar assim/));
     expect(group).not.toContainElement(screen.getByRole('heading', { level: 2 }));
   });
-  it('above the ceiling: what passed, without the pace warning', () => {
+  it('above the ceiling: what passed, without the card of who is within it', () => {
     show(aboveCeilingSnapshot);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Passou R$ 407 do teto desta fatura');
-    expect(screen.queryByText(/No ritmo atual/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Você costuma gastar')).not.toBeInTheDocument();
   });
   it('records an expense in a sheet, with the card already chosen, and updates the screen', async () => {
     const send = show(nowSnapshot);
@@ -64,7 +65,7 @@ describe('NowPanel', () => {
   });
   it('without a card: what is missing, and adding it from there', async () => {
     show({ ...nowSnapshot, cards: [], transactions: [], installments: [], statements: [] });
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Falta o seu cartão para saber quanto cabe');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Cadastre seu cartão para ver quanto cabe');
     expect(screen.queryByRole('button', { name: 'Lançar gasto' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar cartão' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Dia que a fatura fecha');

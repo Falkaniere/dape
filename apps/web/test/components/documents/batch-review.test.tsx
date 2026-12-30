@@ -21,6 +21,42 @@ const batch = (over: Partial<BatchForReview> = {}): BatchForReview => reviewBatc
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 describe('BatchReview', () => {
+  it('a line bought for someone else is sent with their name, stays in the total and can be taken back', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 1, discarded: 2, discrepancy: null }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch()} send={send} />);
+    expect(screen.getByText('Desmarque só o que estiver repetido. Se a compra é de outra pessoa, diga de quem: você ainda deve ao banco.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'De outra pessoa: POSTO' }));
+    await user.type(screen.getByLabelText('De quem é?'), '  seu irmão ');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByText('De outra pessoa: seu irmão. Entra no total da fatura, não nos seus gastos.')).toBeInTheDocument();
+    expect(screen.getByText('inclui R$ 200,00 de outras pessoas')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anotar 1 lançamento' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({ ids: ['p1'], third_parties: [{ proposal_id: 'p1', nickname: 'seu irmão' }] });
+  });
+
+  it('does not record while a name is typed and not saved: the purchase would count as the user\'s', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 1, discarded: 2, discrepancy: null }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch()} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'De outra pessoa: POSTO' }));
+    await user.type(screen.getByLabelText('De quem é?'), 'Ana');
+    await user.click(screen.getByRole('button', { name: 'Anotar 1 lançamento' }));
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Salve ou apague o nome de quem é a compra.');
+    expect(screen.getByLabelText('De quem é?')).toHaveFocus();
+  });
+
+  it('"É minha" takes the name back', async () => {
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch()} />);
+    await user.click(screen.getByRole('button', { name: 'De outra pessoa: POSTO' }));
+    await user.type(screen.getByLabelText('De quem é?'), 'Bia{Enter}');
+    await user.click(screen.getByRole('button', { name: 'É minha: POSTO' }));
+    expect(screen.queryByText(/de outras pessoas/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'De outra pessoa: POSTO' })).toBeInTheDocument();
+  });
+
   it('duplicate and incomplete line start unchecked; the incomplete one cannot be checked', () => {
     render(<BatchReview batch={batch()} />);
     expect(screen.getByRole('checkbox', { name: /POSTO/ })).toBeChecked();
@@ -36,23 +72,23 @@ describe('BatchReview', () => {
     render(<BatchReview batch={reviewBatch()} send={send} />);
     expect(screen.getByRole('heading', { name: 'Li 5 linhas da fatura de dezembro' })).toBeInTheDocument();
     expect(screen.getByText('Pendência de R$ 47,00.')).toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: /Possível duplicata/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Possível repetição/ }));
     expect(screen.getByText('Pendência de R$ 28,50.')).toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: /Possível duplicata/ }));
-    expect(screen.queryByRole('button', { name: /Anotar/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Deixar pendente' }));
+    await user.click(screen.getByRole('checkbox', { name: /Possível repetição/ }));
+    expect(screen.queryByRole('button', { name: /^Anotar \d+ lançamento/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Anotar 4 e deixar uma pendência de R$ 47' }));
     expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toEqual({ mode: 'selected', ids: ['p1', 'p2', 'p3', 'p5'], acknowledged_duplicates: [], registry_answers: [] });
     expect(await screen.findByRole('status')).toHaveTextContent('4 lançamentos anotados e 1 linha fora. Ficou uma pendência de R$ 47,00, que aparece em Gastos até ser resolvida.');
   });
 
-  it('"Conferir agora" shows every line and goes to the list, recording nothing', async () => {
+  it('"Revisar as linhas" shows every line and goes to the list, recording nothing', async () => {
     const send = vi.fn<typeof fetch>();
     const items = Array.from({ length: 44 }, (_, i) => reviewItem({ proposalId: `p${i}`, description: `Compra ${i}` }));
     const user = userEvent.setup();
     render(<BatchReview batch={reviewBatch({ items })} send={send} />);
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Mostrar as outras 39 linhas' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Conferir agora' }));
+    await user.click(screen.getByRole('button', { name: 'Revisar as linhas' }));
     expect(screen.getAllByRole('checkbox')).toHaveLength(44);
     expect(screen.getByRole('list', { name: 'Linhas do documento' })).toHaveFocus();
     expect(send).not.toHaveBeenCalled();

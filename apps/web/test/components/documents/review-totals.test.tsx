@@ -24,6 +24,11 @@ describe('ReviewTotals', () => {
     expect(screen.queryByText('Diferença')).toBeNull();
   });
 
+  it('says how much of the checked lines is of other people', () => {
+    render(<ReviewTotals batch={batch()} check={check(0)} thirdPartySum={cents(18000)} />);
+    expect(screen.getByText('inclui R$ 180,00 de outras pessoas')).toBeInTheDocument();
+  });
+
   it('without a total, says there is nothing to check against', () => {
     render(<ReviewTotals batch={batch({ documentTotal: null, source: 'spreadsheet' })} check={check(null)} />);
     expect(screen.getByText('A planilha não traz um total para conferir com a soma.')).toBeInTheDocument();

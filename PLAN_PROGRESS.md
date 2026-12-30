@@ -711,3 +711,65 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Comportamento:** `/` leva para `/now`. Antes, quem estava com a sessão aberta via um 404; sem sessão, continua indo para `/sign-in`.
 - **DoD verificado:** o e2e novo falhou com o 404 e passou com a correção; lint, typecheck, testes unitários, build e `navigation.spec.ts`.
 - **Arquivos e testes:** `src/app/page.tsx` (`test/app/page.test.ts`), `e2e/navigation.spec.ts`.
+
+## Telas mais claras, parte 1: Agora e Gastos (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** Agora dentro do teto mostra um cartão com o ritmo ("Você gasta" × "Para caber") e como o mês terminaria; sem histórico, só o que cabe e o link para enviar a fatura. Acima do teto compara "Se parar hoje" × "No ritmo atual" e abre a Conversa com a pergunta escrita. Gastos diz o total que ainda cabe e usa "abaixo do teto" em tom neutro.
+- **DoD verificado:** testes unitários, typecheck, lint, test:db e e2e de Agora, Gastos, computador, tour e bloqueios de lançamento.
+- **Arquivos e testes:** `packages/core/src/statement/spending-pace.ts` (`perDay`), `get-now.ts`, `get-spending.ts`, `get-conversation.ts`, `components/now/*` (`pace-card.tsx` substitui `pace-warning.tsx`), `components/spending/*`, `components/chat/{cover-draft.ts,chat-client.tsx,message-field.tsx}`, `app/(app)/chat/*`, cada um com seu teste.
+- **Decisões:** "Para caber" continua dividindo pelos dias até o fechamento contando hoje, e "Você gasta" é a mediana por dia; no limite, os dois podem diferir por um dia. Com um mês anterior negativo, o cartão não elogia. O valor da pergunta não vai na URL.
+- **SOLID:** números calculados no core e nos casos de uso; componentes só apresentam.
+- **Aberto:** não testado em aparelho real.
+
+## Telas mais claras, parte 2: Conferir fatura (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** cada compra marcada pode ser dita "De outra pessoa": continua no total da fatura e vira um valor a receber, fora dos gastos do usuário. A soma diz quanto é de outras pessoas. Textos novos: "Possível repetição", "Anotar N e deixar R$ X pendentes", "Revisar as linhas".
+- **DoD verificado:** testes unitários (13 falhavam sem a implementação), typecheck, lint e e2e de revisão de documento, importação e fatura atrasada.
+- **Arquivos e testes:** `confirm-proposal.ts` (`counterpart`), `decide-batch.ts`, `documents-handler.ts` (`third_parties`), `batch-items.ts` (`canBeThirdParty`), `components/documents/{line-owner,review-line,review-totals,batch-review,review-wording}`, cada um com seu teste.
+- **Decisões:** a pessoa deve a compra inteira (`amount` nulo), inclusive as parcelas. O nome tem até 60 letras, o limite da coluna. Sem migração.
+- **SOLID:** a regra de quem pode ser de terceiro vem do caso de uso; `line-owner.tsx` só pergunta o nome.
+- **Aberto:** não testado com PDF real.
+
+## Telas mais claras, parte 3: Contas, Projeção e resposta de compra (pedido avulso, fora do plano principal)
+
+- **Status:** `DONE` (aguarda revisão para merge)
+- **Comportamento:** Contas mostra um bloco por parcela e "Faltam N, acaba em mês"; o título diz quanto se paga a menos. Na Projeção do celular o mês abre embaixo da própria linha, a renda igual em todos os meses vira uma frase, e o gráfico marca "hoje" e o mês escolhido. A resposta de compra começa por "Agora, piora o buraco. Em <mês>, não piora nenhum mês negativo." quando é esse o caso.
+- **DoD verificado:** testes unitários, typecheck, lint e e2e de Contas, Projeção, computador, conversa, lançamento manual, acerto do mês, navegação e tour.
+- **Arquivos e testes:** `components/bills/{installments-section,wording}`, `components/outlook/{outlook-table,outlook-panel,outlook-chart,outlook-layout,month-outflows}`, `components/chat/{purchase-card,purchase-wording}`, cada um com seu teste.
+- **Decisões:** o desenho dizia "pagas"; o app diz "já cobradas", porque nada é marcado como pago sem o usuário confirmar. "Sem a TV" do desenho continua "Sem a compra": o app não guarda o nome do item.
+- **Aberto:** resposta de compra não testada com a IA real.
+
+
+## Telas claras, parte 4: reserva e botão da Conversa (pedido avulso, fora do plano principal)
+
+**Status:** DONE
+
+**Comportamento:** em Seu dinheiro, "Usar ou guardar dinheiro" abre uma folha com o valor e mostra onde a reserva e a conta ficam antes de confirmar; os dois saldos de hoje são gravados juntos. No computador, toda tela tem o botão "Abrir conversa"/"Fechar conversa"; a Conversa começa aberta só em Agora e a escolha acompanha a navegação.
+
+**DoD verificado:** testes unitários, typecheck e lint; e2e `money`, `desktop`, `tour`, `navigation`, `now`, `launch-blockers`, `chat`, `chat-correction`, `first-run`; screenshots conferidos. Os testes novos foram escritos junto com o código e depois vistos falhar sem ele.
+
+**Arquivos e testes:** `use-cases/registry/move-reserve.ts`, `app/api/reserve/move`, `composition.ts`; `components/money-screen/{move-reserve,reserve-card,money-panel}.tsx`; `components/chat/{chat-dock,conversation-panel}.tsx`, `app-header.tsx`, `outlook-wide-table.tsx`, `app/(app)/{layout.tsx,conversation-beside.tsx}`, `now/page.tsx`. Sem teste próprio: `route.ts`, `layout.tsx` e `composition.ts` (só ligação; cobertos pelos e2e).
+
+**Decisões:** o servidor calcula os dois saldos a partir do que cada conta tem hoje, nunca o cliente; não vai além do disponível. A tabela de 12 meses da Projeção rola para o lado quando a Conversa está aberta em tela estreita.
+
+**SOLID:** regra no caso de uso, rota e componentes só ligam.
+
+**Aberto:** no computador, a Conversa agora é lida a cada carregamento completo de qualquer tela, mesmo fechada. Quem fechar o painel e rever o tour pelo Ajustes não vê o passo da Conversa.
+
+## Textos das telas revisados (pedido avulso, fora do plano principal)
+
+**Status:** DONE
+
+**Comportamento:** textos trocados pelos revisados no desenho, por exemplo "Anotar" no lugar de "Está certo", "Se continuar assim" no lugar de "No ritmo atual" e "Para não passar" no lugar de "Para caber".
+
+**DoD verificado:** testes unitários ajustados antes do código, typecheck, lint e e2e.
+
+**Arquivos e testes:** textos em `apps/web/src/components/**` e os testes correspondentes.
+
+**Decisões:** as linhas "no ritmo atual" do detalhe da Projeção e o texto que a IA recebe ficaram como estavam.
+
+**SOLID:** só textos.
+
+**Aberto:** nada.

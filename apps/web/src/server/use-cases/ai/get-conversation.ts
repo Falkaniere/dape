@@ -1,5 +1,5 @@
 import { OUTLOOK_MONTHS, paceEstimates } from '@dape/core';
-import type { Cents } from '@dape/core';
+import type { Cents, ReferenceMonth } from '@dape/core';
 import { categoryOptions } from '@/categories';
 import type { CategoryOption } from '@/categories';
 import type { CategoryCeilingsRepository } from '../../ports/category-ceilings-repository';
@@ -25,6 +25,8 @@ export interface Conversation {
   paymentMethods: { id: string; name: string; type: 'account' | 'card' }[];
   /** How much still fits in the open statement, as in Agora: negative above the ceiling, null while it cannot be calculated. */
   left: Cents | null;
+  /** Month of that statement. */
+  dueMonth: ReferenceMonth | null;
   categoryOptions: CategoryOption[];
 }
 
@@ -57,6 +59,7 @@ export async function getConversation(dep: ConversationDependencies, tx: Tx, new
   return {
     paymentMethods, messages: messages.map((m) => ({ ...m, cards: cards.filter((c) => c.messageId === m.id) })),
     left: highlight.type === 'statement' ? highlight.left : null,
+    dueMonth: highlight.type === 'statement' ? highlight.referenceMonth : null,
     categoryOptions: categoryOptions([...ceilings.map((x) => x.category), ...snapshot.transactions.flatMap((t) => (t.category === null ? [] : [t.category]))]),
   };
 }

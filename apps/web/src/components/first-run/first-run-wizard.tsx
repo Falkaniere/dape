@@ -19,7 +19,7 @@ import { StepProgress } from './step-progress';
 
 const TEXTS: Record<FirstRunStep, { title: string; text: string }> = {
   incomes: { title: 'Quanto entra?', text: 'Conte o que você recebe e em que dia. Se tiver mais de uma renda, salve uma de cada vez.' },
-  card: { title: 'Seu cartão de crédito', text: 'Com o fechamento e o vencimento, o app sabe em qual fatura cada compra cai e com qual salário ela é paga.' },
+  card: { title: 'Seu cartão de crédito', text: 'Com o fechamento e o vencimento, dá para saber em qual fatura cada compra cai e com qual salário ela é paga.' },
   bills: { title: 'Quais são as contas fixas?', text: 'Aluguel, luz, internet, escola: o que vence todo mês ou todo ano.' },
   savings: { title: 'Quanto você tem hoje?', text: 'As contas partem do saldo de hoje. Vale também se estiver no vermelho.' },
 };
