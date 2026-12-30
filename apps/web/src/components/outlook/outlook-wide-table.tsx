@@ -26,7 +26,7 @@ export function OutlookWideTable({ steps, marks, index, onSelect }: Props) {
   );
   return (
     <div className="overflow-x-auto">
-      <table className="w-full table-fixed border-separate border-spacing-0 tabular-nums">
+      <table className="w-full min-w-[920px] table-fixed border-separate border-spacing-0 tabular-nums">
         <caption className="sr-only">Mês a mês, em reais</caption>
         <colgroup><col className="w-[112px]" /></colgroup>
         <thead>

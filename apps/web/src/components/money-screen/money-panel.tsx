@@ -11,6 +11,7 @@ import { shortBrl } from '../money';
 import { PageHeader } from '../page-header';
 import { Sheet } from '../sheet';
 import { BUTTON_CONTORNO, FIELD, LABEL } from '../styles';
+import { MoveReserve } from './move-reserve';
 import { ReportBalance } from './report-balance';
 import { ReserveCard } from './reserve-card';
 import { estimateInWords, headline, monthEndInWords, updatedInWords } from './wording';
@@ -58,11 +59,14 @@ function UpdateBalance({ money: { accounts, reserve }, onChange, send }: { money
 /** Seu dinheiro: what there is today, how the month ends and the reserve apart. */
 export function MoneyPanel({ money, today, send = (...a) => fetch(...a) }: { money: Money; today: CivilDate; send?: typeof fetch }) {
   const router = useRouter();
-  const [open, setOpen] = useState<'balance' | 'account' | null>(null);
+  const [open, setOpen] = useState<'balance' | 'account' | 'move' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const { balance, monthEnd, accounts, reserve } = money;
 
-  function show(sheet: 'balance' | 'account') {
+  const reported = (list: MoneyAccount[]) => list.some((a) => a.balance !== null);
+  const canMove = reported(reserve.accounts) && reported(accounts);
+
+  function show(sheet: 'balance' | 'account' | 'move') {
     setDone(null);
     setOpen(sheet);
   }
@@ -89,12 +93,17 @@ export function MoneyPanel({ money, today, send = (...a) => fetch(...a) }: { mon
           <button type="button" className={`${BUTTON_CONTORNO} h-12 flex-1 !rounded-xl bg-white !px-2`} onClick={() => show('account')}>Adicionar conta</button>
         </div>
         {done !== null && <p role="status" className="m-0 font-bold">{done}</p>}
-        <div className="pt-6"><ReserveCard reserve={reserve} /></div>
+        <div className="pt-6"><ReserveCard reserve={reserve} onMove={canMove ? () => show('move') : undefined} /></div>
         <p className="m-0 pt-2 text-[14px] leading-[1.4] text-muted">{NO_RECOMMENDATION}</p>
       </div>
       {open === 'balance' && (
         <Sheet label="Atualizar saldo" onDismiss={() => setOpen(null)}>
           <UpdateBalance money={money} onChange={() => saved('Saldo atualizado.')} send={send} />
+        </Sheet>
+      )}
+      {open === 'move' && (
+        <Sheet label="Usar ou guardar dinheiro" onDismiss={() => setOpen(null)} closeInContent>
+          <MoveReserve reserves={reserve.accounts} accounts={accounts} onDone={() => saved('Saldos atualizados.')} onCancel={() => setOpen(null)} send={send} />
         </Sheet>
       )}
       {open === 'account' && (

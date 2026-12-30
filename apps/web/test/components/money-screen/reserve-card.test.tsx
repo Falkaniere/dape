@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import { cents } from '@dape/core';
 import { ReserveCard } from '@/components/money-screen/reserve-card';
@@ -14,8 +15,15 @@ describe('ReserveCard', () => {
     const card = screen.getByRole('region', { name: 'Reserva' });
     expect(card).toHaveTextContent('R$ 3.000 de R$ 5.100');
     expect(card).toHaveTextContent('A meta é um mês de contas fixas. A reserva não entra na projeção: o app conta como se ela não existisse.');
-    expect(card).toHaveTextContent('Se você tirar dinheiro dela, o app pergunta antes e mostra o novo saldo.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(card.querySelector('[data-fill]')).toHaveStyle({ width: `${(3000 / 5100) * 100}%` });
+  });
+
+  it('offers to use or to keep money when that can be done', async () => {
+    const onMove = vi.fn();
+    render(<ReserveCard reserve={reserve} onMove={onMove} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar dinheiro' }));
+    expect(onMove).toHaveBeenCalled();
   });
 
   it('past the goal, the bar is full and no more', () => {

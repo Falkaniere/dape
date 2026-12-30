@@ -20,6 +20,11 @@ beforeEach(() => {
 });
 
 describe('MoneyPanel', () => {
+  it('opens the sheet to use the reserve', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar dinheiro' }));
+    expect(screen.getByRole('dialog', { name: 'Usar ou guardar dinheiro' })).toHaveTextContent('Reserva fica em');
+  });
   it('shows the numbers of the approved screen', () => {
     const { container } = show();
     expect(screen.getByRole('link', { name: 'Voltar para Agora' })).toHaveAttribute('href', '/now');

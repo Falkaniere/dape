@@ -6,13 +6,20 @@ const path = vi.hoisted(() => ({ current: '/now' }));
 vi.mock('next/navigation', () => ({ usePathname: () => path.current }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
 
+import { ChatDockProvider } from '@/components/chat/chat-dock';
 import { AppHeader } from '@/components/app-header';
 
 describe('AppHeader', () => {
-  it('has the brand, the tabs and the settings; the Conversa lives beside Agora', () => {
+  it('has the brand, the tabs and the settings; the Conversa is not a tab on a computer', () => {
     render(<AppHeader />);
     expect(screen.getByText('dápé')).toBeInTheDocument();
     expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Agora', 'Gastos', 'Projeção', 'Contas', 'Ajustes']);
+  });
+  it('has the button of the Conversa wherever there is a dock', () => {
+    path.current = '/outlook';
+    render(<ChatDockProvider><AppHeader /></ChatDockProvider>);
+    expect(screen.getByRole('button', { name: 'Abrir conversa' }).className).toMatch(/hidden .*lg:flex/);
+    path.current = '/now';
   });
   it('marks the current tab with aria-current="page"', () => {
     path.current = '/accounts';

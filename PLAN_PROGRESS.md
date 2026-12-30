@@ -741,3 +741,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **Decisões:** o desenho dizia "pagas"; o app diz "já cobradas", porque nada é marcado como pago sem o usuário confirmar. "Sem a TV" do desenho continua "Sem a compra": o app não guarda o nome do item.
 - **Aberto:** resposta de compra não testada com a IA real.
 
+
+## Telas claras, parte 4: reserva e botão da Conversa (pedido avulso, fora do plano principal)
+
+**Status:** DONE
+
+**Comportamento:** em Seu dinheiro, "Usar ou guardar dinheiro" abre uma folha com o valor e mostra onde a reserva e a conta ficam antes de confirmar; os dois saldos de hoje são gravados juntos. No computador, toda tela tem o botão "Abrir conversa"/"Fechar conversa"; a Conversa começa aberta só em Agora e a escolha acompanha a navegação.
+
+**DoD verificado:** testes unitários, typecheck e lint; e2e `money`, `desktop`, `tour`, `navigation`, `now`, `launch-blockers`, `chat`, `chat-correction`, `first-run`; screenshots conferidos. Os testes novos foram escritos junto com o código e depois vistos falhar sem ele.
+
+**Arquivos e testes:** `use-cases/registry/move-reserve.ts`, `app/api/reserve/move`, `composition.ts`; `components/money-screen/{move-reserve,reserve-card,money-panel}.tsx`; `components/chat/{chat-dock,conversation-panel}.tsx`, `app-header.tsx`, `outlook-wide-table.tsx`, `app/(app)/{layout.tsx,conversation-beside.tsx}`, `now/page.tsx`. Sem teste próprio: `route.ts`, `layout.tsx` e `composition.ts` (só ligação; cobertos pelos e2e).
+
+**Decisões:** o servidor calcula os dois saldos a partir do que cada conta tem hoje, nunca o cliente; não vai além do disponível. A tabela de 12 meses da Projeção rola para o lado quando a Conversa está aberta em tela estreita.
+
+**SOLID:** regra no caso de uso, rota e componentes só ligam.
+
+**Aberto:** no computador, a Conversa agora é lida a cada carregamento completo de qualquer tela, mesmo fechada. Quem fechar o painel e rever o tour pelo Ajustes não vê o passo da Conversa.

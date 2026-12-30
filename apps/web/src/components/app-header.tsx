@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { WIDE_TABS, activeTab, activeWideTab } from './app-tabs';
 import { Brand } from './brand';
+import { ChatDockToggle } from './chat/chat-dock';
 
 const STYLE_LINK = 'flex min-h-11 min-w-11 items-center px-1 text-[17px] text-plum no-underline';
 const STYLE_CURRENT = 'font-bold shadow-[inset_0_-4px_0_var(--color-accent)]';
@@ -26,12 +27,15 @@ export function AppHeader() {
           </Link>
         ))}
       </nav>
-      <Link href="/settings" {...check(inSettings)} className={`${STYLE_LINK} ml-auto justify-end lg:justify-center ${inSettings ? STYLE_CURRENT : ''}`}>
-        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A1D28" strokeWidth="2" strokeLinecap="round">
-          <path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.5" /><circle cx="8" cy="16" r="2.5" />
-        </svg>
-        <span className="sr-only">Ajustes</span>
-      </Link>
+      <div className="ml-auto flex items-center gap-3">
+        {!inSettings && <ChatDockToggle />}
+        <Link href="/settings" {...check(inSettings)} className={`${STYLE_LINK} justify-end lg:justify-center ${inSettings ? STYLE_CURRENT : ''}`}>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A1D28" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.5" /><circle cx="8" cy="16" r="2.5" />
+          </svg>
+          <span className="sr-only">Ajustes</span>
+        </Link>
+      </div>
     </header>
   );
 }
