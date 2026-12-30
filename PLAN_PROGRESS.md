@@ -704,3 +704,10 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 - **SOLID / Clean Architecture:** a comparação de datas saiu dos casos de uso e ficou em uma função do domínio.
 - **Revisão antes do merge (superpowers):** nenhum ponto crítico ou importante; 4.000 cenários aleatórios deram o mesmo resultado da regra antiga com o fechamento um dia antes. Dos menores, a Conversa agora conhece a regra (`system-prompt.ts`, só texto) e o aviso de mês negativo tem teste no dia do fechamento.
 - **Aberto:** compras já registradas em um dia de fechamento continuam na fatura em que foram gravadas, e "Corrigir os dias de um cartão" não as move. Estornos seguem sempre a própria data, mesmo os lidos de PDF: um estorno feito no dia do fechamento passa para a próxima fatura, e uma fatura já paga pode mostrar a diferença. Compras lidas de uma fatura em PDF continuam na fatura em que o banco as colocou.
+
+## Endereço puro abre o app (branch `fix/root-page`)
+
+- **Status:** DONE (pedido avulso, fora do plano principal). Sem migração.
+- **Comportamento:** `/` leva para `/now`. Antes, quem estava com a sessão aberta via um 404; sem sessão, continua indo para `/sign-in`.
+- **DoD verificado:** o e2e novo falhou com o 404 e passou com a correção; lint, typecheck, testes unitários, build e `navigation.spec.ts`.
+- **Arquivos e testes:** `src/app/page.tsx` (`test/app/page.test.ts`), `e2e/navigation.spec.ts`.
