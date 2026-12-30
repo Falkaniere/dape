@@ -99,6 +99,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `repeated lines` (linhas repetidas): lines of one document equal to an earlier one; the second is a possible duplicate (`same_document`).
 - `spreadsheet` (planilha): `.csv` or `.xlsx`, read by code and never sent to the AI.
 - `money` (Seu dinheiro): the screen (`/money`, `getMoney`): balance, how the month ends (`monthEnd`, `after` what is left to pay) and the reserve. `saved` is what the reserve accounts hold, or null while one of them has no reported balance; `goal` (meta) is one month of bills.
+- `card days` (dias do cartão): the closing and due days of a card; `card days correction` is what changes when they were registered wrong (`moves` of installments, dates of statements). Route: `/api/cards/days`.
 - `install` (adicionar à tela inicial), `offer` (oferta de instalação do navegador), `snooze` (adiar o convite).
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 

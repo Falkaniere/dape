@@ -5,6 +5,7 @@ import type { CardSnapshot, HolidaysByYear, Snapshot, TransactionSnapshot } from
 import { cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { openStatement, statementCycle } from './open-statement';
+import { READ_FROM_DOCUMENT } from './read-from-document';
 import { statementLines } from './statement-lines';
 
 /**
@@ -26,7 +27,6 @@ export interface SpendingPace {
 const CYCLES = 3;
 /** How far back to look for complete cycles: older habits say little about today. */
 const LOOKBACK = 6;
-const READ_FROM_DOCUMENT: ReadonlySet<string> = new Set(['pdf', 'spreadsheet', 'ofx', 'csv', 'open_finance']);
 
 interface CycleSpending {
   amount: Cents;
