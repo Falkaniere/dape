@@ -49,6 +49,7 @@ export * from './statement/statement-outlook';
 export * from './statement/expense-preview';
 export * from './dedup/detect-duplicates';
 export * from './dedup/repeated-lines';
+export * from './dedup/registry-matches';
 export * from './reconciliation/reconcile-statement';
 export * from './reconciliation/check-document';
 export * from './ai/canonical-numbers';

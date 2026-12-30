@@ -12,10 +12,9 @@ const build = (find: typeof fetch) => new SupabaseSessionRefresher({ url: 'https
 
 describe('SupabaseSessionRefresher', () => {
   it('trades the refresh token for a new session, as cookies that must not be cached', async () => {
-    const find = vi.fn(async (..._a: Parameters<typeof fetch>) => Response.json(session('new', 'refresh-2', past + 7200)));
-    const r = await build(find)
-      .refresh(cookies);
-    expect(String(find.mock.calls[0]?.[0])).toContain('grant_type=refresh_token');
+    const asked: string[] = [];
+    const r = await build(async (url) => (asked.push(String(url)), Response.json(session('new', 'refresh-2', past + 7200)))).refresh(cookies);
+    expect(asked).toEqual([expect.stringContaining('grant_type=refresh_token')]);
     expect(r.cookies.map((c) => c.name)).toEqual([NAME]);
     expect(accessIn(r.cookies[0]?.value ?? '')).toBe('new');
     expect(r.headers['Cache-Control']).toContain('no-store');
