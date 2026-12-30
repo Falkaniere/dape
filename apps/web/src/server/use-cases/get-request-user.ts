@@ -35,6 +35,11 @@ export function extractTokenRequest(c: RequestCredentials): string | null {
   return decodificarCookie(raw);
 }
 
+/** Whether the browser was ever signed in, even if the session has expired since. */
+export function hasSessionCookie(cookies: Readonly<Record<string, string>>): boolean {
+  return Object.keys(cookies).some((name) => COOKIE_SUPABASE.test(name));
+}
+
 /** The `user_id` comes only from here (verified session). Any failure returns null: a user is never assumed. */
 export async function getRequestUser(
   credentials: RequestCredentials,
