@@ -8,7 +8,7 @@ describe('coverDraft', () => {
   it('writes the question about what passed the ceiling, and says it is not sent yet', () => {
     expect(coverDraft(cents(-40700), month)).toEqual({
       text: 'Como cubro R$ 407 em fevereiro?',
-      note: 'A fatura passou R$ 407 do teto. A pergunta já está escrita: envie assim ou mude antes.',
+      note: 'A fatura passou R$ 407 do teto. Já escrevi a pergunta. Envie assim ou mude antes.',
     });
   });
   it('writes nothing within the ceiling or while it cannot be calculated', () => {

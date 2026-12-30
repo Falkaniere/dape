@@ -18,16 +18,16 @@ describe('AboveCeiling', () => {
     expect(screen.getByText('Até o teto, R$ 4.203')).toBeInTheDocument();
     expect(screen.getByText('R$ 407 além do teto')).toBeInTheDocument();
     expect(screen.getByText('Fevereiro termina em')).toBeInTheDocument();
-    expect(screen.getByText('Se parar hoje').parentElement).toHaveTextContent('−R$ 407');
-    expect(screen.getByText('No ritmo atual').parentElement).toHaveTextContent('−R$ 1.619,75');
+    expect(screen.getByText('Se não gastar mais').parentElement).toHaveTextContent('−R$ 407');
+    expect(screen.getByText('Se continuar assim').parentElement).toHaveTextContent('−R$ 1.619,75');
     expect(screen.getByText(/O ritmo é uma estimativa/)).toHaveTextContent('O ritmo é uma estimativa: cerca de R$ 110,25 por dia até segunda, 25.');
     expect(screen.getByRole('link', { name: 'Ver o que está pesando' })).toHaveAttribute('href', '/spending');
     expect(screen.getByRole('link', { name: 'Perguntar como cobrir os R$ 407' })).toHaveAttribute('href', '/chat?ask=cover');
   });
   it('without history says only how the month ends if nothing else is bought', () => {
     render(<AboveCeiling highlight={{ ...highlight, pace: null }} />);
-    expect(screen.getByText('Se parar hoje')).toBeInTheDocument();
-    expect(screen.queryByText('No ritmo atual')).not.toBeInTheDocument();
+    expect(screen.getByText('Se não gastar mais')).toBeInTheDocument();
+    expect(screen.queryByText('Se continuar assim')).not.toBeInTheDocument();
   });
   it('says in sight how much of the ceiling is an estimate', () => {
     render(<AboveCeiling highlight={{ ...highlight, estimatedInCeiling: { previousBalance: reais(174), otherOutflows: reais(300) } }} />);

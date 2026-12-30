@@ -75,9 +75,9 @@ function build(steps: Array<AiResponse | Error>, options: { consent?: boolean; l
 
 describe('converse', () => {
   it('"mercado 84,90" → propose_transaction → pending proposal, answer with R$ 84,90 and settled cost', async () => {
-    const m = build([call('propose_transaction', groceryPropose()), text('Anotei: Mercado de R$ 84,90. Está certo?')]);
+    const m = build([call('propose_transaction', groceryPropose()), text('Anotei: Mercado de R$ 84,90. Anotar?')]);
     const r = await converse(m.dep, CLAIMS, 'mercado 84,90');
-    expect(r).toMatchObject({ type: 'response', text: 'Anotei: Mercado de R$ 84,90. Está certo?' });
+    expect(r).toMatchObject({ type: 'response', text: 'Anotei: Mercado de R$ 84,90. Anotar?' });
     if (r.type !== 'response') return;
     expect(r.proposalIds).toHaveLength(1);
     expect(m.proposals).toHaveLength(1);

@@ -46,8 +46,8 @@ function MonthEndComparison({ highlight: { left, pace, referenceMonth, statement
     <div className="flex flex-col rounded-2xl border border-line bg-white px-4 py-3">
       <p className="m-0 text-base font-bold">{month.charAt(0).toUpperCase() + month.slice(1)} termina em</p>
       <div className="grid grid-cols-2 gap-3 pt-1">
-        {column('Se parar hoje', left)}
-        {pace !== null && column('No ritmo atual', pace.monthEnd)}
+        {column('Se não gastar mais', left)}
+        {pace !== null && column('Se continuar assim', pace.monthEnd)}
       </div>
       {pace !== null && lastClosing !== undefined && (
         <p className="m-0 pt-2 text-[14px] leading-[1.35] text-muted">

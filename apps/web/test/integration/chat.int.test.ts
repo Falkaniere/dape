@@ -36,7 +36,7 @@ const groceryAi = (): AiClient => {
         ? response([{ type: 'tool_use', id: 't1', name: 'propose_transaction', input: {
             type: 'expense', amount_text: '84,90', description: 'Mercado', date_text: null, payment_method_id: ACCOUNT, destination_id: null, installments_text: null,
             interest_text: null, category: null, reversed_transaction_id: null, link_id: null, nickname_counterpart: null } }], 'tool_use')
-        : response([{ type: 'text', text: 'Anotei Mercado de R$ 84,90 na Conta A. Está certo?' }], 'end'),
+        : response([{ type: 'text', text: 'Anotei Mercado de R$ 84,90 na Conta A. Anotar?' }], 'end'),
   };
 };
 

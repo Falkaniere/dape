@@ -75,13 +75,13 @@ export function purchaseRows(simulation: PurchaseSimulation): PurchaseRow[] {
     { how: 'Sem a compra', note: 'para comparar', worst: worstInWords(without, from), back: backInWords(without, comparison), later: false },
     ...options.map((o): PurchaseRow => {
       if (isUnseen(o)) {
-        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta conta', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}`, later: false };
+        return { how: howInWords(o, simulation), note: null, worst: { months: 'fora desta projeção', amount: null, negative: false }, back: `o pagamento cai depois de ${monthFrom(from, comparison.until)}`, later: false };
       }
       const atOnce = o.turns.alreadyNegative && !without.turns.alreadyNegative ? 'fica negativo na hora; volta: ' : '';
       const kept = !o.worsens && o.lowest.endBalance < 0;
       return {
         how: howInWords(o, simulation), note: noteOf(o, simulation),
-        worst: kept ? { months: 'nenhum mês negativo piora', amount: null, negative: false } : worstInWords(o, from), back: `${atOnce}${backInWords(o, comparison)}`,
+        worst: kept ? { months: 'não piora o negativo', amount: null, negative: false } : worstInWords(o, from), back: `${atOnce}${backInWords(o, comparison)}`,
         later: comesBackLater(o, without),
       };
     }),
@@ -108,8 +108,8 @@ function nowAgainstLater({ comparison: { from, without } }: PurchaseSimulation, 
   if (later === undefined || later.worsens || now.length === 0 || !now.every((o) => o.worsens)) return null;
   const month = monthFrom(from, later.date.slice(0, 7) as ReferenceMonth);
   return isNegative(without.turns)
-    ? `Agora, piora o buraco. Em ${month}, não piora nenhum mês negativo.`
-    : `Agora, deixa o saldo negativo. Em ${month}, nenhum mês fica negativo.`;
+    ? `Comprando agora, os meses no negativo pioram. Em ${month}, não.`
+    : `Comprando agora, o saldo fica negativo. Em ${month}, nenhum mês fica negativo.`;
 }
 
 /** The answer in two sentences. Never yes or no: what it does to the balance. */

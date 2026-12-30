@@ -26,11 +26,11 @@ describe('itemDetail and duplicateInWords', () => {
 
 describe('differenceInWords', () => {
   it('missing in the app, or more than the document', () => {
-    expect(differenceInWords(cents(4700), cents(0))).toEqual({ title: 'Pendência de R$ 47,00.', text: 'O app não ajusta números para fechar a conta. Pode ser uma linha que não li, uma tarifa ou juros.' });
-    expect(differenceInWords(cents(-4700), cents(0)).text).toBe('As linhas somam mais que o total. O app não ajusta números para fechar a conta. Pode ser um estorno que o app não desconta ou uma linha repetida.');
+    expect(differenceInWords(cents(4700), cents(0))).toEqual({ title: 'Pendência de R$ 47,00.', text: 'Não mudo nenhum valor para a soma bater. Pode ser uma linha que não li, uma tarifa ou juros.' });
+    expect(differenceInWords(cents(-4700), cents(0)).text).toBe('As linhas somam mais que o total. Não mudo nenhum valor para a soma bater. Pode ser um estorno que o app não desconta ou uma linha repetida.');
   });
   it('is explained when it is exactly what was unchecked', () => {
-    expect(differenceInWords(cents(1850), cents(1850)).text).toBe('É o que está nas linhas desmarcadas: o documento cobra, mas elas não vão para o app. O app não ajusta números para fechar a conta.');
+    expect(differenceInWords(cents(1850), cents(1850)).text).toBe('É o que está nas linhas desmarcadas: o documento cobra, mas elas não vão para o app. Não mudo nenhum valor para a soma bater.');
   });
 });
 

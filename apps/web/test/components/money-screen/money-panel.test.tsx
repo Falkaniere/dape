@@ -22,8 +22,8 @@ beforeEach(() => {
 describe('MoneyPanel', () => {
   it('opens the sheet to use the reserve', async () => {
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar dinheiro' }));
-    expect(screen.getByRole('dialog', { name: 'Usar ou guardar dinheiro' })).toHaveTextContent('Reserva fica em');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar na reserva' }));
+    expect(screen.getByRole('dialog', { name: 'Usar ou guardar na reserva' })).toHaveTextContent('Reserva fica com');
   });
   it('shows the numbers of the approved screen', () => {
     const { container } = show();

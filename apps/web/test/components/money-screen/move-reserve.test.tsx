@@ -19,8 +19,8 @@ describe('MoveReserve', () => {
     const { send, onDone } = show();
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Valor, em reais'), '400');
-    expect(row('Reserva fica em')).toHaveTextContent('R$ 2.600');
-    expect(row('Conta fica em')).toHaveTextContent('R$ 1.645');
+    expect(row('Reserva fica com')).toHaveTextContent('R$ 2.600');
+    expect(row('Conta fica com')).toHaveTextContent('R$ 1.645');
     expect(send).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(send.mock.calls[0]?.[0]).toBe('/api/reserve/move');
@@ -31,8 +31,8 @@ describe('MoveReserve', () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Guardar nela' }));
     await userEvent.type(screen.getByLabelText('Valor, em reais'), '245');
-    expect(row('Reserva fica em')).toHaveTextContent('R$ 3.245');
-    expect(row('Conta fica em')).toHaveTextContent('R$ 1.000');
+    expect(row('Reserva fica com')).toHaveTextContent('R$ 3.245');
+    expect(row('Conta fica com')).toHaveTextContent('R$ 1.000');
   });
   it('never takes more than there is', async () => {
     show();

@@ -58,7 +58,7 @@ function CompletePanel({ outlook }: { outlook: CompleteOutlook }) {
         <MonthStepper steps={steps} marks={marks} index={index} onChange={select} />
         <OutlookChart outlook={outlook} label={label} onSelect={setChosen} chosen={index} />
         <ul className="m-0 flex list-none flex-col gap-2 px-5 pt-3 pb-2 text-[15px] leading-[1.35]">
-          <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-3 w-[22px] flex-none bg-plum" />{estimate.hasPace ? 'No ritmo atual' : 'Com o que já está anotado'}</li>
+          <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-3 w-[22px] flex-none bg-plum" />{estimate.hasPace ? 'Se continuar assim' : 'Com o que já está anotado'}</li>
           {atCeiling !== null && <li className="flex items-center gap-2.5"><span aria-hidden="true" className="w-[22px] flex-none border-t-2 border-dashed border-installments" />{scenarioInWords(atCeiling)}</li>}
           <li className="flex items-center gap-2.5"><span aria-hidden="true" className="h-2.5 w-[22px] flex-none rounded-full border-[1.5px] border-plum bg-accent" />Mês escolhido</li>
         </ul>

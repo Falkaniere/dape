@@ -33,7 +33,7 @@ describe('SpendingPanel', () => {
   });
   it('says under the title what still fits in total and who used the room of the others', () => {
     show();
-    expect(screen.getByText('No total, ainda cabem R$ 323 nesta fatura. Mercado e Comer fora já usaram R$ 142 do espaço das outras.')).toBeInTheDocument();
+    expect(screen.getByText('No total, ainda cabem R$ 323 nesta fatura. Os R$ 142 a mais saem do que era das outras categorias.')).toBeInTheDocument();
   });
   it('tapping a category changes its ceiling, closes and reloads', async () => {
     const send = show();

@@ -39,7 +39,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return <><dt className="text-muted">{label}</dt><dd className="m-0 min-w-0 break-words">{children}</dd></>;
 }
 
-/** Proposal card (docs/redesign/screens/06-chat-transaction.png): "Está certo" confirms, "Corrigir" opens the form filled in, right here, "Desfazer" appears after confirming. */
+/** Proposal card (docs/redesign/screens/06-chat-transaction.png): "Anotar" confirms, "Corrigir" opens the form filled in, right here, "Desfazer" appears after confirming. */
 export function ProposalCard({ card, paymentMethods = [], categoryOptions, onChange, send = (...a) => fetch(...a) }: Props) {
   const key = useRef(crypto.randomUUID());
   const [state, setState] = useState<State>(initialState(card.status));
@@ -147,7 +147,7 @@ export function ProposalCard({ card, paymentMethods = [], categoryOptions, onCha
       {state === 'pending' && registered !== null && <RegistryQuestion matches={registered.matches} busy={busy} onAnswer={(reply) => void confirm(registered.anyway, reply)} />}
       {state === 'pending' && registered === null && (
         <div className="flex gap-2">
-          <Button type="button" className="h-12 flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Está certo</Button>
+          <Button type="button" className="h-12 flex-1 rounded-[10px]" disabled={busy || card.amount === null} onClick={() => void confirm()}>Anotar</Button>
           <button type="button" className={`${BUTTON_CONTORNO} h-12 flex-1`} disabled={busy} onClick={() => toggleCorrection(true)} ref={takeFocus}>Corrigir</button>
         </div>
       )}

@@ -24,7 +24,7 @@ describe('OutlookPanel', () => {
     expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Abril: saem R$ 8.620');
     expect(layout('phone').getByText('Mês escolhido')).toBeInTheDocument();
     expect(layout('phone').getByRole('region', { name: 'O que sai em abril' })).toBeInTheDocument();
-    expect(layout('phone').getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    expect(layout('phone').getByText('Se não passar do teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     expect(screen.getByText('A reserva de R$ 3.000 não entra nesta projeção.')).toBeInTheDocument();
   });
   it('the arrows and the table move the same month', async () => {
@@ -39,7 +39,7 @@ describe('OutlookPanel', () => {
   it('on a computer, the scenario is beside the basis and the table has the months as columns', async () => {
     show(view);
     const basis = screen.getByText(/^Saldo na conta no fim de cada mês/);
-    expect(within(basis.parentElement as HTMLElement).getByText('Se parar no teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
+    expect(within(basis.parentElement as HTMLElement).getByText('Se não passar do teto nesta fatura: volta ao azul em junho')).toBeInTheDocument();
     await userEvent.click(layout('wide').getByRole('button', { name: /^Dezembro/ }));
     expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Dezembro: saem R$ 9.300');
   });
@@ -53,12 +53,12 @@ describe('OutlookPanel', () => {
   it('without a hole it opens on the current month', () => {
     show({ ...view, marks: noMarks, atCeiling: null, reserve: null });
     expect(layout('wide-detail').getByRole('heading', { level: 2 })).toHaveTextContent('Janeiro: saem');
-    expect(screen.queryByText(/Se parar no teto|reserva/)).toBeNull();
+    expect(screen.queryByText(/Se não passar do teto|reserva/)).toBeNull();
   });
   it('without history it does not call it the current pace, and says what is missing', () => {
     show({ ...view, estimate: { hasPace: false, cardsWithoutPace: ['Visa'], cardsOutsideBalance: [] } });
     expect(screen.getByText(/Faltam aqui os gastos do dia a dia/)).toBeInTheDocument();
-    expect(screen.queryByText('No ritmo atual')).toBeNull();
+    expect(screen.queryByText('Se continuar assim')).toBeNull();
   });
   it('without enough data shows no number, only what is missing', () => {
     show({ type: 'incomplete', missing: ['income', 'balance'], questions: ['Qual é a taxa da dívida?'] });

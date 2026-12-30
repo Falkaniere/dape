@@ -35,10 +35,10 @@ describe('outlook wording', () => {
     expect(of({ cardsOutsideBalance: ['Black'] })).toEqual([expect.stringMatching(/fatura de Black é paga por uma conta fora do saldo/)]);
   });
   it('the other scenario', () => {
-    expect(scenarioInWords(scenario)).toBe('Se parar no teto nesta fatura: volta ao azul em junho');
-    expect(scenarioInWords({ ...scenario, turns: noTurns, oneStatement: false })).toBe('Se parar no teto nestas faturas: o dinheiro não acaba');
+    expect(scenarioInWords(scenario)).toBe('Se não passar do teto nesta fatura: volta ao azul em junho');
+    expect(scenarioInWords({ ...scenario, turns: noTurns, oneStatement: false })).toBe('Se não passar do teto nestas faturas: o dinheiro não acaba');
     expect(scenarioInWords({ ...scenario, turns: { ...scenario.turns, recovers: null }, aboveCeiling: true })).toBe('Se não gastar mais nada nesta fatura: não volta ao azul em 12 meses');
-    expect(scenarioInWords({ ...scenario, cardName: 'Nubank', turns: { ...scenario.turns, runsOutAgain: m('2027-12') } })).toBe('Se parar no teto na fatura de Nubank: volta ao azul em junho e fica negativo de novo em dezembro');
+    expect(scenarioInWords({ ...scenario, cardName: 'Nubank', turns: { ...scenario.turns, runsOutAgain: m('2027-12') } })).toBe('Se não passar do teto na fatura de Nubank: volta ao azul em junho e fica negativo de novo em dezembro');
   });
   it('the marks of a month', () => {
     expect(['2027-01', '2027-02', '2027-04', '2027-07'].map((x) => markOf(m(x), view.marks))).toEqual([null, 'acaba', 'fundo do poço', 'volta ao azul']);

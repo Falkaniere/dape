@@ -12,15 +12,15 @@ describe('purchase wording', () => {
       { how: 'Sem a compra', note: 'para comparar', worst: { months: 'abril', amount: '−R$ 1.318', negative: true }, back: 'julho', later: false },
       { how: '10x de R$ 180, agora', note: null, worst: { months: 'abril e maio', amount: '−R$ 1.858', negative: true }, back: 'agosto', later: true },
       { how: 'À vista no cartão, agora', note: null, worst: { months: 'abril', amount: '−R$ 3.118', negative: true }, back: 'agosto', later: true },
-      { how: 'À vista no cartão em setembro', note: 'outubro termina com R$ 2.762', worst: { months: 'nenhum mês negativo piora', amount: null, negative: false }, back: 'julho', later: false },
+      { how: 'À vista no cartão em setembro', note: 'outubro termina com R$ 2.762', worst: { months: 'não piora o negativo', amount: null, negative: false }, back: 'julho', later: false },
     ]);
   });
   it('a date found by the app is said to be the first month in which it fits', () => {
     expect(purchaseRows(tvSimulation({ laterDate: null })).at(-1)).toMatchObject({ how: 'À vista no cartão em julho', note: 'primeiro mês em que cabe, agosto termina com R$ 146', back: 'julho' });
   });
   it('leads with what happens to the balance, never with yes or no', () => {
-    expect(purchaseLead(tvSimulation())).toBe('Agora, piora o buraco. Em setembro, não piora nenhum mês negativo. Sem a compra, seu saldo já fica negativo de fevereiro a junho.');
-    expect(purchaseVerdict(tvSimulation()).verdict).toBe('Agora, piora o buraco. Em setembro, não piora nenhum mês negativo.');
+    expect(purchaseLead(tvSimulation())).toBe('Comprando agora, os meses no negativo pioram. Em setembro, não. Sem a compra, seu saldo já fica negativo de fevereiro a junho.');
+    expect(purchaseVerdict(tvSimulation()).verdict).toBe('Comprando agora, os meses no negativo pioram. Em setembro, não.');
     expect(purchaseLead(tvSimulation({ laterDate: null }, {}, withBalance(10000)))).toBe('Nenhuma opção deixa o saldo negativo nem piora um mês que já é. Sem a compra, nenhum mês termina negativo até dezembro.');
     expect(purchaseLead(tvSimulation({ amount: reais(50000), laterDate: null }))).toMatch(/^Em todas as opções, o saldo fica negativo ou pior do que já estava\./);
   });
@@ -46,7 +46,7 @@ describe('purchase wording', () => {
   });
   it('a payment after the last month is said to be out of the comparison, and does not count as harmless', () => {
     const late = tvSimulation({ laterDate: civilDate('2028-06-10') });
-    expect(purchaseRows(late).at(-1)).toMatchObject({ worst: { months: 'fora desta conta', amount: null }, back: 'o pagamento cai depois de dezembro' });
+    expect(purchaseRows(late).at(-1)).toMatchObject({ worst: { months: 'fora desta projeção', amount: null }, back: 'o pagamento cai depois de dezembro' });
     expect(purchaseLead(late)).toMatch(/^Em todas as opções/);
   });
   it('says when the installments go on after the last month', () => {
@@ -56,7 +56,7 @@ describe('purchase wording', () => {
   it('from the account, below zero at once is said even when the month ends above it', () => {
     const dip = tvSimulation({ amount: reais(11000), nInstallments: 1, laterDate: null, paymentMethod: { accountId: 'cc' } }, { paidWith: 'account', said: null }, withBalance(10000));
     expect(purchaseRows(dip)[1]?.back).toMatch(/^fica negativo na hora; volta: /);
-    expect(purchaseLead(dip)).toMatch(/^Agora, deixa o saldo negativo\. Em setembro, nenhum mês fica negativo\./);
+    expect(purchaseLead(dip)).toMatch(/^Comprando agora, o saldo fica negativo\. Em setembro, nenhum mês fica negativo\./);
   });
   it('says when it fits in no month', () => {
     expect(label(purchaseNotes(tvSimulation({ amount: reais(50000), laterDate: null })), 'Mais tarde')).toBe('à vista, essa compra não cabe em nenhum mês até dezembro sem faltar dinheiro.');
@@ -64,7 +64,7 @@ describe('purchase wording', () => {
   it('says the same in text, for when the table is gone', () => {
     const text = purchaseText(tvSimulation());
     expect(text).toContain('10x de R$ 180, agora: pior mês abril e maio, −R$ 1.858. Volta ao azul: agosto.');
-    expect(text).toContain('À vista no cartão em setembro: nenhum mês negativo piora. Volta ao azul: julho. Outubro termina com R$ 2.762.');
+    expect(text).toContain('À vista no cartão em setembro: não piora o negativo. Volta ao azul: julho. Outubro termina com R$ 2.762.');
     expect(text).toContain('Estimativa:');
   });
 });

@@ -13,8 +13,8 @@ it('compares the ways of buying in a table, with red only for a negative balance
   expect(within(installments).getByText('−R$ 1.858').className).toContain('text-alert');
   expect(within(installments).getByText('agosto').tagName).toBe('STRONG');
   expect(within(without).getByText('julho').tagName).not.toBe('STRONG');
-  expect(later).toHaveTextContent('nenhum mês negativo piora');
-  expect(screen.getByText('Agora, piora o buraco. Em setembro, não piora nenhum mês negativo.').tagName).toBe('STRONG');
+  expect(later).toHaveTextContent('não piora o negativo');
+  expect(screen.getByText('Comprando agora, os meses no negativo pioram. Em setembro, não.').tagName).toBe('STRONG');
   expect(screen.getByText('Fato:')).toBeInTheDocument();
   expect(screen.getByText('Estimativa:')).toBeInTheDocument();
 });

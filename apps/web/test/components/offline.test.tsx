@@ -73,9 +73,9 @@ describe('without a connection, every writer says so and can be tried again', ()
     const card = { id: 'p1', status: 'pending' as const, transactionId: null, description: 'Mercado', amount: 'R$ 84,90', installments: 1, date: null, paymentMethod: null, category: null, counterpart: null, isToday: false, preview: null, balanceNote: null, correction: null };
     const user = userEvent.setup();
     const pending = render(<ProposalCard card={card} send={offline} />);
-    await user.click(screen.getByRole('button', { name: 'Está certo' }));
+    await user.click(screen.getByRole('button', { name: 'Anotar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE);
-    expect(screen.getByRole('button', { name: 'Está certo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Anotar' })).toBeEnabled();
     pending.unmount();
     render(<ProposalCard card={{ ...card, status: 'confirmed', transactionId: 'L1' }} send={offline} />);
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));

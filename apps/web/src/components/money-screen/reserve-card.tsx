@@ -36,8 +36,8 @@ export function ReserveCard({ reserve, onMove }: { reserve: Reserve; onMove?: ((
           ))}
         </ul>
       )}
-      <p className="m-0">{goal === null ? 'A meta aparece quando você cadastrar suas contas fixas.' : 'A meta é um mês de contas fixas.'} A reserva não entra na projeção: o app conta como se ela não existisse.</p>
-      {onMove && <button type="button" className={`${BUTTON_CONTORNO} mt-1 min-h-12 !rounded-xl bg-white`} onClick={onMove}>Usar ou guardar dinheiro</button>}
+      <p className="m-0">{goal === null ? 'A meta aparece quando você cadastrar suas contas fixas.' : 'A meta é um mês de contas fixas.'} A projeção não conta com a reserva.</p>
+      {onMove && <button type="button" className={`${BUTTON_CONTORNO} mt-1 min-h-12 !rounded-xl bg-white`} onClick={onMove}>Usar ou guardar na reserva</button>}
     </section>
   );
 }

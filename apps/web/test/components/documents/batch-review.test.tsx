@@ -29,7 +29,7 @@ describe('BatchReview', () => {
     await user.click(screen.getByRole('button', { name: 'De outra pessoa: POSTO' }));
     await user.type(screen.getByLabelText('De quem é?'), '  seu irmão ');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(screen.getByText('De outra pessoa: seu irmão. Fica no total, fora dos seus gastos.')).toBeInTheDocument();
+    expect(screen.getByText('De outra pessoa: seu irmão. Entra no total da fatura, não nos seus gastos.')).toBeInTheDocument();
     expect(screen.getByText('inclui R$ 200,00 de outras pessoas')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Anotar 1 lançamento' }));
     expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({ ids: ['p1'], third_parties: [{ proposal_id: 'p1', nickname: 'seu irmão' }] });

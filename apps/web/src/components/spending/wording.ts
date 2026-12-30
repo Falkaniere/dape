@@ -36,8 +36,7 @@ export function leftInTotal({ left, categories, statements }: Spending): string 
   const fits = `No total, ainda cabem ${shortBrl(left)} ${one ? 'nesta fatura' : 'nas faturas'}.`;
   const over = categories.flatMap((c) => (c.left !== null && c.left < 0 ? [{ label: c.label, excess: cents(-c.left) }] : []));
   if (over.length === 0) return fits;
-  const who = over.length > 3 ? 'As categorias acima do teto' : joined(over.map((c) => c.label));
-  return `${fits} ${who} já ${over.length === 1 ? 'usou' : 'usaram'} ${shortBrl(add(...over.map((c) => c.excess)))} do espaço das outras.`;
+  return `${fits} Os ${shortBrl(add(...over.map((c) => c.excess)))} a mais saem do que era das outras categorias.`;
 }
 
 /** "Gastos R$ 2.512 + parcelas R$ 1.128 + de Irmão R$ 240 = fatura de R$ 3.880 até hoje" */

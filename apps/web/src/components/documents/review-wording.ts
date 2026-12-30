@@ -8,7 +8,7 @@ import { shortBrl } from '../money';
 import { fullMonth } from '../months';
 
 const FIRST_LINES = 5;
-const NO_ADJUSTMENT = 'O app não ajusta números para fechar a conta.';
+const NO_ADJUSTMENT = 'Não mudo nenhum valor para a soma bater.';
 
 type Document = Pick<BatchView, 'source' | 'statementMonth'>;
 

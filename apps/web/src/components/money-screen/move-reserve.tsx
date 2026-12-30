@@ -93,7 +93,7 @@ export function MoveReserve({ reserves, accounts, onDone, onCancel, send = (...a
 
   return (
     <form onSubmit={(e) => void confirm(e)} className="m-0 flex flex-col gap-3.5">
-      <h2 className="m-0 font-heading text-[22px] font-bold">Usar ou guardar dinheiro</h2>
+      <h2 className="m-0 font-heading text-[22px] font-bold">Usar ou guardar na reserva</h2>
       <div className="grid grid-cols-2 gap-2">{toggle('use', 'Usar da reserva')}{toggle('save', 'Guardar nela')}</div>
       <Choice id="move-reserve" label="Qual reserva" options={from} value={reserveId} onChange={(id) => edit(() => setReserveId(id))} />
       <Choice id="move-account" label="Qual conta" options={to} value={accountId} onChange={(id) => edit(() => setAccountId(id))} />
@@ -101,7 +101,7 @@ export function MoveReserve({ reserves, accounts, onDone, onCancel, send = (...a
         Valor, em reais
         <input className={`${FIELD} text-[22px] font-normal`} inputMode="decimal" autoComplete="off" value={text} onChange={(e) => edit(() => setText(e.target.value))} />
       </label>
-      <table className="w-full border-collapse text-base"><tbody>{row('Reserva fica em', reserved - moved)}{row('Conta fica em', held + moved)}</tbody></table>
+      <table className="w-full border-collapse text-base"><tbody>{row('Reserva fica com', reserved - moved)}{row('Conta fica com', held + moved)}</tbody></table>
       {error !== null && <p role="alert" className="m-0 flex gap-1.5 text-[15px] text-alert"><WarningIcon />{error}</p>}
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" className={`${BUTTON_CONTORNO} h-12 bg-white`} onClick={onCancel}>Cancelar</button>

@@ -10,10 +10,10 @@ const LINK = 'flex min-h-11 items-center self-start text-[15px] text-plum underl
 
 function Title({ monthEnd, praise }: { monthEnd: Cents; praise: boolean }) {
   if (monthEnd < 0) {
-    return <p className="m-0 flex gap-2 text-base leading-[1.35] font-bold text-alert"><WarningIcon /><span>No ritmo atual, passa {shortBrl(cents(-monthEnd))} do teto</span></p>;
+    return <p className="m-0 flex gap-2 text-base leading-[1.35] font-bold text-alert"><WarningIcon /><span>Se continuar assim, passa {shortBrl(cents(-monthEnd))} do teto</span></p>;
   }
   if (!praise) return null;
-  return <p className="m-0 flex gap-2 text-base leading-[1.35] font-bold text-green"><CheckIcon /><span>No ritmo atual, fica dentro do teto</span></p>;
+  return <p className="m-0 flex gap-2 text-base leading-[1.35] font-bold text-green"><CheckIcon /><span>Se continuar assim, fica dentro do teto</span></p>;
 }
 
 function PerDay({ label, amount, alert }: { label: string; amount: Cents; alert?: boolean }) {
@@ -31,9 +31,9 @@ function WithoutHistory({ highlight: { perDay, statements } }: { highlight: Stat
   return (
     <>
       <p className="m-0 text-base leading-[1.35]">
-        Para caber: <strong className="whitespace-nowrap">{formatBrl(perDay)}</strong> por dia{lastClosing !== undefined && `, até dia ${Number(lastClosing.slice(8, 10))}`}
+        Para não passar: <strong className="whitespace-nowrap">{formatBrl(perDay)}</strong> por dia{lastClosing !== undefined && `, até dia ${Number(lastClosing.slice(8, 10))}`}
       </p>
-      <p className="m-0 pt-1 text-[14px] leading-[1.35] text-muted">Ainda não dá para estimar o seu ritmo: falta uma fatura fechada.</p>
+      <p className="m-0 pt-1 text-[14px] leading-[1.35] text-muted">Para estimar quanto você gasta por dia, falta uma fatura fechada.</p>
       <Link href="/chat" className={LINK}>Enviar a última fatura</Link>
     </>
   );
@@ -50,8 +50,8 @@ export function PaceCard({ highlight }: { highlight: StatementHighlight }) {
         <>
           <Title monthEnd={pace.monthEnd} praise={monthShortfall === null} />
           <div className="grid grid-cols-2 gap-3 py-2">
-            <PerDay label="Você gasta" amount={pace.perDay} alert={pace.monthEnd < 0} />
-            <PerDay label="Para caber" amount={highlight.perDay} />
+            <PerDay label="Você está gastando" amount={pace.perDay} alert={pace.monthEnd < 0} />
+            <PerDay label="Para não passar" amount={highlight.perDay} />
           </div>
           <p className="m-0 text-[14px] leading-[1.35] text-muted">
             Estimativa. {month.charAt(0).toUpperCase() + month.slice(1)} terminaria em <span className="whitespace-nowrap">{shortBrl(pace.monthEnd)}</span>.{withoutPace !== null && ` ${withoutPace}`}

@@ -102,7 +102,7 @@ export function MoneyPanel({ money, today, send = (...a) => fetch(...a) }: { mon
         </Sheet>
       )}
       {open === 'move' && (
-        <Sheet label="Usar ou guardar dinheiro" onDismiss={() => setOpen(null)} closeInContent>
+        <Sheet label="Usar ou guardar na reserva" onDismiss={() => setOpen(null)} closeInContent>
           <MoveReserve reserves={reserve.accounts} accounts={accounts} onDone={() => saved('Saldos atualizados.')} onCancel={() => setOpen(null)} send={send} />
         </Sheet>
       )}

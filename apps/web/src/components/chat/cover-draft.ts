@@ -15,6 +15,6 @@ export function coverDraft(left: Cents | null, dueMonth: ReferenceMonth | null):
   const excess = shortBrl(cents(-left));
   return {
     text: `Como cubro ${excess} em ${monthName(dueMonth)}?`,
-    note: `A fatura passou ${excess} do teto. A pergunta já está escrita: envie assim ou mude antes.`,
+    note: `A fatura passou ${excess} do teto. Já escrevi a pergunta. Envie assim ou mude antes.`,
   };
 }

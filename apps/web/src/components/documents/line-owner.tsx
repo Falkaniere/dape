@@ -26,7 +26,7 @@ export function LineOwner({ line, owner, onOwner }: Props) {
   if (owner !== undefined) {
     return (
       <div className="ml-[34px] flex flex-col pb-1">
-        <p className="m-0 text-[15px] leading-[1.35]">De outra pessoa: {owner}. Fica no total, fora dos seus gastos.</p>
+        <p className="m-0 text-[15px] leading-[1.35]">De outra pessoa: {owner}. Entra no total da fatura, não nos seus gastos.</p>
         <button type="button" aria-label={`É minha: ${line}`} className={`${BUTTON_TEXT} self-start`} onClick={() => onOwner(null)}>É minha</button>
       </div>
     );

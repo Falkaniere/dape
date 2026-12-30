@@ -15,26 +15,26 @@ const show = (h: StatementHighlight) => render(<PaceCard highlight={h} />);
 describe('PaceCard', () => {
   it('puts the pace beside what fits per day when the month would pass the ceiling', () => {
     show(highlight);
-    expect(screen.getByText('No ritmo atual, passa R$ 889,75 do teto')).toBeInTheDocument();
-    expect(screen.getByText('Você gasta').parentElement).toHaveTextContent('R$ 110,25 por dia');
-    expect(screen.getByText('Para caber').parentElement).toHaveTextContent('R$ 26,91 por dia');
+    expect(screen.getByText('Se continuar assim, passa R$ 889,75 do teto')).toBeInTheDocument();
+    expect(screen.getByText('Você está gastando').parentElement).toHaveTextContent('R$ 110,25 por dia');
+    expect(screen.getByText('Para não passar').parentElement).toHaveTextContent('R$ 26,91 por dia');
     expect(screen.getByText(/^Estimativa/)).toHaveTextContent('Estimativa. Fevereiro terminaria em −R$ 889,75.');
     expect(screen.getByRole('link', { name: 'Ver a projeção' })).toHaveAttribute('href', '/outlook');
   });
   it('says it stays within the ceiling when the pace fits', () => {
     show(fits);
-    expect(screen.getByText('No ritmo atual, fica dentro do teto')).toBeInTheDocument();
+    expect(screen.getByText('Se continuar assim, fica dentro do teto')).toBeInTheDocument();
     expect(screen.getByText(/^Estimativa/)).toHaveTextContent('Estimativa. Fevereiro terminaria em R$ 83.');
   });
   it('does not celebrate while an earlier month ends below zero', () => {
     show({ ...fits, monthShortfall: { referenceMonth: referenceMonth('2027-01'), endBalance: reais(-85), estimate: reais(0) } });
     expect(screen.queryByText(/fica dentro do teto/)).not.toBeInTheDocument();
-    expect(screen.getByText('Para caber')).toBeInTheDocument();
+    expect(screen.getByText('Para não passar')).toBeInTheDocument();
   });
   it('without history gives only what fits per day, until the closing, and asks for a statement', () => {
     show({ ...highlight, pace: null });
-    expect(screen.getByText(/Para caber:/)).toHaveTextContent('Para caber: R$ 26,91 por dia, até dia 25');
-    expect(screen.getByText('Ainda não dá para estimar o seu ritmo: falta uma fatura fechada.')).toBeInTheDocument();
+    expect(screen.getByText(/Para não passar:/)).toHaveTextContent('Para não passar: R$ 26,91 por dia, até dia 25');
+    expect(screen.getByText('Para estimar quanto você gasta por dia, falta uma fatura fechada.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Enviar a última fatura' })).toHaveAttribute('href', '/chat');
   });
   it('names the card left out of the estimate', () => {
@@ -43,6 +43,6 @@ describe('PaceCard', () => {
   });
   it('with statements of more than one card and no history, says until the last closing', () => {
     show({ ...highlight, pace: null, statements: [...highlight.statements, { cardId: 'n', cardName: 'Nubank', closesAt: TODAY, dueAt: TODAY, paidWith: null }] });
-    expect(screen.getByText(/Para caber:/)).toHaveTextContent('até dia 25');
+    expect(screen.getByText(/Para não passar:/)).toHaveTextContent('até dia 25');
   });
 });

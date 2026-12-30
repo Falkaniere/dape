@@ -34,7 +34,7 @@ test('the chat opens at the latest message, and "Corrigir" replaces the proposal
   await page.goto('/money');
   await page.getByRole('link', { name: 'Conversa' }).click();
   const card = page.getByRole('article', { name: 'Proposta: Mercado' });
-  await expect(card.getByRole('button', { name: 'Está certo' })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByRole('button', { name: 'Anotar' })).toBeInViewport({ ratio: 1 });
   await expect(page.getByText('Mensagem 1', { exact: true })).not.toBeInViewport();
 
   await card.getByRole('button', { name: 'Corrigir' }).click();

@@ -16,8 +16,8 @@ interface Guide {
 
 const GUIDES: Record<MissingKind, Guide> = {
   card: {
-    title: 'Falta o seu cartão para saber quanto cabe',
-    why: 'Sem o fechamento e o vencimento, o app não sabe em qual fatura cada compra cai. Por isso ainda não mostra teto nem quanto cabe.',
+    title: 'Cadastre seu cartão para ver quanto cabe',
+    why: 'Sem o fechamento e o vencimento, não dá para saber em qual fatura cada compra cai. Por isso o teto ainda não aparece.',
     action: { label: 'Adicionar cartão' },
   },
   card_account: {

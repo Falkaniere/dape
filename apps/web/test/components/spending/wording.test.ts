@@ -10,9 +10,9 @@ const category = (label: string, spent: number, ceiling: number | null) => ({
 
 describe('spending wording', () => {
   it('under the title: what fits in total, and who used the room of the others', () => {
-    expect(leftInTotal(view)).toBe('No total, ainda cabem R$ 323 nesta fatura. Mercado e Comer fora já usaram R$ 142 do espaço das outras.');
-    expect(leftInTotal({ ...view, categories: [category('A', 3, 2)] })).toBe('No total, ainda cabem R$ 323 nesta fatura. A já usou R$ 1 do espaço das outras.');
-    expect(leftInTotal({ ...view, categories: ['A', 'B', 'C', 'D'].map((l) => category(l, 2, 1)) })).toContain('As categorias acima do teto já usaram R$ 4');
+    expect(leftInTotal(view)).toBe('No total, ainda cabem R$ 323 nesta fatura. Os R$ 142 a mais saem do que era das outras categorias.');
+    expect(leftInTotal({ ...view, categories: [category('A', 3, 2)] })).toBe('No total, ainda cabem R$ 323 nesta fatura. Os R$ 1 a mais saem do que era das outras categorias.');
+    expect(leftInTotal({ ...view, categories: ['A', 'B', 'C', 'D'].map((l) => category(l, 2, 1)) })).toContain('a mais saem do que era das outras categorias');
     expect(leftInTotal({ ...view, categories: [category('A', 1, 2)] })).toBe('No total, ainda cabem R$ 323 nesta fatura.');
     expect(leftInTotal({ ...view, left: reais(-407) })).toBe('No total, a fatura passou R$ 407 do teto.');
     expect(leftInTotal({ ...view, left: null })).toBeNull();

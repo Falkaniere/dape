@@ -14,7 +14,7 @@ describe('ReserveCard', () => {
     render(<ReserveCard reserve={reserve} />);
     const card = screen.getByRole('region', { name: 'Reserva' });
     expect(card).toHaveTextContent('R$ 3.000 de R$ 5.100');
-    expect(card).toHaveTextContent('A meta é um mês de contas fixas. A reserva não entra na projeção: o app conta como se ela não existisse.');
+    expect(card).toHaveTextContent('A meta é um mês de contas fixas. A projeção não conta com a reserva.');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(card.querySelector('[data-fill]')).toHaveStyle({ width: `${(3000 / 5100) * 100}%` });
   });
@@ -22,7 +22,7 @@ describe('ReserveCard', () => {
   it('offers to use or to keep money when that can be done', async () => {
     const onMove = vi.fn();
     render(<ReserveCard reserve={reserve} onMove={onMove} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar dinheiro' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Usar ou guardar na reserva' }));
     expect(onMove).toHaveBeenCalled();
   });
 

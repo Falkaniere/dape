@@ -757,3 +757,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **SOLID:** regra no caso de uso, rota e componentes só ligam.
 
 **Aberto:** no computador, a Conversa agora é lida a cada carregamento completo de qualquer tela, mesmo fechada. Quem fechar o painel e rever o tour pelo Ajustes não vê o passo da Conversa.
+
+## Textos das telas revisados (pedido avulso, fora do plano principal)
+
+**Status:** DONE
+
+**Comportamento:** textos trocados pelos revisados no desenho, por exemplo "Anotar" no lugar de "Está certo", "Se continuar assim" no lugar de "No ritmo atual" e "Para não passar" no lugar de "Para caber".
+
+**DoD verificado:** testes unitários ajustados antes do código, typecheck, lint e e2e.
+
+**Arquivos e testes:** textos em `apps/web/src/components/**` e os testes correspondentes.
+
+**Decisões:** as linhas "no ritmo atual" do detalhe da Projeção e o texto que a IA recebe ficaram como estavam.
+
+**SOLID:** só textos.
+
+**Aberto:** nada.

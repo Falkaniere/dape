@@ -84,14 +84,14 @@ test('on a computer, confirming in the Conversa beside Agora updates how much st
   await expect(headline).toHaveText('Ainda cabem R$ 323 nesta fatura');
   await expect(page.getByText('Entra em fevereiro')).toBeVisible();
   const conversation = page.getByRole('complementary', { name: 'Conversa' });
-  await expect(conversation.getByText('Depois disso, cabem R$ 238,10')).toBeVisible();
+  await expect(conversation.getByText('Anotando, ainda cabem R$ 238,10')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: 'test-results/now-desktop.png' });
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await overflow(page)).toBe(0);
   await expect(conversation.getByLabel('Mensagem')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/now-1024.png' });
-  await conversation.getByRole('button', { name: 'Está certo' }).click();
+  await conversation.getByRole('button', { name: 'Anotar' }).click();
   await expect(headline).toHaveText('Ainda cabem R$ 238,10 nesta fatura');
 
   await page.setViewportSize({ width: 1280, height: 800 });

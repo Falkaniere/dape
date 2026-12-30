@@ -14,7 +14,7 @@ describe('WithinCeiling', () => {
   it('says how much fits and, right below, what the pace does', () => {
     render(<WithinCeiling highlight={highlight} />);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ainda cabem R$ 323 nesta fatura');
-    expect(screen.getByText(/No ritmo atual/)).toBeInTheDocument();
+    expect(screen.getByText(/Se continuar assim/)).toBeInTheDocument();
     expect(screen.queryByText('Dentro do teto')).not.toBeInTheDocument();
     expect(screen.queryByText(/até fechar/)).not.toBeInTheDocument();
   });
