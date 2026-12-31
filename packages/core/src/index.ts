@@ -45,6 +45,7 @@ export * from './statement/category-totals';
 export * from './statement/open-statement';
 export * from './statement/open-spending';
 export * from './statement/account-spending';
+export * from './statement/spending-habits';
 export * from './statement/spending-pace';
 export * from './statement/due-date-balance';
 export * from './statement/statement-outlook';

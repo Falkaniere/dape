@@ -7,6 +7,7 @@ import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { openStatement, statementCycle } from './open-statement';
 import { READ_FROM_DOCUMENT } from './read-from-document';
 import { statementLines } from './statement-lines';
+import type { StatementLine } from './statement-lines';
 
 /**
  * CURRENT PACE (rule chosen by Jonatas on 2026-12-28): what is still to be spent until the closing is the median per day
@@ -61,8 +62,15 @@ function total(amounts: readonly number[]): Cents {
   return cents(Math.max(0, amounts.reduce((t, a) => t + a, 0)));
 }
 
-/** Pace of one card, or null without a complete closed cycle. */
-export function cardPace(s: Snapshot, card: CardSnapshot, today: CivilDate, holidaysByYear: HolidaysByYear): SpendingPace | null {
+/** A closed cycle the app saw whole, with the user's own purchases in it (installments, bills and third parties left out). */
+export interface CompleteCycle extends CycleSpending {
+  referenceMonth: ReferenceMonth;
+  opensAt: CivilDate;
+  spending: StatementLine[];
+}
+
+/** The cycles the pace of a card is based on: the last 3 complete ones, newest first. */
+export function completeCycles(s: Snapshot, card: CardSnapshot, today: CivilDate, holidaysByYear: HolidaysByYear): CompleteCycle[] {
   const open = openStatement(s, card, today, holidaysByYear);
   const started = firstRecord(s);
   const transactions = new Map(s.transactions.map((t) => [t.id, t]));
@@ -78,16 +86,21 @@ export function cardPace(s: Snapshot, card: CardSnapshot, today: CivilDate, holi
     if (known === undefined || l.referenceMonth < known) firstMonth.set(l.transactionId, l.referenceMonth);
   }
 
-  const history = Array.from({ length: LOOKBACK }, (_, i) => addMonths(open.referenceMonth, -1 - i)).flatMap((month): CycleSpending[] => {
+  return Array.from({ length: LOOKBACK }, (_, i) => addMonths(open.referenceMonth, -1 - i)).flatMap((month): CompleteCycle[] => {
     const ofMonth = lines.filter((l) => l.referenceMonth === month);
     const spending = ofMonth.filter((l) => l.kind === 'spending');
     // The later installments of a purchase read from a document do not mean that the later statements were read too.
     const read = ofMonth.some((l) => READ_FROM_DOCUMENT.has(transactions.get(l.transactionId)?.source ?? '') && firstMonth.get(l.transactionId) === month);
     const { opensAt, endsAt, days } = statementCycle(s, card, month, holidaysByYear);
     const recordedWhole = firstUse !== undefined && month >= firstUse && started !== null && opensAt > started && inUse(s, opensAt, endsAt);
-    return days > 0 && (read || recordedWhole) ? [{ amount: total(spending.map((l) => l.amount)), days }] : [];
-  });
-  return paceOf(history, open.daysToClose - 1); // today is one of them and is not estimated
+    return days > 0 && (read || recordedWhole) ? [{ referenceMonth: month, opensAt, spending, amount: total(spending.map((l) => l.amount)), days }] : [];
+  }).slice(0, CYCLES);
+}
+
+/** Pace of one card, or null without a complete closed cycle. */
+export function cardPace(s: Snapshot, card: CardSnapshot, today: CivilDate, holidaysByYear: HolidaysByYear): SpendingPace | null {
+  // Today is one of the days to the closing and is not estimated.
+  return paceOf(completeCycles(s, card, today, holidaysByYear), openStatement(s, card, today, holidaysByYear).daysToClose - 1);
 }
 
 /** Pace of what leaves the cash accounts without being a bill, an installment or someone else's (Pix, debit), by calendar month. */
