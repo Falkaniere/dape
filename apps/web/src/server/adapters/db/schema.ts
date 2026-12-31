@@ -125,6 +125,16 @@ export const bills = app.table('bills', {
   createdAt: instant('created_at').notNull(),
 });
 
+export const billChanges = app.table('bill_changes', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  billId: uuid('bill_id').notNull(),
+  fromMonth: civilDate('from_month').notNull(),
+  amountCents: money('amount_cents').notNull(),
+  dueDay: integer('due_day').notNull(),
+  createdAt: instant('created_at').notNull(),
+});
+
 export const incomes = app.table('incomes', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id').notNull(),
@@ -308,6 +318,6 @@ export const events = app.table('events', {
 /** All tables, for the test that checks the schema against the migrated database. */
 export const allTables = {
   profiles, preferences, category_ceilings: categoryCeilings, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
-  bills, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches, discrepancies,
+  bills, bill_changes: billChanges, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches, discrepancies,
   proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events,
 } as const;

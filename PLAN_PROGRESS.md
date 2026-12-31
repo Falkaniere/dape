@@ -773,3 +773,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **SOLID:** só textos.
 
 **Aberto:** nada.
+
+## Editar contas a pagar (pedido avulso, fora do plano principal)
+
+**Status:** DONE
+
+**Comportamento:** em Contas, "Editar contas a pagar" lista cada conta com "Editar". O nome muda na hora; o valor e o dia mudam a partir do mês escolhido. Os meses anteriores e os pagamentos anotados ficam como estão.
+
+**DoD verificado:** testes unitários, typecheck, lint, pgTAP, integração e e2e (`edit-bill`, `bills`, `first-run`, `card-days`, `month-settlement`, `launch-blockers`); screenshots conferidos. Os testes novos foram escritos junto com o código.
+
+**Arquivos e testes:** migração `0009_bill_changes.sql`; core `occurrences/{bill-terms,changeable-months,bills}.ts`; `use-cases/bills/{edit-bill,bill-detail,get-bills}.ts`, `bill-changes-repository`, `app/api/bills/changes`; `components/bills/{registered-bills,edit-bill-form,bills-panel}.tsx`. Sem teste próprio: `route.ts` e `composition.ts` (só ligação, cobertos pelo e2e), port e `schema.ts` (declarativos) e o repositório (coberto pela integração).
+
+**Decisões:** as mudanças só se acumulam em `bill_changes`; a gravada por último vale do seu mês em diante, inclusive sobre uma já marcada para depois (a tela avisa). Só entram meses em que a conta vence e ainda não foi paga, até 12 meses à frente. A repetição (mensal, anual, única) e o mês da conta anual não se editam.
+
+**SOLID:** a regra de qual valor vale em cada mês fica só no core (`billTerms`); quem lê contas passa por ela.
+
+**Aberto:** a migração 0009 precisa ser aplicada em produção antes do deploy: o snapshot lê a tabela nova.

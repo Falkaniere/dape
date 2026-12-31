@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { referenceMonth } from '@dape/core';
 import type { Snapshot } from '@dape/core';
 import { getReserve, monthlyBills } from '@/server/use-cases/get-reserve';
 import { checkingAccount, d } from '../../../../../packages/core/test/projection/helpers';
@@ -28,5 +29,10 @@ describe('monthlyBills', () => {
   it('leaves out the ones that ended and the ones that are not monthly', () => {
     const bills = [bill, { ...bill, id: 'old', end: d('2027-01-12') }, { ...bill, id: 'last', end: TODAY }, { ...bill, id: 'once', recurrence: 'once' as const }];
     expect(monthlyBills({ ...nowSnapshot, bills }, TODAY)).toBe(reais(5200));
+  });
+  it('counts what each one costs this month, not what it will', () => {
+    const changed = (from: string) => ({ ...nowSnapshot, bills: [{ ...bill, changes: [{ from: referenceMonth(from), amount: reais(1), dueDay: 5 }] }] });
+    expect(monthlyBills(changed('2027-01'), TODAY)).toBe(reais(1));
+    expect(monthlyBills(changed('2027-02'), TODAY)).toBe(bill.amount);
   });
 });

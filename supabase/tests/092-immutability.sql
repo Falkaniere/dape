@@ -43,6 +43,12 @@ select is(test.try($$insert into app.discrepancies (batch_id, amount_cents) valu
 select is(test.try($$insert into app.discrepancies (batch_id, amount_cents) values ('c8000000-0000-0000-0000-000000000001', 1)$$), '23505', 'one discrepancy per batch');
 select is(test.try('update app.discrepancies set amount_cents = 1'), '42501', 'the amount of a discrepancy is immutable');
 select is(test.try($$update app.discrepancies set status = 'resolved'$$), 'ok', 'the user solves a discrepancy');
+select is(test.try($$insert into app.bills (id, description, amount_cents, recurrence, due_day, start_date) values ('c9000000-0000-0000-0000-000000000001', 'Aluguel', 100, 'monthly', 5, '2027-01-01')$$), 'ok', 'the user stores a bill');
+select is(test.try($$update app.bills set description = 'Aluguel novo'$$), 'ok', 'bills.description is editable');
+select is(test.try('update app.bills set amount_cents = 1'), '42501', 'the registered amount of a bill is immutable');
+select is(test.try($$insert into app.bill_changes (bill_id, from_month, amount_cents, due_day) values ('c9000000-0000-0000-0000-000000000001', '2027-03-01', 200, 8)$$), 'ok', 'the user changes a bill from a month on');
+select is(test.try($$insert into app.bill_changes (bill_id, from_month, amount_cents, due_day) values ('c9000000-0000-0000-0000-000000000001', '2027-03-02', 200, 8)$$), '23514', 'the month of a change is its first day');
+select is(test.try($$insert into app.bill_changes (bill_id, from_month, amount_cents, due_day) values ('c9000000-0000-0000-0000-000000000001', '2027-03-01', 0, 8)$$), '23514', 'the new amount is above zero');
 select is(test.try('update app.accounts set name = name'), 'ok', 'accounts.name is editable');
 select is(test.try('update app.accounts set type = type'), '42501', 'accounts.type is immutable');
 select is(test.try('update app.preferences set monthly_ai_limit_microusd = 1'), '42501', 'the user does not raise their own AI limit');

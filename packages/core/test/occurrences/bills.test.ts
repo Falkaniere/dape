@@ -51,6 +51,11 @@ describe('billOccurrence', () => {
     expect(billOccurrence(single, c('2027-04'), [], holidays)?.due).toBe('2027-04-15');
     expect(billOccurrence(single, c('2027-05'), [], holidays)).toBeNull();
   });
+  it('uses the amount and the day in force in each month', () => {
+    const raised: Bill = { ...rent, changes: [{ from: c('2027-03'), amount: cents(150000), dueDay: 10 }] };
+    expect(billOccurrence(raised, c('2027-02'), [], holidays)).toEqual({ due: '2027-02-05', amount: 140000, paid: false });
+    expect(billOccurrence(raised, c('2027-03'), [], holidays)).toEqual({ due: '2027-03-10', amount: 150000, paid: false });
+  });
   it('day 31 in a short month becomes the last day', () => {
     const end: Bill = { ...rent, id: 'x', dueDay: 31, end: null };
     expect(billOccurrence(end, c('2027-02'), [], holidays)?.due).toBe('2027-03-01');

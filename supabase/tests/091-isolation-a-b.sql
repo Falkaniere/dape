@@ -47,7 +47,8 @@ insert into app.reported_balances (user_id, account_id, date, amount_cents) valu
 insert into app.cards (id, user_id, name, closing_day, due_day, payment_account_id) values ('c2000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Cartão de A', 3, 10, 'c1000000-0000-0000-0000-000000000001');
 insert into app.statements (user_id, card_id, reference_month, closes_at, due_at) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c2000000-0000-0000-0000-000000000001', '2027-03-01', '2027-03-03', '2027-03-10');
 insert into app.debts (id, user_id, type, creditor) values ('c3000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'revolving', 'Banco');
-insert into app.bills (user_id, description, amount_cents, recurrence, due_day, start_date) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Aluguel', 100, 'monthly', 5, '2027-01-01');
+insert into app.bills (id, user_id, description, amount_cents, recurrence, due_day, start_date) values ('c9000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Aluguel', 100, 'monthly', 5, '2027-01-01');
+insert into app.bill_changes (user_id, bill_id, from_month, amount_cents, due_day) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c9000000-0000-0000-0000-000000000001', '2027-03-01', 200, 5);
 insert into app.incomes (user_id, type, amount_cents, day, start_date, account_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'fixed', 100, 5, '2027-01-01', 'c1000000-0000-0000-0000-000000000001');
 insert into app.counterparts (id, user_id, nickname) values ('c4000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Maria');
 insert into app.transactions (id, user_id, type, amount_cents, total_amount_cents, date, account_id) values ('c5000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'expense', 100, 100, '2027-01-02', 'c1000000-0000-0000-0000-000000000001');
@@ -81,6 +82,8 @@ insert into test.inserts values
   ('debts', $$insert into app.debts (user_id, type, creditor) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'revolving', 'x')$$, null),
   ('bills', $$insert into app.bills (user_id, description, amount_cents, recurrence, due_day, start_date) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x', 1, 'monthly', 5, '2027-01-01')$$,
      $$insert into app.bills (user_id, description, amount_cents, recurrence, due_day, start_date, account_id) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'x', 1, 'monthly', 5, '2027-01-01', 'c1000000-0000-0000-0000-000000000001')$$),
+  ('bill_changes', $$insert into app.bill_changes (user_id, bill_id, from_month, amount_cents, due_day) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c9000000-0000-0000-0000-000000000001', '2027-04-01', 1, 5)$$,
+     $$insert into app.bill_changes (user_id, bill_id, from_month, amount_cents, due_day) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c9000000-0000-0000-0000-000000000001', '2027-04-01', 1, 5)$$),
   ('incomes', $$insert into app.incomes (user_id, type, amount_cents, day, start_date, account_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'fixed', 1, 5, '2027-01-01', 'c1000000-0000-0000-0000-000000000001')$$,
      $$insert into app.incomes (user_id, type, amount_cents, day, start_date, account_id) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'fixed', 1, 5, '2027-01-01', 'c1000000-0000-0000-0000-000000000001')$$),
   ('counterparts', $$insert into app.counterparts (user_id, nickname) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'x')$$, null),

@@ -1,4 +1,4 @@
-import { accountToday, add, anchorDate } from '@dape/core';
+import { accountToday, add, anchorDate, billTerms, referenceMonthOf } from '@dape/core';
 import type { Cents, CivilDate, Snapshot } from '@dape/core';
 
 export interface MoneyAccount {
@@ -25,7 +25,7 @@ export function describeAccount(s: Snapshot, today: CivilDate, { id, name, inCas
 
 /** What the bills still in force cost every month. */
 export function monthlyBills(s: Snapshot, today: CivilDate): Cents {
-  return add(...s.bills.filter((b) => b.recurrence === 'monthly' && (b.end === null || b.end >= today)).map((b) => b.amount));
+  return add(...s.bills.filter((b) => b.recurrence === 'monthly' && (b.end === null || b.end >= today)).map((b) => billTerms(b, referenceMonthOf(today)).amount));
 }
 
 /** The money kept aside: out of every projection. */
