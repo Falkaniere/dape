@@ -16,6 +16,7 @@ import { OtherMonth } from './other-month';
 import { PaidList } from './paid-list';
 import { PayableRow } from './payable-row';
 import { PaymentForm } from './payment-form';
+import { RegisteredBills } from './registered-bills';
 import { RegisterSection } from './register-section';
 import { billsHeadline, billsSubtitle, payableTitle } from './wording';
 
@@ -38,7 +39,7 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
   const [paying, setPaying] = useState<Payable | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const undo = usePost(send, () => router.refresh());
-  const { previous, current, next, accounts, cards, installments, debts } = bills;
+  const { previous, current, next, accounts, cards, installments, debts, registered } = bills;
   const month = referenceMonthOf(today);
 
   const takeBack = async ({ url, body, message }: NonNullable<Done['undo']>) => {
@@ -72,6 +73,7 @@ export function BillsPanel({ bills, today, paymentMethods, send = (...a) => fetc
       <div className="border-t border-line-light" />
       <InstallmentsSection installments={installments} today={month} />
       <DebtsSection debts={debts} today={month} />
+      <RegisteredBills bills={registered} onChange={() => router.refresh()} send={send} />
       <RegisterSection paymentMethods={paymentMethods} cards={cards} onChange={() => router.refresh()} send={send} />
       {paying !== null && (
         <Sheet label="Anotar pagamento" onDismiss={() => setPaying(null)}>

@@ -1,7 +1,8 @@
 import {
-  addMonths, anchorDate, applyMonthInterest, debtBalance, debtSchedule, installmentPlans, installmentRelief, monthPayables, monthRanges, referenceMonthOf,
+  addMonths, anchorDate, applyMonthInterest, billTerms, changeableMonths, debtBalance, debtSchedule, installmentPlans, installmentRelief, monthPayables, monthRanges, referenceMonthOf,
 } from '@dape/core';
-import type { Cents, CivilDate, InstallmentPlans, InstallmentRelief, MonthPayables, MonthRange, Payable, Ppm, ReferenceMonth, Snapshot } from '@dape/core';
+import type { BillChange, Cents, CivilDate, InstallmentPlans, InstallmentRelief, MonthPayables, MonthRange, Payable, Ppm, ReferenceMonth, Snapshot } from '@dape/core';
+import { billDetail } from './bill-detail';
 
 /** Account a payment can leave from. */
 export interface PayingAccount {
@@ -26,6 +27,15 @@ export interface GrowingDebt {
   neverEnds: boolean;
 }
 
+/** A bill that can still change, with what is in force now. */
+export interface RegisteredBill {
+  id: string;
+  name: string;
+  detail: string;
+  /** From when the change can count, with the terms already known for each month. */
+  months: BillChange[];
+}
+
 export interface Bills {
   /** What last month left without a payment. The projection does not count it; a late statement it counts is in `current`. */
   previous: MonthPayables;
@@ -36,6 +46,7 @@ export interface Bills {
   cards: { id: string; name: string; closingDay: number; dueDay: number }[];
   installments: InstallmentPlans & { relief: InstallmentRelief | null; ranges: MonthRange[] };
   debts: GrowingDebt[];
+  registered: RegisteredBill[];
 }
 
 /** Far enough to say when a debt ends; past it, "it never ends" is the useful answer. */
@@ -69,6 +80,12 @@ function describeDebt(s: Snapshot, today: CivilDate, debt: Snapshot['debts'][num
   };
 }
 
+function registeredBills(s: Snapshot, today: CivilDate): RegisteredBill[] {
+  return s.bills.map((b) => ({
+    id: b.id, name: b.description, detail: billDetail(b, today), months: changeableMonths(s, b, today).map((from) => ({ from, ...billTerms(b, from) })),
+  })).filter((b) => b.months.length > 0);
+}
+
 /** Contas: what is due, what was paid, the installments with the relief they bring and the debts with interest. */
 export function getBills(s: Snapshot, today: CivilDate): Bills {
   const installments = installmentPlans(s, today);
@@ -79,5 +96,6 @@ export function getBills(s: Snapshot, today: CivilDate): Bills {
     cards: s.cards.filter((c) => !c.archived).map(({ id, name, closingDay, dueDay }) => ({ id, name, closingDay, dueDay })),
     installments: { ...installments, relief: installmentRelief(installments), ranges: monthRanges(installments) },
     debts: s.debts.filter((d) => d.paidOffAt === null || d.paidOffAt > today).map((d) => describeDebt(s, today, d)).filter((d) => d.balance === null || d.balance > 0),
+    registered: registeredBills(s, today),
   };
 }

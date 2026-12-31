@@ -2,6 +2,7 @@ import { accountToday, debtBalance, formatBrl, installmentPlans } from '@dape/co
 import type { Bill, Cents, CivilDate, Income, Snapshot } from '@dape/core';
 import { getMonthSettlement } from '../settlement/get-month-settlement';
 import type { MonthSettlement } from '../settlement/get-month-settlement';
+import { billDetail } from '../bills/bill-detail';
 import { joined } from '@/components/joined';
 import type { FirstRunStep } from './steps';
 
@@ -60,9 +61,8 @@ function describeCard(s: Snapshot, c: Snapshot['cards'][number]): RecordedItem {
   return { id: c.id, label: c.name, detail: used ? `${dates}. Já tem compras, por isso não sai daqui. Os dias se corrigem em Contas.` : dates, removal: used ? null : 'card' };
 }
 
-function describeBill(c: Bill): RecordedItem {
-  const when = { monthly: `todo dia ${c.dueDay}`, yearly: `todo ano, dia ${c.dueDay}/${c.dueMonth}`, once: `uma vez, dia ${c.dueDay}` }[c.recurrence];
-  return { id: c.id, label: c.description, detail: `${formatBrl(c.amount)} ${when}`, removal: 'bill' };
+function describeBill(c: Bill, today: CivilDate): RecordedItem {
+  return { id: c.id, label: c.description, detail: billDetail(c, today), removal: 'bill' };
 }
 
 const activeDebts = (s: Snapshot, today: CivilDate) => s.debts.filter((d) => d.paidOffAt === null || d.paidOffAt > today);
@@ -108,7 +108,7 @@ export function getFirstRun(s: Snapshot, today: CivilDate, { noCard = false, ask
     incomes: s.incomes.map(describeIncome),
     cards: s.cards.filter((c) => !c.archived).map((c) => describeCard(s, c)),
     debts: [...bookletInstallments(s, today), ...growingDebts(s, today)],
-    bills: s.bills.map(describeBill),
+    bills: s.bills.map((b) => describeBill(b, today)),
     settlement: getMonthSettlement(s, today),
   };
   const debtsComplete = activeDebts(s, today).every((d) => missingOfDebt(s, d, today).length === 0);

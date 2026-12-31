@@ -1,6 +1,8 @@
 import { adjustForBusinessDay } from '../calendar/business-day';
 import { referenceMonthOf, lastValidDay } from '../calendar/dates';
 import type { Cents, ReferenceMonth, CivilDate } from '../types/brands';
+import { billTerms } from './bill-terms';
+import type { BillChange } from './bill-terms';
 
 export interface Bill {
   id: string;
@@ -11,6 +13,8 @@ export interface Bill {
   dueMonth: number | null;
   start: CivilDate;
   end: CivilDate | null;
+  /** New amount or day from a month on, in the order they were recorded. `amount` and `dueDay` are the registered ones. */
+  changes?: readonly BillChange[];
 }
 
 export interface BillPayment {
@@ -42,8 +46,9 @@ export function billOccurrence(
   holidays: ReadonlySet<CivilDate>,
 ): { due: CivilDate; amount: Cents; paid: boolean } | null {
   if (!occursInMonth(c, comp)) return null;
-  const nominal = lastValidDay(comp, c.dueDay);
+  const { amount, dueDay } = billTerms(c, comp);
+  const nominal = lastValidDay(comp, dueDay);
   if (comp < referenceMonthOf(c.start) || (c.end !== null && nominal > c.end)) return null;
   const paid = payments.some((p) => p.billId === c.id && p.referenceMonth === comp);
-  return { due: adjustForBusinessDay(nominal, holidays), amount: c.amount, paid };
+  return { due: adjustForBusinessDay(nominal, holidays), amount, paid };
 }

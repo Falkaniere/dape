@@ -17,6 +17,8 @@ export * from './interest/debt-evolution';
 export * from './calendar/parse-date-text';
 export * from './calendar/purchase-statement';
 export * from './occurrences/bills';
+export * from './occurrences/bill-terms';
+export * from './occurrences/changeable-months';
 export * from './occurrences/incomes';
 export * from './occurrences/receivables';
 export * from './occurrences/installment-plans';

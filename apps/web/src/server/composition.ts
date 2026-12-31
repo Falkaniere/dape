@@ -11,6 +11,8 @@ import { AiUsageRepositorySql } from './adapters/db/ai-usage-repository-sql';
 import type { MoveReserveDependencies } from './use-cases/registry/move-reserve';
 import type { CardDaysDependencies } from './use-cases/registry/correct-card-days';
 import { CardDaysRepositoryDrizzle } from './adapters/db/card-days-repository-drizzle';
+import type { EditBillDependencies } from './use-cases/bills/edit-bill';
+import { BillChangesRepositoryDrizzle } from './adapters/db/bill-changes-repository-drizzle';
 import type { ConsentDependencies } from './use-cases/ai/handle-consent';
 import type { ChangeDiscrepancyDependencies } from './use-cases/spending/change-discrepancy';
 import type { DiscrepanciesRepository } from './ports/discrepancies-repository';
@@ -60,6 +62,11 @@ export function moveReserveDependencies(): MoveReserveDependencies {
 export function cardDaysDependencies(): CardDaysDependencies {
   const base = handlerDependencies();
   return { executor: base.executor, verifier: base.verifier, operation: base.operation, clock: base.clock, ids: base.ids, snapshot: new SnapshotRepositoryDrizzle(), cardDays: new CardDaysRepositoryDrizzle() };
+}
+
+export function editBillDependencies(): EditBillDependencies {
+  const base = handlerDependencies();
+  return { executor: base.executor, verifier: base.verifier, operation: base.operation, clock: base.clock, ids: base.ids, snapshot: new SnapshotRepositoryDrizzle(), changes: new BillChangesRepositoryDrizzle() };
 }
 
 export function discrepancyDependencies(): ChangeDiscrepancyDependencies & { discrepancies: DiscrepanciesRepository } {

@@ -12,6 +12,7 @@ Mandatory across `packages/core`, `apps/web`, the database, `eval/`, `scripts/`,
 | fatura | statement | |
 | dívida | debt | |
 | compromisso | bill | recurring payable (`bills`) |
+| mudança de compromisso | bill change | table `bill_changes`: new amount and due day from a month on |
 | renda | income | table `incomes` |
 | terceiro | counterpart | table `counterparts` (nickname only) |
 | a receber | receivables | table `receivables` |

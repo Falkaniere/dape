@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cents, civilDate } from '@dape/core';
+import { cents, civilDate, referenceMonth } from '@dape/core';
 import type { Ppm, Snapshot } from '@dape/core';
 import { getBills, nextBill } from '@/server/use-cases/bills/get-bills';
 import { tx } from '../../../../../../packages/core/test/projection/helpers';
@@ -45,6 +45,19 @@ describe('getBills', () => {
   it('a debt already at zero, or paid off, is not listed', () => {
     expect(getBills(withDebt({}, 0), TODAY).debts).toEqual([]);
     expect(getBills(withDebt({ paidOffAt: civilDate('2027-01-01') }), TODAY).debts).toEqual([]);
+  });
+});
+
+describe('getBills: registered', () => {
+  it('has each bill that can still change, with the terms of each month to change from', () => {
+    const [rent] = briefSnapshot.bills.filter((b) => b.description === 'Aluguel');
+    const changed = { ...rent!, changes: [{ from: referenceMonth('2027-03'), amount: reais(2800), dueDay: 8 }] };
+    const over = { ...rent!, id: 'over', recurrence: 'once' as const, start: civilDate('2026-10-01') };
+    const [bill, ...others] = getBills({ ...briefSnapshot, bills: [changed, over] }, TODAY).registered;
+    expect(others).toEqual([]);
+    expect(bill).toMatchObject({ id: rent!.id, name: 'Aluguel' });
+    // January is already paid.
+    expect(bill!.months.slice(0, 2)).toEqual([{ from: '2027-02', amount: reais(2600), dueDay: 5 }, { from: '2027-03', amount: reais(2800), dueDay: 8 }]);
   });
 });
 

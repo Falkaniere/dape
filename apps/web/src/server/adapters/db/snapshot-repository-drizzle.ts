@@ -31,6 +31,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
       .innerJoin(t.transactions, and(eq(t.installments.userId, t.transactions.userId), eq(t.installments.transactionId, t.transactions.id)))
       .where(isNull(t.transactions.undoneAt));
     const bills = await db.select().from(t.bills).where(isNull(t.bills.archivedAt));
+    const billChanges = await db.select().from(t.billChanges).orderBy(t.billChanges.createdAt);
     const incomes = await db.select().from(t.incomes).where(isNull(t.incomes.archivedAt));
     const receivables = await db.select().from(t.receivables);
     const debts = await db.select().from(t.debts);
@@ -64,6 +65,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
       bills: bills.map((c) => ({
         id: c.id, description: c.description, amount: toCents(c.amountCents), recurrence: c.recurrence,
         dueDay: c.dueDay, dueMonth: c.dueMonth, start: toDate(c.start), end: toDateOrNull(c.end),
+        changes: billChanges.filter((m) => m.billId === c.id).map((m) => ({ from: toReferenceMonth(m.fromMonth), amount: toCents(m.amountCents), dueDay: m.dueDay })),
       })),
       incomes: incomes.map((r) => ({
         id: r.id, description: r.description, type: r.type, amount: toCentsOrNull(r.amountCents), floor: toCentsOrNull(r.floorCents), day: r.day,
