@@ -47,9 +47,11 @@ $$, 'authenticated never has delete, truncate, references or trigger on app');
 select is_empty($$
   select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'app' and c.relkind in ('r', 'p')
+     -- No account behind them: one global switch, and people who have not signed up yet.
+     and c.relname not in ('signup_settings', 'waitlist')
      and not exists (
        select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'user_id' and not a.attisdropped)
-$$, 'every app table has user_id');
+$$, 'every app table about a user has user_id');
 
 select * from finish();
 rollback;

@@ -20,6 +20,10 @@ describe('createAuthenticatorSupabase', () => {
     expect(r).toMatchObject({ ok: false });
     expect(JSON.stringify(r)).not.toContain('rate limit');
   });
+  it('says it is about the invitation when the database refuses the new user', async () => {
+    signInWithOtp.mockResolvedValueOnce({ error: new Error('Database error saving new user') });
+    expect(await auth.sendCode('a@b.co')).toMatchObject({ ok: false, message: expect.stringContaining('ainda não tem conta nem convite') as string });
+  });
   it('verifies the e-mail type code', async () => {
     verifyOtp.mockResolvedValueOnce({ error: null });
     expect(await auth.verifyCode('a@b.co', '123456')).toEqual({ ok: true });

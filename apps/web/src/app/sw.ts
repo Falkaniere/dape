@@ -2,9 +2,12 @@
 import { NetworkOnly, StaleWhileRevalidate, Serwist } from 'serwist';
 import { cacheRules } from '@/sw/cache-rules';
 
-/** Shell only: no /api/** response is stored (financial data never stays in the browser cache). */
+/**
+ * No page is precached: what /onboarding shows depends on whether the sign-up is open.
+ * Shell only: no /api/** response is stored (financial data never stays in the browser cache).
+ */
 const serwist = new Serwist({
-  precacheEntries: [{ url: '/onboarding', revision: 'v1' }],
+  precacheEntries: [],
   skipWaiting: true,
   clientsClaim: true,
   runtimeCaching: cacheRules.map((rule) => ({

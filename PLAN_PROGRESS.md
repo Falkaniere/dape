@@ -805,3 +805,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **SOLID:** contas no core; leitura de arquivo, conferência e pagamento em peças separadas; `statements-import.tsx` só decide a etapa.
 
 **Aberto:** não testado com fatura e IA reais. Parcelas com centavos diferentes entre faturas não são reconhecidas como repetidas. Desfazer a compra da fatura mais nova não devolve as parcelas à mais antiga. Foto de uma página só conta como fatura inteira. Dois cartões do mesmo banco com vencimento parecido são tratados como um (o nome aparece na conferência). "Nova categoria…" não foi testada no iPhone. Recarregar a tela no meio retoma a conferência, mas só pergunta o pagamento das já conferidas se os arquivos forem enviados de novo.
+
+## Página "em breve" com lista de espera (pedido avulso, fora do plano principal; branch `feat/waitlist`)
+
+**Status:** DONE
+
+**Comportamento:** com a chave `invite_only` ligada, `dape.app` mostra "Em breve" e guarda o e-mail de quem chega; o banco recusa conta nova sem convite; quem já tem conta entra normalmente. Em Ajustes, quem está em `app.admins` abre a lista, libera o acesso e avisa por e-mail. Com a chave desligada, tudo fica como antes, menos o endereço puro, que passa a abrir a apresentação.
+
+**DoD verificado:** testes unitários, typecheck, lint, pgTAP, integração e e2e (`waitlist`, `navigation`); screenshots conferidos. O SQL foi escrito antes dos testes dele; os demais testes, junto com o código.
+
+**Arquivos e testes:** migração `0010_waitlist.sql` (`040-waitlist.sql`); `use-cases/waitlist/{join-waitlist,handle-invites}.ts`, `session/{load-signup,load-invites}.ts`, `http/client-address.ts`, `adapters/db/waitlist-repository-sql.ts` (integração); `components/onboarding/{welcome,coming-soon,waitlist-form}.tsx`, `components/invites/{invites-panel.tsx,invite-message.ts}`, `sign-in-form.tsx`, `supabase-authenticator.ts`, `decide-access.ts`, `proxy.ts`. Sem teste próprio: rotas, páginas, `waitlist-composition.ts` e `validation/email.ts` (ligação ou declarativo, cobertos pelos casos de uso e pelo e2e), `short-stairs.tsx` (só desenho).
+
+**Decisões:** em `docs/superpowers/specs/2027-01-01-waitlist-design.md`.
+
+**SOLID:** visitante e admin têm portas separadas (`SignupRepository`, `InvitesRepository`); a autorização fica no banco e o caso de uso só a traduz.
+
+**Aberto:** a migração 0010 vem antes do deploy; ligar a chave e escolher o admin são passos no banco (`docs/deploy.md`, seção 6). A recusa pelo Supabase Auth real não foi testada.

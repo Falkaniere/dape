@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Authenticator } from '@/client/authenticator';
@@ -12,12 +13,16 @@ interface Props {
   authenticator: Authenticator;
   onSuccess: () => void;
   initialMode?: SignInMode;
+  /** Accounts only for who was invited: there is nothing to choose between creating and entering. */
+  inviteOnly?: boolean;
 }
 
 const MODES: Record<SignInMode, { tab: string; title: string; text: string }> = {
   new: { tab: 'Criar conta', title: 'Crie sua conta', text: 'Sem senha: você recebe um código de 6 números no e-mail.' },
   returning: { tab: 'Entrar', title: 'Que bom te ver de novo', text: 'Sem senha: enviamos um código de 6 números para o seu e-mail.' },
 };
+
+const INVITE_ONLY = { title: 'Entre no dápé', text: 'Para quem já tem conta ou recebeu um convite. Sem senha: enviamos um código de 6 números para o seu e-mail.' };
 
 type Step = 'email' | 'code';
 
@@ -44,13 +49,14 @@ function ModeSwitch({ mode, onChange }: { mode: SignInMode; onChange: (m: SignIn
 }
 
 /** Passwordless sign-in: e-mail → 6-digit code. The format is validated before any call to the server. */
-export function SignInForm({ authenticator, onSuccess, initialMode = 'new' }: Props) {
+export function SignInForm({ authenticator, onSuccess, initialMode = 'new', inviteOnly = false }: Props) {
   const [mode, setMode] = useState<SignInMode>(initialMode);
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const words = inviteOnly ? INVITE_ONLY : MODES[mode];
 
   async function sendEmail(e: FormEvent) {
     e.preventDefault();
@@ -85,9 +91,9 @@ export function SignInForm({ authenticator, onSuccess, initialMode = 'new' }: Pr
     <form onSubmit={step === 'email' ? sendEmail : sendCode} noValidate className="m-0 flex flex-col gap-3">
       {step === 'email' ? (
         <>
-          <h1 className={STYLE_TITLE}>{MODES[mode].title}</h1>
-          <ModeSwitch mode={mode} onChange={setMode} />
-          <p className={STYLE_TEXT}>{MODES[mode].text}</p>
+          <h1 className={STYLE_TITLE}>{words.title}</h1>
+          {!inviteOnly && <ModeSwitch mode={mode} onChange={setMode} />}
+          <p className={STYLE_TEXT}>{words.text}</p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className={STYLE_LABEL}>Seu e-mail</label>
             <input
@@ -96,6 +102,9 @@ export function SignInForm({ authenticator, onSuccess, initialMode = 'new' }: Pr
             />
           </div>
           <button type="submit" disabled={sending} className={STYLE_MAIN_BUTTON}>Enviar código</button>
+          {inviteOnly && (
+            <Link href="/onboarding" className="flex min-h-11 items-center self-center text-base text-white underline underline-offset-[3px]">Ainda não tenho convite</Link>
+          )}
         </>
       ) : (
         <>

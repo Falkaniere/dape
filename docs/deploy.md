@@ -11,7 +11,7 @@ Passo a passo para colocar o app no ar. Tudo aqui é feito **por uma pessoa**, c
 ## 1. Supabase
 
 1. Crie o projeto na região **South America (São Paulo)**. Guarde a senha do banco no seu gerenciador de senhas.
-2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql`, `0003_*.sql` e de `0005_*.sql` a `0008_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
+2. **Migrations.** Aplique, em ordem, `supabase/migrations/0001_*.sql`, `0002_*.sql`, `0003_*.sql` e de `0005_*.sql` a `0010_*.sql` (SQL Editor, ou `supabase db push`). Depois rode a suíte `pgTAP` contra o projeto de teste, nunca contra o de produção.
 3. **Bucket de documentos.** Em Storage, crie o bucket **privado** `documents` e a policy abaixo (cada usuário só enxerga a própria pasta `{user_id}/`):
 
    ```sql
@@ -64,7 +64,20 @@ Verifique o domínio (registros SPF/DKIM), crie uma chave de API e use-a como se
 - [ ] Em Ajustes: baixar os dados (JSON e CSV) funciona; a exclusão de conta pede o código por e-mail (teste com uma conta descartável).
 - [ ] `SUPABASE_SERVICE_ROLE_KEY` e `ANTHROPIC_API_KEY` não aparecem no código enviado ao navegador (`curl` no JS de `/_next/static` e busca pelos prefixos `sk-ant-` e `eyJ`).
 
-## 6. Depois do deploy (humano)
+## 6. Cadastro por convite e lista de espera
+
+Aplique a migração `0010_waitlist.sql` **antes** do deploy do código que a usa. Ela não muda nada até a chave ser ligada. No SQL Editor:
+
+```sql
+-- Quem pode convidar (precisa já ter conta). Abre "Lista de espera" em Ajustes.
+insert into app.admins select id from auth.users where email = 'SEU-E-MAIL' on conflict do nothing;
+-- Fecha o cadastro e mostra a página "em breve". Para abrir para todo mundo, use false.
+update app.signup_settings set invite_only = true;
+```
+
+Com a chave ligada, o banco recusa qualquer conta nova sem convite, mesmo que o pedido não venha do app. Quem já tem conta entra normalmente. Ao excluir a própria conta com a chave ligada, é preciso um convite novo para voltar, e quem convida precisa ser posto de novo em `app.admins`.
+
+## 7. Depois do deploy (humano)
 
 - T43: rodar a avaliação (`pnpm eval --rota texto --limite-usd 5 …`) e escolher modelo e effort.
 - T47: processar uma fatura real do Itaú com senha e rodar a avaliação de documentos.

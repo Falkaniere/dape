@@ -19,6 +19,8 @@ function respond(decision: AccessDecision, request: NextRequest): NextResponse {
       return NextResponse.json(SESSION_ENDED, { status: 401 });
     case 'redirect_sign_in':
       return NextResponse.redirect(new URL('/sign-in', request.url));
+    case 'redirect_onboarding':
+      return NextResponse.redirect(new URL('/onboarding', request.url));
   }
 }
 

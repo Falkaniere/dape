@@ -22,3 +22,8 @@ export interface DbTransactionExecutor {
    */
   withUserDbTransaction<T>(claims: UserClaims, fn: (tx: Tx) => Promise<T>, options?: DbTransactionOptions): Promise<T>;
 }
+
+/** For who has no session yet: the same role, with no claims, so RLS shows nothing and only functions open to visitors work. */
+export interface VisitorDbTransactionExecutor {
+  withVisitorDbTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+}

@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Sql, TransactionSql } from 'postgres';
-import type { UserClaims, DbTransactionExecutor, DbTransactionOptions, Tx } from '../../ports/db-transaction-executor';
+import type { UserClaims, DbTransactionExecutor, DbTransactionOptions, Tx, VisitorDbTransactionExecutor } from '../../ports/db-transaction-executor';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,7 +21,7 @@ export function drizzleOf(tx: Tx): PostgresJsDatabase {
   return drizzle(sqlOf(tx) as unknown as Sql);
 }
 
-export class PostgresDbTransactionExecutor implements DbTransactionExecutor {
+export class PostgresDbTransactionExecutor implements DbTransactionExecutor, VisitorDbTransactionExecutor {
   constructor(private readonly connection: Sql) {}
 
   async withUserDbTransaction<T>(claims: UserClaims, fn: (tx: Tx) => Promise<T>, options: DbTransactionOptions = {}): Promise<T> {
@@ -32,6 +32,14 @@ export class PostgresDbTransactionExecutor implements DbTransactionExecutor {
       if (options.write) await sql`select app.lock_user()`;
       // Drizzle reads `client.options` (date parsers as strings); the postgres.js transaction does not expose it.
       Object.assign(sql, { options: this.connection.options });
+      return fn(sql as unknown as Tx);
+    });
+    return result as T;
+  }
+  async withVisitorDbTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const result = await this.connection.begin(async (sql) => {
+      await sql`set local role authenticated`;
+      await sql`select set_config('request.jwt.claims', '', true)`;
       return fn(sql as unknown as Tx);
     });
     return result as T;
