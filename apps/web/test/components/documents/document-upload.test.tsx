@@ -27,6 +27,11 @@ function router(process: Response) {
 }
 
 describe('DocumentSubmission', () => {
+  it('leads to sending the last 3 statements at once', () => {
+    render(<DocumentSubmission paymentMethods={paymentMethods} send={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'Enviar as 3 últimas faturas' })).toHaveAttribute('href', '/documents/statements');
+  });
+
   it('uploads the file, reads with the chosen payment method and opens the review', async () => {
     const send = router(json(200, { type: 'batch', batchId: 'l1' }));
     const user = userEvent.setup();

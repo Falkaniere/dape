@@ -32,3 +32,23 @@ export function duplicateAmount(d: ProposalData): Cents {
   const perInstallment = d.documentInstallment !== null && d.installments > 1 ? total / installmentsLeft(d.documentInstallment) : total;
   return perInstallment as Cents;
 }
+
+/**
+ * How many installments of a statement plan to record. When a newer statement was recorded first, its plan already goes
+ * from a later installment to the end: only the ones before it are missing. The same plan has the same card, number of
+ * installments and amount, and charges that later installment exactly as many months later.
+ */
+export function installmentsToRecord(d: ProposalData, month: ReferenceMonth, s: Pick<Snapshot, 'transactions' | 'installments'>): number {
+  const plan = d.documentInstallment;
+  if (plan === null || d.installments <= 1) return d.installments;
+  const ofCard = new Set(s.transactions.filter((t) => t.cardId === d.paymentMethodId && t.type === 'expense').map((t) => t.id));
+  const firstOf = new Map<string, Snapshot['installments'][number]>();
+  for (const i of s.installments) {
+    if (!ofCard.has(i.transactionId) || i.total !== plan.total) continue;
+    const known = firstOf.get(i.transactionId);
+    if (known === undefined || i.number < known.number) firstOf.set(i.transactionId, i);
+  }
+  const amount = duplicateAmount(d);
+  const later = [...firstOf.values()].filter((i) => i.number > plan.number && i.amount === amount && i.referenceMonth === addMonths(month, i.number - plan.number));
+  return Math.min(installmentsLeft(plan), ...later.map((i) => i.number - plan.number));
+}

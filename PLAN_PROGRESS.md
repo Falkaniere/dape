@@ -789,3 +789,19 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 **SOLID:** a regra de qual valor vale em cada mês fica só no core (`billTerms`); quem lê contas passa por ela.
 
 **Aberto:** a migração 0009 precisa ser aplicada em produção antes do deploy: o snapshot lê a tabela nova.
+
+## Enviar as 3 últimas faturas (pedido avulso, fora do plano principal; branch `feat/three-statements`)
+
+**Status:** DONE
+
+**Comportamento:** no clipe da Conversa (e em Agora, sem fatura fechada), "Enviar as 3 últimas faturas" lê até 3 PDFs ou fotos, um por vez; falha em um não perde os outros. O cartão é perguntado uma vez, a conferência vai da mais antiga para a mais nova, e uma pergunta única diz quais já foram pagas. A Conversa mostra gasto típico, categorias que mais pesam, primeiros 7 dias, cobranças que se repetem e a estimativa do mês. "Qual é o meu padrão de gastos?" usa os mesmos números. Toda conferência passa a mostrar a categoria sugerida, que pode ser trocada.
+
+**DoD verificado:** testes unitários, typecheck, lint, pgTAP, integração e e2e completos; screenshots conferidos.
+
+**Arquivos e testes:** core `statement/{spending-pace,spending-habits}.ts`; `client/statements/read-statement.ts`; `components/documents/{statements-import,statements-picker,statements-review,statements-payment,line-category}.tsx`; `components/spending/habits-wording.ts`; `use-cases/documents/{statements-to-confirm,pay-statement,pending-batch}.ts`; `use-cases/spending/{get-habits,announce-habits}.ts`; `use-cases/category-options-of.ts`; integração `three-statements.int.test.ts`; e2e `three-statements.spec.ts`. Sem teste próprio: as duas `route.ts`, `page.tsx` e `documents-composition.ts` (só ligação), `statements-intro.tsx` (só texto) e `pendingStatements` (coberto pela integração).
+
+**Decisões:** o cartão só é atribuído quando cada conferência abre, porque é aí que a parcela repetida é reconhecida; é perguntado de novo quando o banco ou o vencimento lidos diferem. Fatura antiga enviada depois de uma mais nova grava só as parcelas que faltam (`installmentsToRecord`). Foto de fatura conta como fatura lida (`printedOnStatement`). Pagamento antigo é anotado no vencimento (ou hoje, se ainda não venceu), para não mexer no saldo de hoje. O resultado é mensagem `system`: a IA não a recebe como fala dela. Padrão só com 3 faturas seguidas; cobrança repetida não vira conta sozinha. Sem migração.
+
+**SOLID:** contas no core; leitura de arquivo, conferência e pagamento em peças separadas; `statements-import.tsx` só decide a etapa.
+
+**Aberto:** não testado com fatura e IA reais. Parcelas com centavos diferentes entre faturas não são reconhecidas como repetidas. Desfazer a compra da fatura mais nova não devolve as parcelas à mais antiga. Foto de uma página só conta como fatura inteira. Dois cartões do mesmo banco com vencimento parecido são tratados como um (o nome aparece na conferência). "Nova categoria…" não foi testada no iPhone. Recarregar a tela no meio retoma a conferência, mas só pergunta o pagamento das já conferidas se os arquivos forem enviados de novo.

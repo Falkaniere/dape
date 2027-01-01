@@ -10,7 +10,7 @@ function build(authenticated = true) {
   const dep = {
     verifier: { verify: async () => { if (!authenticated) throw new Error('x'); return { sub: 'a1111111-1111-4111-8111-111111111111', role: 'authenticated' as const }; } },
     upload: {
-      batches: { reopenableId: async () => 'batch-1' },
+      batches: { reopenableId: async () => 'batch-1', recordedId: async () => null },
       executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: never) => Promise<unknown>) => fn({} as never) },
       documents: { get: async () => null, markProcessed: async () => undefined, findByHash: async () => null, insert: async () => true },
       storage: { send: async (token: string) => void stored.push(token), download: async () => new Uint8Array() },
@@ -37,7 +37,7 @@ describe('handleUpload', () => {
     const m = build();
     m.dep.upload.documents.findByHash = async () => ({ id: 'doc-9', status: 'processed' });
     expect(await handleUpload(m.dep, { bytes: pdf, credentials: cred })).toEqual({
-      status: 200, body: { duplicate: true, document_id: 'doc-9', batch_id: 'batch-1', message: 'Este arquivo já foi enviado.' },
+      status: 200, body: { duplicate: true, document_id: 'doc-9', batch_id: 'batch-1', recorded_batch_id: null, message: 'Este arquivo já foi enviado.' },
     });
   });
 

@@ -11,7 +11,7 @@ import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { findSuspicions } from './find-suspicions';
 import { registeredAs } from './registry-question';
 import type { RegistryAnswer } from './registry-question';
-import { currentStatementMonth } from './statement-plan';
+import { currentStatementMonth, duplicateAmount, installmentsToRecord } from './statement-plan';
 import { proposalDataSchema } from '../../validation/transaction-input';
 import type { ProposalData } from '../../validation/transaction-input';
 
@@ -42,9 +42,25 @@ function find<T extends { id: string }>(list: readonly T[], id: string | null): 
   return id === null ? undefined : list.find((x) => x.id === id);
 }
 
+/** Month of the statement with the printed installment; null when it is not a plan read from a card statement. */
+function planMonth(d: ProposalData, s: Snapshot): ReferenceMonth | null {
+  const card = d.paymentMethodType === 'card' ? find(s.cards, d.paymentMethodId) : undefined;
+  if (!card || d.documentInstallment === null || d.installments <= 1) return null;
+  return currentStatementMonth({ date: d.date as CivilDate, card, statements: s.statements, statementMonth: d.statementMonth as ReferenceMonth | null, documentInstallment: d.documentInstallment });
+}
+
+/** A plan that a newer statement already recorded in part keeps only what is missing. */
+function onlyMissing(d: ProposalData, s: Snapshot): { data: ProposalData; installments: number } {
+  const month = planMonth(d, s);
+  if (month === null) return { data: d, installments: d.installments };
+  const installments = installmentsToRecord(d, month, s);
+  const amount = duplicateAmount(d) * installments;
+  return { data: { ...d, amount, totalAmount: amount }, installments };
+}
+
 /** New installments and statements, all through the core (same rule as `createProposal`). */
 function buildInstallments(
-  d: ProposalData, transactionId: string, s: Snapshot, ids: () => string,
+  { data: d, installments: count }: { data: ProposalData; installments: number }, transactionId: string, s: Snapshot, ids: () => string,
 ): { installments: NewInstallment[]; newStatements: NewStatement[] } {
   const amount = d.amount as Cents;
   const date = d.date as CivilDate;
@@ -59,7 +75,7 @@ function buildInstallments(
     const first = currentStatementMonth({ date, card, statements: s.statements, statementMonth: d.statementMonth as ReferenceMonth | null, documentInstallment: plan });
     // A statement plan keeps only what is still to be charged, numbered as printed: past statements are settled history.
     const skipped = plan === null ? 0 : plan.number - 1;
-    const g = generateInstallments({ total: amount, n: d.installments - skipped, rate, firstReferenceMonth: first });
+    const g = generateInstallments({ total: amount, n: count, rate, firstReferenceMonth: first });
     const newItems = new Map<string, NewStatement>();
     const installments = g.installments.map((p): NewInstallment => {
       const knownItem = known.find((f) => f.referenceMonth === p.referenceMonth);
@@ -181,9 +197,10 @@ export async function confirmProposal(
   }
 
   const transactionId = dep.ids();
-  const final: ProposalData = linked === undefined ? d : { ...d, linkId: linked.id, linkType: linked.kind };
+  const toRecord = onlyMissing(d, snapshot);
+  const final: ProposalData = linked === undefined ? toRecord.data : { ...toRecord.data, linkId: linked.id, linkType: linked.kind };
   const transaction = buildTransaction(final, transactionId, proposalId, snapshot, duplicateOfId, linked?.referenceMonth ?? options.linkMonth ?? referenceMonthOf(d.date as CivilDate));
-  const { installments, newStatements } = buildInstallments(d, transactionId, snapshot, dep.ids);
+  const { installments, newStatements } = buildInstallments(toRecord, transactionId, snapshot, dep.ids);
   await dep.transactions.insert(tx, transaction, installments, newStatements);
   const settledFor = totalWhenSettled(transaction, snapshot);
   if (settledFor !== null) await dep.transactions.setReportedTotal(tx, settledFor.statementId, settledFor.total);

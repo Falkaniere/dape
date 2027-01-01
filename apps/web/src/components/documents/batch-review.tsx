@@ -5,6 +5,8 @@ import { add, cents, checkDocument, formatBrl } from '@dape/core';
 import type { Cents } from '@dape/core';
 import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 import type { BatchView } from '@/server/use-cases/documents/batch-view';
+import { categoryOptions } from '@/categories';
+import type { CategoryOption } from '@/categories';
 import { requestJson } from '../../client/request-json';
 import { Button } from '../button';
 import { shortBrl } from '../money';
@@ -27,6 +29,10 @@ export interface ReviewResult {
 interface Props {
   batch: BatchForReview;
   onDecide?: (r: ReviewResult) => void;
+  /** Discarding everything was undone: the review is open again. */
+  onReopen?: () => void;
+  /** With the ones the user created. */
+  categories?: readonly CategoryOption[];
   send?: typeof fetch;
 }
 
@@ -37,6 +43,7 @@ interface Selected {
   ids: string[];
   acknowledged_duplicates: string[];
   registry_answers: { proposal_id: string; registry: RegistryReply }[];
+  categories?: { proposal_id: string; category: string }[];
   third_parties?: { proposal_id: string; nickname: string }[];
 }
 const sameQuestion = (a: ItemReview, b: ItemReview | undefined): boolean => a.registered?.id === b?.registered?.id && a.registered?.reference_month === b?.registered?.reference_month;
@@ -46,11 +53,12 @@ const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Con
  * Batch review (docs/redesign/screens/08-document-review.png): duplicates and incomplete lines start UNCHECKED. What does
  * not match the document total is kept as pending, never adjusted. Discarding everything can be undone.
  */
-export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: Props) {
+export function BatchReview({ batch, onDecide, onReopen, categories = categoryOptions(), send = (...a) => fetch(...a) }: Props) {
   const [items, setItems] = useState(batch.items);
   const [checked, setChecked] = useState(() => checkedByDefault(batch.items));
   const [answers, setAnswers] = useState<ReadonlyMap<string, RegistryReply>>(new Map());
   const [owners, setOwners] = useState<ReadonlyMap<string, string>>(new Map());
+  const [chosenCategories, setChosenCategories] = useState<ReadonlyMap<string, string>>(new Map());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -104,6 +112,7 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     setItems(r.body.items);
     setChecked(checkedByDefault(r.body.items));
     setResult(null);
+    onReopen?.();
   }
 
   if (result !== null && result.confirmed > 0) {
@@ -141,7 +150,8 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
     }
     const registry = questions.flatMap((id) => { const reply = answers.get(id); return reply === undefined ? [] : [{ proposal_id: id, registry: reply }]; });
     const thirdParties = [...owners].filter(([id]) => checked.has(id)).map(([id, nickname]) => ({ proposal_id: id, nickname }));
-    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry, ...(thirdParties.length > 0 && { third_parties: thirdParties }) });
+    const changed = [...chosenCategories].filter(([id]) => checked.has(id)).map(([id, category]) => ({ proposal_id: id, category }));
+    void decide({ mode: 'selected', ids: [...checked], acknowledged_duplicates: acknowledged, registry_answers: registry, ...(thirdParties.length > 0 && { third_parties: thirdParties }), ...(changed.length > 0 && { categories: changed }) });
   }
 
   function setOwner(id: string, owner: string | null) {
@@ -177,6 +187,8 @@ export function BatchReview({ batch, onDecide, send = (...a) => fetch(...a) }: P
             key={item.proposalId} item={item} checked={checked.has(item.proposalId)} answer={answers.get(item.proposalId)} onToggle={() => toggle(item.proposalId)}
             onAnswer={(answer) => setAnswers((current) => new Map(current).set(item.proposalId, answer))}
             owner={owners.get(item.proposalId)} onOwner={(owner) => setOwner(item.proposalId, owner)}
+            category={chosenCategories.get(item.proposalId) ?? item.category} categoryOptions={categories}
+            onCategory={(category) => setChosenCategories((current) => new Map(current).set(item.proposalId, category))}
           />
         ))}
       </ul>

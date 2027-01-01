@@ -10,7 +10,7 @@ import { AiError } from '@/server/ports/ai-client';
 import type { AiClient, AiRequest, AiResponse } from '@/server/ports/ai-client';
 
 const line = (over: Partial<Extraction['lines'][number]> = {}): Extraction['lines'][number] => ({
-  date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', kind: 'charge', installment_text: null, ...over,
+  date_text: '20/02', description: 'MERCADO', amount_text: '84,90', direction: 'debit', kind: 'charge', installment_text: null, category: null, ...over,
 });
 const extraction = (over: Partial<Extraction> = {}): Extraction => ({
   document_type: 'card_statement', issuer_text: 'Itaú', closing_text: '03/03', due_date_text: '10/03', total_text: '84,90', lines: [line()], warnings: [], ...over,
@@ -48,6 +48,11 @@ describe('linesToInputs', () => {
     expect(a?.input).toMatchObject({ type: 'expense', amount_text: '84,90', date_text: '20/02', payment_method_id: 'cart', installments_text: null });
     expect(a?.documentInstallment).toEqual({ number: 3, total: 10 });
     expect(b?.input.type).toBe('reversal');
+  });
+
+  it('keeps the suggested category of a purchase, never of a credit', () => {
+    const lines = [line({ category: 'mercado' }), line({ category: 'mercado', direction: 'credit' }), line()];
+    expect(linesToInputs(extraction({ lines }), 'cart').map((l) => l.input.category)).toEqual(['mercado', null, null]);
   });
 
   it('a credit on an account statement is income; an unknown direction goes on as an expense for review', () => {

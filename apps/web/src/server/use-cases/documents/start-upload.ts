@@ -11,14 +11,14 @@ export interface DependenciesUpload {
   executor: DbTransactionExecutor;
   documents: DocumentsRepository;
   storage: UserStorage;
-  batches: Pick<BatchReopenRepository, 'reopenableId'>;
+  batches: Pick<BatchReopenRepository, 'reopenableId' | 'recordedId'>;
   clock: Clock;
   ids: () => string;
 }
 
 export type ResultUpload =
   | { type: 'uploaded'; documentId: string; source: DocumentSource }
-  | { type: 'duplicate'; documentId: string; batchId: string | null }
+  | { type: 'duplicate'; documentId: string; batchId: string | null; recordedBatchId: string | null }
   | { type: 'refused'; reason: 'type_not_allowed' | 'old_spreadsheet' | 'too_large' | 'empty' | 'unreadable_image' };
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,8 +38,10 @@ export async function startUpload(dep: DependenciesUpload, claims: UserClaims, t
   // Sent but never read (the reading failed or the page was closed): it is stored already, so go on to the reading.
   if (existing?.status === 'uploaded') return { type: 'uploaded', documentId: existing.id, source: sourceOf(type.mime) };
   if (existing) {
-    const batchId = await dep.executor.withUserDbTransaction(claims, (tx) => dep.batches.reopenableId(tx, existing.id));
-    return { type: 'duplicate', documentId: existing.id, batchId };
+    return dep.executor.withUserDbTransaction(claims, async (tx) => ({
+      type: 'duplicate' as const, documentId: existing.id,
+      batchId: await dep.batches.reopenableId(tx, existing.id), recordedBatchId: await dep.batches.recordedId(tx, existing.id),
+    }));
   }
 
   let content: Uint8Array = bytes;
@@ -63,7 +65,7 @@ export async function startUpload(dep: DependenciesUpload, claims: UserClaims, t
   );
   if (!inserted) {
     const winner = await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.findByHash(tx, sha256));
-    return { type: 'duplicate', documentId: winner?.id ?? documentId, batchId: null };
+    return { type: 'duplicate', documentId: winner?.id ?? documentId, batchId: null, recordedBatchId: null };
   }
   return { type: 'uploaded', documentId, source: sourceOf(type.mime) };
 }

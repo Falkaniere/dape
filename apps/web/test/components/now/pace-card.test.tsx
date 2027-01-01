@@ -35,7 +35,7 @@ describe('PaceCard', () => {
     show({ ...highlight, pace: null });
     expect(screen.getByText(/Para não passar:/)).toHaveTextContent('Para não passar: R$ 26,91 por dia, até dia 25');
     expect(screen.getByText('Para estimar quanto você gasta por dia, falta uma fatura fechada.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Enviar a última fatura' })).toHaveAttribute('href', '/chat');
+    expect(screen.getByRole('link', { name: 'Enviar as últimas faturas' })).toHaveAttribute('href', '/documents/statements');
   });
   it('names the card left out of the estimate', () => {
     show({ ...highlight, cardsWithoutPace: ['Nubank'] });

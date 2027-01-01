@@ -54,6 +54,11 @@ describe('query_numbers', () => {
     expect(t).toContain('Parcelas, fora das categorias: R$ 1.128.');
     expect(t).toContain('Compras de outras pessoas, que não são gasto seu: R$ 240.');
   });
+  it('habits says the patterns of the last 3 statements', async () => {
+    const t = await text('habits');
+    expect(t).toContain('Faturas de novembro, dezembro e janeiro (Cartão principal):');
+    expect(t).toContain('Gasto típico: R$ 3.307,50 por fatura, sem contar parcelas.');
+  });
   it('bills lists what is due and when the installments get lighter', async () => {
     const t = await text('bills');
     expect(t).toContain('Luz, 15 de janeiro: R$ 245.');

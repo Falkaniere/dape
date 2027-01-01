@@ -34,7 +34,7 @@ function WithoutHistory({ highlight: { perDay, statements } }: { highlight: Stat
         Para não passar: <strong className="whitespace-nowrap">{formatBrl(perDay)}</strong> por dia{lastClosing !== undefined && `, até dia ${Number(lastClosing.slice(8, 10))}`}
       </p>
       <p className="m-0 pt-1 text-[14px] leading-[1.35] text-muted">Para estimar quanto você gasta por dia, falta uma fatura fechada.</p>
-      <Link href="/chat" className={LINK}>Enviar a última fatura</Link>
+      <Link href="/documents/statements" className={LINK}>Enviar as últimas faturas</Link>
     </>
   );
 }

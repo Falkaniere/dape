@@ -1,9 +1,11 @@
 import { DocumentsRepositorySql } from './adapters/db/documents-repository-sql';
 import { BatchesRepositorySql } from './adapters/db/batches-repository-sql';
+import { ConversationsRepositorySql } from './adapters/db/conversations-repository-sql';
 import { DiscrepanciesRepositoryDrizzle } from './adapters/db/discrepancies-repository-drizzle';
 import { SupabaseStorage } from './adapters/storage/supabase-storage';
 import type { DocumentsHandlerDependencies } from './use-cases/documents/documents-handler';
 import type { HandlerDependenciesUpload } from './use-cases/documents/handle-upload';
+import type { AnnounceHabitsDependencies } from './use-cases/spending/announce-habits';
 import { chatDependencies } from './chat-composition';
 import { handlerDependencies, proposalsHandlerDependencies } from './composition';
 
@@ -54,4 +56,10 @@ export function documentsDependencies(): DocumentsHandlerDependencies {
     decision: { executor: base.executor, batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), confirmation: proposals, clock: base.clock },
   };
   return handler;
+}
+
+/** The message about the statements just read: only the database, no AI. */
+export function habitsDependencies(): AnnounceHabitsDependencies {
+  const { executor, verifier, clock, ids } = handlerDependencies();
+  return { executor, verifier, clock, ids, batches: new BatchesRepositorySql(), conversations: new ConversationsRepositorySql(), snapshot: proposalsHandlerDependencies().snapshot };
 }

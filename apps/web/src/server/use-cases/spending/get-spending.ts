@@ -3,10 +3,11 @@ import {
   statementBreakdown, statementOutlook,
 } from '@dape/core';
 import type { AccountSpendingLine, CategoryTotal, Cents, CivilDate, ReferenceMonth, Snapshot, StatementLine } from '@dape/core';
-import { NO_CATEGORY, categoryLabel, categoryOptions } from '@/categories';
+import { NO_CATEGORY, categoryLabel } from '@/categories';
 import type { CategoryOption } from '@/categories';
 import type { CategoryCeiling } from '../../ports/category-ceilings-repository';
 import { tiedTo } from '../proposals/tied-transactions';
+import { categoryOptionsOf } from '../category-options-of';
 import type { TransactionDraft } from '../../validation/transaction-input';
 
 export interface SpendingCategory extends Omit<CategoryTotal, 'category'> {
@@ -156,6 +157,6 @@ export function getSpending(s: Snapshot, ceilings: readonly CategoryCeiling[], t
     transactions: itemsOf(s, lines),
     toClassify: toClassify(s, lines),
     outsideCard: basis === 'month' || fromAccounts.length === 0 ? null : { spending: outside.spending, thirdParties: outside.thirdParties, transactions: itemsOf(s, fromAccounts) },
-    categoryOptions: categoryOptions([...ceilings.map((x) => x.category), ...s.transactions.flatMap((t) => (t.category === null ? [] : [t.category]))]),
+    categoryOptions: categoryOptionsOf(s, ceilings),
   };
 }

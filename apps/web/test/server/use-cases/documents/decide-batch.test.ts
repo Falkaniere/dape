@@ -171,6 +171,11 @@ describe('decideBatch: lines that may be something registered', () => {
     expect(await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, thirdParties: new Map([['p1', 'Bia']]) })).toMatchObject({ confirmed: 1 });
     expect(names).toEqual(['Bia']);
   });
+  it('the category the user chose replaces the suggested one', async () => {
+    const m = withRent();
+    await decideBatch(m.dep, CLAIMS, 'l1', { ...selected, categories: new Map([['p1', 'moradia']]) });
+    expect(m.inserted).toMatchObject([{ category: 'moradia' }]);
+  });
   it('a page opened before the question existed records apart, as it did', async () => {
     const m = withRent();
     expect(await decideBatch(m.dep, CLAIMS, 'l1', selected)).toMatchObject({ type: 'decided', confirmed: 1 });

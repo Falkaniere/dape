@@ -36,7 +36,7 @@ export function linesToInputs(extraction: Extraction, paymentMethodId: string | 
       destination_id: null,
       installments_text: null,
       interest_text: null,
-      category: null,
+      category: l.direction === 'credit' ? null : l.category,
       reversed_transaction_id: null,
       link_id: null,
       nickname_counterpart: null,

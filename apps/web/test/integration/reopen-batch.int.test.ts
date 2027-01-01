@@ -109,6 +109,17 @@ describe('reopening a batch (integration)', () => {
     expect(await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: [] })).toMatchObject({ type: 'decided', confirmed: 2, discarded: 0 });
   });
 
+  it('a file already recorded tells which batch, only to its owner', async () => {
+    const { documentId, batchId } = await seed('6');
+    const find = (user: string) => executor.withUserDbTransaction(claimsOf(user), (tx) => batches.recordedId(tx, documentId));
+    await admin`update app.proposals set data = jsonb_set(data, '{statementMonth}', '"2027-01"') where batch_id = ${batchId}`;
+    expect(await find(A)).toBeNull();
+    const ids = (await admin<{ id: string }[]>`select id from app.proposals where batch_id = ${batchId}`).map((p) => p.id);
+    expect(await decide(batchId, { mode: 'selected', ids, acknowledgedDuplicates: ids })).toMatchObject({ confirmed: 2 });
+    expect(await find(A)).toBe(batchId);
+    expect(await find(B)).toBeNull();
+  });
+
   it('another user\'s batch and an expired one are not found', async () => {
     const { documentId, batchId } = await seed('2');
     await decide(batchId, { mode: 'discard' });
