@@ -25,9 +25,9 @@ import { statementsToConfirm } from '@/server/use-cases/documents/statements-to-
 import { getHabits } from '@/server/use-cases/spending/get-habits';
 import { announceHabits } from '@/server/use-cases/spending/announce-habits';
 
-const A = 'aa999999-9999-4999-8999-999999999999';
-const ACCOUNT = 'ca999999-0000-4000-8000-000000000001';
-const CARD = 'ca999999-0000-4000-8000-000000000002';
+const A = 'aa333333-9999-4999-8999-999999999999';
+const ACCOUNT = 'ca333333-0000-4000-8000-000000000001';
+const CARD = 'ca333333-0000-4000-8000-000000000002';
 const CLAIMS = { sub: A, role: 'authenticated' as const };
 const clock = new SaoPauloClock(() => new Date('2099-03-05T12:00:00Z'));
 let admin: DbConnection;
@@ -66,7 +66,7 @@ beforeAll(async () => {
   };
   await executor.withUserDbTransaction(CLAIMS, (tx) => usage.acceptConsent(tx, TERMS_VERSION), { write: true });
   for (const i of [1, 2, 3]) {
-    const id = `da999999-0000-4000-8000-00000000000${i}`;
+    const id = `da333333-0000-4000-8000-00000000000${i}`;
     await executor.withUserDbTransaction(CLAIMS, (tx) => documents.insert(tx, { id, path: `${A}/${id}`, mime: 'application/pdf', bytes: 20, sha256: String(i).repeat(64), deleteAt: new Date('2099-03-12T12:00:00Z') }), { write: true });
   }
 });
@@ -78,7 +78,7 @@ const CONFIRMED = { mode: 'selected', acknowledgedDuplicates: [], registryAnswer
 
 describe('the last 3 card statements at once (integration, fake AI)', () => {
   it('records each installment once, pays without touching the balance of today and tells the patterns', async () => {
-    for (const i of [1, 2, 3]) expect((await processDocument(dep, CLAIMS, 'token', { documentId: `da999999-0000-4000-8000-00000000000${i}`, paymentMethodId: null })).type).toBe('batch');
+    for (const i of [1, 2, 3]) expect((await processDocument(dep, CLAIMS, 'token', { documentId: `da333333-0000-4000-8000-00000000000${i}`, paymentMethodId: null })).type).toBe('batch');
     const shared = { executor: dep.executor, batches: dep.batches, snapshot: dep.proposals.snapshot };
     const confirmation = { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: dep.proposals.snapshot, clock, ids: newId };
     const statements = await pendingStatements(shared, CLAIMS);
@@ -119,8 +119,8 @@ describe('the last 3 card statements at once (integration, fake AI)', () => {
   });
 
   it('a photo of a statement counts as read, and older statements sent after a newer one do not double its installments', async () => {
-    const B = 'ab999999-9999-4999-8999-99999999999b';
-    const [account, card] = ['ca999999-0000-4000-8000-00000000000b', 'ca999999-0000-4000-8000-00000000000c'];
+    const B = 'ab333333-9999-4999-8999-99999999999b';
+    const [account, card] = ['ca333333-0000-4000-8000-00000000000b', 'ca333333-0000-4000-8000-00000000000c'];
     const claims = { sub: B, role: 'authenticated' as const };
     await admin`insert into auth.users (id, email) values (${B}, 'aa9b@test.dev')`;
     await admin`insert into app.accounts (id, user_id, name, type) values (${account}, ${B}, 'Conta B', 'checking')`;
@@ -131,7 +131,7 @@ describe('the last 3 card statements at once (integration, fake AI)', () => {
     const confirmation = { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: dep.proposals.snapshot, clock, ids: newId };
     // March first, then January, then February.
     for (const [i, statementRead] of [STATEMENTS[0], STATEMENTS[2], STATEMENTS[1]].entries()) {
-      const id = `da999999-0000-4000-8000-0000000000b${i}`;
+      const id = `da333333-0000-4000-8000-0000000000b${i}`;
       await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.insert(tx, { id, path: `${B}/${id}`, mime: 'image/jpeg', bytes: 20, sha256: String(i + 4).repeat(64), deleteAt: new Date('2099-03-12T12:00:00Z') }), { write: true });
       const read = await processDocument({ ...dep, ai: { converse: async () => response(statementRead) } }, claims, 'token', { documentId: id, paymentMethodId: null });
       if (read.type !== 'batch') throw new Error(read.type);
