@@ -16,18 +16,30 @@ interface Props {
 export function LineCategory({ line, category, options, onCategory }: Props) {
   const [choosing, setChoosing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const created = useRef(false);
   useEffect(() => {
     if (choosing) box.current?.querySelector('select')?.focus();
+    else if (created.current) button.current?.focus();
+    created.current = false;
   }, [choosing]);
   const label = category === null ? NO_CATEGORY : categoryLabel(category);
 
+  /** The name field of a new category is gone once it is created, and the focus with it. */
+  function choose(chosen: string) {
+    onCategory(chosen);
+    if (options.some((o) => o.id === chosen)) return;
+    created.current = true;
+    setChoosing(false);
+  }
+
   if (!choosing) {
-    return <button type="button" aria-label={`Trocar categoria de ${line}: ${label}`} className={`${BUTTON_TEXT} ml-[34px]`} onClick={() => setChoosing(true)}>{label}</button>;
+    return <button ref={button} type="button" aria-label={`Trocar categoria de ${line}: ${label}`} className={`${BUTTON_TEXT} ml-[34px]`} onClick={() => setChoosing(true)}>{label}</button>;
   }
   return (
     // Closes when the focus leaves: with the keyboard, each arrow is already a choice.
     <div ref={box} className="mb-2.5 ml-[34px] min-w-0 flex-1 basis-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setChoosing(false); }}>
-      <CategoryField label={`Categoria de ${line}`} options={options} value={category} onChange={onCategory} />
+      <CategoryField label={`Categoria de ${line}`} options={options} value={category} onChange={choose} />
     </div>
   );
 }

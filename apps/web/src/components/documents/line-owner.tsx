@@ -28,7 +28,7 @@ export function LineOwner({ line, owner, onOwner, installment = null }: Props) {
     return (
       <div className="ml-[34px] flex flex-col pb-1">
         <p className="m-0 text-[15px] leading-[1.35]">De outra pessoa: {owner}. Entra no total da fatura, não nos seus gastos.</p>
-        {installment !== null && installment.number < installment.total && <p className="m-0 pt-0.5 text-[15px] leading-[1.35]">As parcelas que faltam também são de {owner}.</p>}
+        {installment !== null && installment.number < installment.total && <p className="m-0 pt-0.5 text-[15px] leading-[1.35]">As parcelas que faltam também são de {owner}. As que já estavam anotadas não mudam.</p>}
         <button type="button" aria-label={`É minha: ${line}`} className={`${BUTTON_TEXT} self-start`} onClick={() => onOwner(null)}>É minha</button>
       </div>
     );

@@ -59,7 +59,7 @@ export class BatchesRepositorySql implements BatchesRepository, BatchReopenRepos
   async recordedId(tx: Tx, documentId: string): Promise<string | null> {
     const [batch] = await sqlOf(tx)<{ id: string }[]>`
       select b.id from app.batches b where b.document_id = ${documentId}
-        and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'confirmed')
+        and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'confirmed' and p.data ->> 'statementMonth' is not null)
       order by b.created_at desc limit 1`;
     return batch?.id ?? null;
   }

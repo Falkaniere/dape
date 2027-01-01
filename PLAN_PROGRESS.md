@@ -804,4 +804,4 @@ Estados: `PENDING`, `PLANNED`, `IN PROGRESS`, `DONE`, `BLOCKED`, `PENDING (HUMAN
 
 **SOLID:** contas no core; leitura de arquivo, conferência e pagamento em peças separadas; `statements-import.tsx` só decide a etapa.
 
-**Aberto:** não testado com fatura e IA reais. Parcelas com centavos diferentes entre faturas não são reconhecidas como repetidas. Recarregar a tela no meio retoma a conferência, mas só pergunta o pagamento das já conferidas se os arquivos forem enviados de novo.
+**Aberto:** não testado com fatura e IA reais. Parcelas com centavos diferentes entre faturas não são reconhecidas como repetidas. Desfazer a compra da fatura mais nova não devolve as parcelas à mais antiga. Foto de uma página só conta como fatura inteira. Dois cartões do mesmo banco com vencimento parecido são tratados como um (o nome aparece na conferência). "Nova categoria…" não foi testada no iPhone. Recarregar a tela no meio retoma a conferência, mas só pergunta o pagamento das já conferidas se os arquivos forem enviados de novo.

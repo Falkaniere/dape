@@ -18,7 +18,7 @@ it('asks whose it is and takes it back', async () => {
 });
 it('on an installment line, says that the ones still to come are theirs too', () => {
   const { rerender } = render(<LineOwner line="Notebook" owner="Bia" onOwner={() => undefined} installment={{ number: 3, total: 10 }} />);
-  expect(screen.getByText('As parcelas que faltam também são de Bia.')).toBeInTheDocument();
+  expect(screen.getByText('As parcelas que faltam também são de Bia. As que já estavam anotadas não mudam.')).toBeInTheDocument();
   rerender(<LineOwner line="Notebook" owner="Bia" onOwner={() => undefined} installment={{ number: 10, total: 10 }} />);
   expect(screen.queryByText(/parcelas que faltam/)).toBeNull();
 });

@@ -17,6 +17,15 @@ describe('LineCategory', () => {
     await userEvent.tab();
     expect(screen.getByRole('button', { name: /Trocar categoria/ })).toBeInTheDocument();
   });
+  it('a category just created closes the choices and gives the focus back', async () => {
+    const onCategory = vi.fn();
+    render(<LineCategory line="Posto" category="lazer" options={categoryOptions()} onCategory={onCategory} />);
+    await userEvent.click(screen.getByRole('button', { name: /Trocar categoria/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Categoria de Posto'), 'Nova categoria…');
+    await userEvent.type(screen.getByLabelText('Nome da nova categoria'), 'Pets{Enter}');
+    expect(onCategory).toHaveBeenCalledExactlyOnceWith('Pets');
+    expect(screen.getByRole('button', { name: /Trocar categoria/ })).toHaveFocus();
+  });
   it('without a suggestion says there is no category', () => {
     render(<LineCategory line="X" category={null} options={categoryOptions()} onCategory={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Trocar categoria de X: Sem categoria' })).toBeInTheDocument();
