@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import type { CategoryOption } from '@/categories';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { BUTTON_CONTORNO } from '../styles';
 import { BatchReview } from './batch-review';
@@ -20,7 +21,7 @@ function Exits() {
 }
 
 /** Conferir fatura: which account or card it is from, when it was not said, and then the lines. */
-export function DocumentReview({ batch: initial, paymentMethods, send = (...a) => fetch(...a) }: { batch: BatchForReview; paymentMethods: PaymentMethodOption[]; send?: typeof fetch }) {
+export function DocumentReview({ batch: initial, paymentMethods, categories, send = (...a) => fetch(...a) }: { batch: BatchForReview; paymentMethods: PaymentMethodOption[]; categories?: readonly CategoryOption[]; send?: typeof fetch }) {
   const [batch, setBatch] = useState(initial);
   const [askMethod, setAskMethod] = useState(() => needsPaymentMethod(initial.items));
   const [recorded, setRecorded] = useState(false);
@@ -46,7 +47,7 @@ export function DocumentReview({ batch: initial, paymentMethods, send = (...a) =
   }
   return (
     <>
-      <BatchReview batch={batch} send={send} onDecide={(r) => setRecorded(r.confirmed > 0)} />
+      <BatchReview batch={batch} send={send} {...(categories && { categories })} onDecide={(r) => setRecorded(r.confirmed > 0)} />
       {recorded && <Exits />}
     </>
   );

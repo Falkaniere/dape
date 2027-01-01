@@ -4,6 +4,8 @@ import type { ItemBatch } from '@/server/use-cases/documents/batch-items';
 import type { RegistryMatchView } from '@/server/use-cases/proposals/registry-question';
 import { WarningIcon } from '../now/icons';
 import type { RegistryReply } from '../registry-question';
+import type { CategoryOption } from '@/categories';
+import { LineCategory } from './line-category';
 import { LineOwner } from './line-owner';
 import { duplicateInWords, itemDetail, registeredInWords } from './review-wording';
 
@@ -17,6 +19,10 @@ interface Props {
   /** Who the purchase is of, when not the user. */
   owner?: string | undefined;
   onOwner?: (owner: string | null) => void;
+  /** The suggested category, or the one the user chose instead. */
+  category?: string | null;
+  categoryOptions?: readonly CategoryOption[];
+  onCategory?: (category: string) => void;
 }
 
 /** Whether the line is something already registered: recorded apart, it would count twice. */
@@ -40,7 +46,8 @@ function RegisteredChoice({ match, answer, onAnswer }: { match: RegistryMatchVie
 }
 
 /** One line of the document. The whole row checks and unchecks it. */
-export function ReviewLine({ item, checked, answer, onToggle, onAnswer, owner, onOwner }: Props) {
+export function ReviewLine({ item, checked, answer, onToggle, onAnswer, owner, onOwner, category = null, categoryOptions = [], onCategory }: Props) {
+  const line = item.description || 'linha sem descrição';
   const detail = itemDetail(item);
   return (
     <li data-line={item.proposalId} className={`border-t border-line ${item.duplicate === null ? '' : '-mx-5 bg-sky-2 px-5'}`}>
@@ -58,7 +65,12 @@ export function ReviewLine({ item, checked, answer, onToggle, onAnswer, owner, o
             : <s className="text-[17px] whitespace-nowrap text-muted">{formatBrl(item.amount)}</s>
         )}
       </label>
-      {checked && item.canBeThirdParty && onOwner && <LineOwner line={item.description || 'linha sem descrição'} owner={owner} onOwner={onOwner} installment={item.installment} />}
+      {checked && item.canBeThirdParty && (
+        <div className="flex flex-wrap items-start gap-x-1">
+          {onOwner && <LineOwner line={line} owner={owner} onOwner={onOwner} installment={item.installment} />}
+          {onCategory && owner === undefined && <LineCategory line={line} category={category} options={categoryOptions} onCategory={onCategory} />}
+        </div>
+      )}
       {checked && item.registered !== null && <RegisteredChoice match={item.registered} answer={answer} onAnswer={onAnswer} />}
     </li>
   );

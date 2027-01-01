@@ -17,6 +17,8 @@ import { getNow } from '../../use-cases/get-now';
 import type { NowMonthEnd } from '../../use-cases/get-now';
 import { getOutlook } from '../../use-cases/get-outlook';
 import type { Outlook } from '../../use-cases/get-outlook';
+import { habitsText } from '@/components/spending/habits-wording';
+import { getHabits } from '../../use-cases/spending/get-habits';
 import { getSpending } from '../../use-cases/spending/get-spending';
 import { inputError, queryNumbersSchema, resultOk } from './definitions';
 import type { ToolResult } from './definitions';
@@ -151,6 +153,8 @@ export async function queryNumbers(dep: NumbersDependencies, tx: Tx, rawInput: u
     }
     case 'spending':
       return resultOk(spendingText(snapshot, await dep.ceilings.load(tx), today));
+    case 'habits':
+      return resultOk(habitsText(getHabits(snapshot, today)));
     case 'bills':
       return resultOk(billsText(snapshot, today));
   }

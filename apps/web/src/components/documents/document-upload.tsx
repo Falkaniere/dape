@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReferenceMonth } from '@dape/core';
@@ -8,7 +9,7 @@ import { TransactionForm } from '../accounts/transaction-form';
 import type { PaymentMethodOption } from '../accounts/transaction-form';
 import { Button } from '../button';
 import { fullMonth } from '../months';
-import { FIELD, LABEL } from '../styles';
+import { BUTTON_CONTORNO, FIELD, LABEL } from '../styles';
 import { useReportDocumentBusy } from './document-busy';
 import { FileSelector } from './file-selector';
 
@@ -75,6 +76,8 @@ export function DocumentSubmission({ paymentMethods, send = (...a) => fetch(...a
 
   return (
     <div className="flex flex-col gap-3">
+      <Link href="/documents/statements" className={`${BUTTON_CONTORNO} min-h-12 bg-white`}>Enviar as 3 últimas faturas</Link>
+      <p className="m-0 text-[15px] leading-[1.4] text-muted">Com elas eu vejo o seu padrão de gastos. Para outro documento, escolha abaixo.</p>
       <label htmlFor="document-payment-method" className={LABEL}>{METHOD}</label>
       <select id="document-payment-method" className={FIELD} value={paymentMethodId} onChange={(e) => chooseMethod(e.target.value)}>
         <option value="">Não sei (eu pergunto depois)</option>

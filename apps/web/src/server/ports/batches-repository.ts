@@ -32,6 +32,8 @@ export interface BatchesRepository {
   details(tx: Tx, batchId: string): Promise<BatchDetails | null>;
   /** The latest card statement batch still waiting for a decision, if any. */
   pendingId(tx: Tx): Promise<string | null>;
+  /** Every card statement batch still waiting for a decision, in the order they were read. */
+  pendingStatementIds(tx: Tx): Promise<string[]>;
   /** Rewrites a pending proposal of the user. */
   updateProposal(tx: Tx, id: string, data: unknown, missingFields: readonly string[], suspectedDuplicateOf: string | null): Promise<void>;
   discard(tx: Tx, proposalIds: readonly string[]): Promise<void>;

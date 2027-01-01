@@ -9,7 +9,7 @@ import { transactionInputSchema } from '../../validation/transaction-input';
  */
 export type ToolResult = { content: string; error: boolean; simulation?: PurchaseSimulation; /** The request is outside the app's subject: the code writes the refusal. */ declined?: true };
 
-export const NUMBERS_QUESTIONS = ['left_to_spend', 'outlook', 'month', 'spending', 'bills'] as const;
+export const NUMBERS_QUESTIONS = ['left_to_spend', 'outlook', 'month', 'spending', 'bills', 'habits'] as const;
 export const LISTING_TYPES = ['all', 'accounts', 'cards', 'bills', 'debts', 'incomes'] as const;
 
 export const queryNumbersSchema = z.strictObject({
@@ -36,7 +36,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   propose_transaction:
     'Creates a transaction PROPOSAL (nothing is stored until the user confirms). Copy amounts, dates, installments and interest literally as the user wrote them, as text. Calculate nothing.',
   query_numbers:
-    "Reads what the app already calculated. left_to_spend: how much still fits in the card statement, per day, and today's balance. outlook: when the money runs out and comes back, over 12 months. month: what comes in, goes out and is left in one month (reference_month_text, like 03/2027). spending: spending by category against each ceiling. bills: what is due, installments and debts. Returns ready-made sentences; do not redo the math.",
+    "Reads what the app already calculated. left_to_spend: how much still fits in the card statement, per day, and today's balance. outlook: when the money runs out and comes back, over 12 months. month: what comes in, goes out and is left in one month (reference_month_text, like 03/2027). spending: spending by category against each ceiling. bills: what is due, installments and debts. habits: the user's spending pattern in the last 3 closed statements: usual amount, largest categories, first week and charges that repeat. Returns ready-made sentences; do not redo the math.",
   simulate_purchase:
     'Compares ways of making a hypothetical purchase: not buying, in installments, in full now and in full later, with the worst month and when the balance is back above zero. Stores nothing. Amounts, installments and interest as text, as the user wrote them. installments_text, interest_text and date_text: null when the user did not say; never fill them in. payment_method_id: null when the user did not name an account or card. The app shows the comparison to the user by itself.',
   list_accounts:

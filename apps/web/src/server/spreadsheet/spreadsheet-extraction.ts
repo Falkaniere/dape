@@ -126,7 +126,7 @@ function toLine(e: Entry, method: 'account' | 'card', purchaseSign: 1 | -1): Ext
   const kind = method === 'account' ? 'charge' : BALANCE.test(text) ? 'previous_balance' : spent >= 0 ? 'charge' : PAYMENT.test(text) ? 'payment' : 'refund';
   return {
     date_text: e.date, description: e.description, amount_text: e.cents === null ? e.raw : amountText(e.cents),
-    direction: spent < 0 ? 'credit' : 'debit', kind, installment_text: e.installment,
+    direction: spent < 0 ? 'credit' : 'debit', kind, installment_text: e.installment, category: null,
   };
 }
 

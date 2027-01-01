@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleBatchDecision, handleBatchReopening, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid } from '@/server/use-cases/documents/documents-handler';
+import { handleBatchDecision, handleBatchReopening, handlePaymentMethodAssignment, handleProcessing, handleStatementPaid, handleStatementsToConfirm } from '@/server/use-cases/documents/documents-handler';
 import type { DocumentsHandlerDependencies } from '@/server/use-cases/documents/documents-handler';
 
 const UUID = 'd1111111-1111-4111-8111-111111111111';
@@ -68,6 +68,14 @@ describe('statement routes', () => {
   });
 });
 
+describe('handleStatementsToConfirm', () => {
+  it('401, 422 without readable ids, and nothing to ask about unknown batches', async () => {
+    expect((await handleStatementsToConfirm(build(false), { ids: [UUID], credentials: cred })).status).toBe(401);
+    expect((await handleStatementsToConfirm(build(), { ids: [], credentials: cred })).status).toBe(422);
+    expect((await handleStatementsToConfirm(build(), { ids: ['x'], credentials: cred })).status).toBe(422);
+  });
+});
+
 describe('handleBatchReopening', () => {
   it('without a session → 401; invalid id or a batch that cannot be reopened → 404', async () => {
     expect((await handleBatchReopening(build(false), { batchId: UUID, credentials: cred })).status).toBe(401);
@@ -88,6 +96,12 @@ describe('handleBatchReopening', () => {
     const lost = { mode: 'selected', ids: [UUID], acknowledged_duplicates: [] };
     Object.assign(dep.decision.batches, { batchProposals: async () => [{ id: UUID, status: 'pending', missingFields: [], hasDuplicateSuspicion: true, data }] });
     expect((await handleBatchDecision(dep, { batchId: UUID, body: lost, credentials: cred })).status).toBe(409);
+  });
+
+  it('a category that is not a name is a 422', async () => {
+    const decide = (category: string) => handleBatchDecision(build(), { batchId: UUID, body: { mode: 'selected', ids: [UUID], categories: [{ proposal_id: UUID, category }] }, credentials: cred });
+    expect((await decide('  ')).status).toBe(422);
+    expect((await decide('Mercado')).status).toBe(404);
   });
 
   it('a name that is empty or longer than the column is a 422', async () => {

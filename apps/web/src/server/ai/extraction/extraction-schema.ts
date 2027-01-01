@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CATEGORIES } from '../../validation/transaction-input';
 
 export const DOCUMENT_TYPES = ['card_statement', 'account_bank_statement', 'receipt', 'invoice', 'other'] as const;
 
@@ -17,6 +18,8 @@ export const extractionSchema = z.strictObject({
       direction: z.enum(['debit', 'credit', 'unknown']),
       kind: z.enum(['charge', 'refund', 'payment', 'previous_balance']),
       installment_text: z.string().nullable(),
+      /** A suggestion the user checks, never a number. */
+      category: z.enum(CATEGORIES).nullable(),
     }),
   ),
   warnings: z.array(z.string()),

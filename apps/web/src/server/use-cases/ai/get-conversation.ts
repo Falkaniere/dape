@@ -1,6 +1,5 @@
 import { OUTLOOK_MONTHS, paceEstimates } from '@dape/core';
 import type { Cents, ReferenceMonth } from '@dape/core';
-import { categoryOptions } from '@/categories';
 import type { CategoryOption } from '@/categories';
 import type { CategoryCeilingsRepository } from '../../ports/category-ceilings-repository';
 import type { Clock } from '../../ports/clock';
@@ -9,6 +8,7 @@ import type { ConversationsRepository } from '../../ports/conversations-reposito
 import type { ReaderSnapshot } from '../../ports/snapshot-repository';
 import { getNow } from '../get-now';
 import { buildProposalCard } from './proposal-card';
+import { categoryOptionsOf } from '../category-options-of';
 import type { ProposalCardData } from './proposal-card';
 
 export const MESSAGES_ON_SCREEN = 50;
@@ -60,6 +60,6 @@ export async function getConversation(dep: ConversationDependencies, tx: Tx, new
     paymentMethods, messages: messages.map((m) => ({ ...m, cards: cards.filter((c) => c.messageId === m.id) })),
     left: highlight.type === 'statement' ? highlight.left : null,
     dueMonth: highlight.type === 'statement' ? highlight.referenceMonth : null,
-    categoryOptions: categoryOptions([...ceilings.map((x) => x.category), ...snapshot.transactions.flatMap((t) => (t.category === null ? [] : [t.category]))]),
+    categoryOptions: categoryOptionsOf(snapshot, ceilings),
   };
 }

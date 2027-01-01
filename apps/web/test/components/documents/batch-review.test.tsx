@@ -47,6 +47,17 @@ describe('BatchReview', () => {
     expect(screen.getByLabelText('De quem é?')).toHaveFocus();
   });
 
+  it('sends only the categories the user changed, of the checked lines', async () => {
+    const send = vi.fn<typeof fetch>(async () => json(200, { confirmed: 1, discarded: 2, discrepancy: null }));
+    const user = userEvent.setup();
+    render(<BatchReview batch={batch({ items: [reviewItem({ description: 'POSTO', category: 'lazer' }), reviewItem({ proposalId: 'p2', description: 'PADARIA', category: 'restaurantes' })] })} send={send} />);
+    await user.click(screen.getByRole('button', { name: 'Trocar categoria de POSTO: Lazer' }));
+    await user.selectOptions(screen.getByLabelText('Categoria de POSTO'), 'transporte');
+    expect(screen.getByRole('button', { name: 'Trocar categoria de POSTO: Transporte' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
+    expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({ ids: ['p1', 'p2'], categories: [{ proposal_id: 'p1', category: 'transporte' }] });
+  });
+
   it('"É minha" takes the name back', async () => {
     const user = userEvent.setup();
     render(<BatchReview batch={batch()} />);

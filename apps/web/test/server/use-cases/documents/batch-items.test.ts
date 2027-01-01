@@ -17,8 +17,12 @@ const line = (id: string, over: Partial<BatchProposal> = {}, d: Partial<Proposal
 describe('describeBatch', () => {
   it('a complete line starts checked, with its own fields', () => {
     expect(describeBatch([line('p1')])).toEqual([{
-      proposalId: 'p1', status: 'pending', description: 'Padaria', date: '2026-12-22', amount: 1850, installment: null, missing: [], duplicate: null, registered: null, canBeThirdParty: true, checkedByDefault: true,
+      proposalId: 'p1', status: 'pending', description: 'Padaria', date: '2026-12-22', amount: 1850, installment: null, missing: [], duplicate: null, registered: null, category: null, canBeThirdParty: true, checkedByDefault: true,
     }]);
+  });
+
+  it('carries the category the reading suggested', () => {
+    expect(describeBatch([line('p1', {}, { category: 'mercado' })])[0]?.category).toBe('mercado');
   });
 
   it('a line that may be something registered carries the question and stays checked', () => {

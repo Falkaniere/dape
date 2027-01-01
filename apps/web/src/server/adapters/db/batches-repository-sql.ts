@@ -28,12 +28,16 @@ export class BatchesRepositorySql implements BatchesRepository, BatchReopenRepos
   }
 
   async pendingId(tx: Tx): Promise<string | null> {
-    const [batch] = await sqlOf(tx)<{ id: string }[]>`
+    return (await this.pendingStatementIds(tx)).at(-1) ?? null;
+  }
+
+  async pendingStatementIds(tx: Tx): Promise<string[]> {
+    const batches = await sqlOf(tx)<{ id: string }[]>`
       select b.id from app.batches b where b.decided_at is null
         and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'pending' and p.expires_at > now()
           and p.data ->> 'statementMonth' is not null)
-      order by b.created_at desc limit 1`;
-    return batch?.id ?? null;
+      order by b.created_at, b.id`;
+    return batches.map((b) => b.id);
   }
 
   async updateProposal(tx: Tx, id: string, data: unknown, missingFields: readonly string[], suspectedDuplicateOf: string | null): Promise<void> {

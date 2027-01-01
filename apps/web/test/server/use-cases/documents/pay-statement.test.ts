@@ -15,7 +15,7 @@ const payment = (totalAmount: number) => ({ id: 'p', type: 'statement_payment', 
 
 describe('statementToPay', () => {
   it('is the calculated total of the statement, paid from the card account', () => {
-    expect(statementToPay(snapshot(), 'c', '2027-01')).toEqual({ statementId: 's', accountId: 'a', total: 5000 });
+    expect(statementToPay(snapshot(), 'c', '2027-01')).toEqual({ statementId: 's', accountId: 'a', total: 5000, dueAt: '2027-01-11' });
   });
 
   it('after a partial payment, it is only the rest', () => {

@@ -25,11 +25,12 @@ export interface DecisionDependencies {
  * `acknowledgedDuplicates`: chosen lines whose duplicate warning was on the screen. A stored suspicion alone does not prove it was seen
  * (the answer may have been lost). Absent only in pages opened before it existed: then the stored suspicions count as seen.
  * `thirdParties`: nickname of who the chosen line belongs to, for the ones that are not the user's.
+ * `categories`: the ones the user changed on the review.
  * `registryAnswers`: whether each line is something registered. Absent only in pages opened before the question existed: recorded apart.
  */
 export type Decision =
   | { mode: 'all' }
-  | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined; registryAnswers?: RegistryAnswers | undefined; thirdParties?: ReadonlyMap<string, string> | undefined }
+  | { mode: 'selected'; ids: readonly string[]; acknowledgedDuplicates?: readonly string[] | undefined; registryAnswers?: RegistryAnswers | undefined; thirdParties?: ReadonlyMap<string, string> | undefined; categories?: ReadonlyMap<string, string> | undefined }
   | { mode: 'discard' };
 
 export type DecisionResult =
@@ -127,6 +128,7 @@ export async function decideBatch(dep: DecisionDependencies, claims: UserClaims,
       for (const p of pending.filter((x) => chosen.has(x.id))) {
         const r = await confirmProposal(dep.confirmation, tx, p.id, {
           confirmAnyway: decision.mode === 'selected', registry: answerOf(p.id), counterpart: decision.mode === 'selected' ? decision.thirdParties?.get(p.id) : undefined,
+          category: decision.mode === 'selected' ? decision.categories?.get(p.id) : undefined,
         });
         if (r.type === 'confirmed' || r.type === 'already_confirmed') recorded.add(p.id);
         else notConfirmed.push({ proposalId: p.id, reason: r.type });

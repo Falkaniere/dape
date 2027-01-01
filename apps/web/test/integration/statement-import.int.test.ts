@@ -31,7 +31,7 @@ let dep: ProcessingDependencies;
 let confirmation: Parameters<typeof decideBatch>[0]['confirmation'];
 const clock = new SaoPauloClock(() => new Date('2099-03-01T12:00:00Z'));
 
-const line = (date: string, description: string, amount: string, installment: string | null = null) => ({ date_text: date, description, amount_text: amount, direction: 'debit', kind: 'charge', installment_text: installment });
+const line = (date: string, description: string, amount: string, installment: string | null = null) => ({ date_text: date, description, amount_text: amount, direction: 'debit', kind: 'charge', installment_text: installment, category: null });
 const statement = {
   document_type: 'card_statement', issuer_text: 'Banco', closing_text: '03/03/2099', due_date_text: '10/03/2099', total_text: '150,00', warnings: [],
   lines: [line('20/02', 'MERCADO', '50,00'), line('05/01', 'LOJA PARC 03/10', '100,00', '03/10')],

@@ -24,7 +24,7 @@ interface Props {
   draft: CardDraft | null;
   accounts: NamedRecord[];
   cards: NamedRecord[];
-  onAssign: (items: ItemReview[]) => void;
+  onAssign: (items: ItemReview[], cardId: string) => void;
   send: typeof fetch;
 }
 
@@ -46,7 +46,7 @@ export function StatementCardStep({ batchId, draft, accounts, cards, onAssign, s
     setError(null);
     const r = await requestJson<{ items: ItemReview[] }>(send, `/api/batches/${batchId}/payment-method`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: cardId }) });
     setAssigning(false);
-    if (r.ok && r.body.items) onAssign(r.body.items);
+    if (r.ok && r.body.items) onAssign(r.body.items, cardId);
     else setError(r.body.error?.message ?? 'Não deu para usar esse cartão agora.');
   }
 
