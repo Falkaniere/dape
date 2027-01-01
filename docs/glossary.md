@@ -108,6 +108,9 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `month shortfall` (falta dinheiro no mês): the first month before the one of the statement that ends below zero.
 - `balance note` (o saldo fica como está): why an entry dated up to the day of the reported balance does not move it.
 - `session refresh` (renovação da sessão): the proxy trades the refresh token for a new session. `sign out` (sair da conta) ends the session of this browser only.
+- `spending habits` (padrão de gastos): what the last 3 complete statements in a row say (`spendingHabits`): usual spending, largest categories, `first week` (the first 7 days of each cycle) and `recurring` (cobrança que se repete nas 3). `habits` is also the question of `query_numbers`.
+- `complete cycle` (ciclo completo): a closed statement whose purchases are all in the app (`completeCycles`).
+- `statements import` (enviar as últimas faturas): up to 3 card statements at once (`/documents/statements`), reviewed from the oldest. `recorded` is a file reviewed before; `left out` (de fora) one that could not be used; `statements to confirm` the closed ones still leaving the balance; `on due date` records the payment on the due date.
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 
 ## Deliberately kept in Portuguese

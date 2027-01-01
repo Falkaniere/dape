@@ -17,11 +17,11 @@ describe('habitsText', () => {
   it('says what happened, and the estimate apart', () => {
     expect(habitsText({ cards: [card()], monthEnd })).toBe([
       'Faturas de novembro, dezembro e janeiro (Visa):',
-      'Gasto típico: R$ 1.000 por fatura, sem contar parcelas.',
-      'Onde mais pesou, na soma das 3: Mercado R$ 1.500, Comer fora R$ 800 e Transporte R$ 400.',
-      'Ainda sem categoria: R$ 100.',
-      'Nos primeiros 7 dias de cada fatura: R$ 1.400 dos R$ 3.000 gastos.',
-      'Aparece nas 3 com valor parecido: Netflix R$ 39,90.',
+      '• Gasto típico: R$ 1.000 por fatura, sem contar parcelas.',
+      '• Onde mais pesou, na soma das 3: Mercado R$ 1.500, Comer fora R$ 800 e Transporte R$ 400.',
+      '• Ainda sem categoria: R$ 100.',
+      '• Nos primeiros 7 dias de cada fatura: R$ 1.400 dos R$ 3.000 gastos.',
+      '• Aparece nas 3 com valor parecido: Netflix R$ 39,90.',
       '',
       'Estimativa: se continuar assim, fevereiro termina em −R$ 50.',
     ].join('\n'));

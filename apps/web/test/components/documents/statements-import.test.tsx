@@ -58,7 +58,9 @@ describe('StatementsImport', () => {
   it('a review left halfway can go on', async () => {
     const { click } = show([statement('nov', '2026-11'), statement('dec', '2026-12')]);
     expect(screen.getByText('Você tem 2 faturas lidas que falta conferir.')).toBeInTheDocument();
+    expect(screen.getByText(/a projeção usa o que você realmente gasta/)).toBeInTheDocument();
     await click('Continuar a conferência');
+    expect(screen.queryByText(/a projeção usa o que você realmente gasta/)).toBeNull();
     expect(screen.getByRole('button', { name: 'review nov,dec' })).toBeInTheDocument();
   });
 

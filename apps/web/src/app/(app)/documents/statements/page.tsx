@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { StatementsImport } from '@/components/documents/statements-import';
+import { StatementsIntro } from '@/components/documents/statements-intro';
 import { payersOf } from '@/components/first-run/payers';
 import { PageHeader } from '@/components/page-header';
 import { chatDependencies } from '@/server/chat-composition';
@@ -26,11 +27,13 @@ export default async function Page() {
     <main className="flex flex-1 flex-col bg-mist pb-[104px] lg:px-[max(0px,calc(50%-18rem))] lg:pb-8">
       <PageHeader title="Suas últimas faturas" back={{ href: '/chat', label: 'Voltar para a Conversa' }} />
       <div className="flex flex-col gap-4 px-5 pt-3">
-        <p className="m-0 text-base leading-[1.4]">Com as 3 últimas faturas, a projeção usa o que você realmente gasta e o app mostra o seu padrão de gastos.</p>
         {consented ? (
           <StatementsImport accounts={payersOf(accounts)} cards={cards.map(({ id, label }) => ({ id, name: label }))} categories={categoryOptionsOf(snapshot, ceilings)} pending={await pendingStatements(batchReadDependencies(), claims)} />
         ) : (
-          <Consent terms={readContent('ai-terms-v2')} version={TERMS_VERSION} />
+          <>
+            <StatementsIntro />
+            <Consent terms={readContent('ai-terms-v2')} version={TERMS_VERSION} />
+          </>
         )}
       </div>
     </main>

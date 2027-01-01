@@ -9,6 +9,7 @@ import type { Statement } from '../../client/statements/read-statement';
 import { Button } from '../button';
 import type { NamedRecord } from '../first-run/statement-card-step';
 import { BUTTON_CONTORNO, CARD } from '../styles';
+import { StatementsIntro } from './statements-intro';
 import { StatementsPayment } from './statements-payment';
 import { StatementsPicker } from './statements-picker';
 import type { StatementsRead } from './statements-picker';
@@ -64,6 +65,7 @@ export function StatementsImport({ accounts, cards, categories, pending, send: g
       {notices.length > 0 && <div role="alert" className="flex flex-col gap-1 rounded-xl bg-white px-4 py-3">{notices.map((n) => <p key={n} className="m-0 break-words">{n}</p>)}</div>}
       {stage.type === 'choose' && (
         <>
+          <StatementsIntro />
           {pending.length > 0 && (
             <div className={CARD}>
               <p className="m-0">{pending.length === 1 ? 'Você tem 1 fatura lida que falta conferir.' : `Você tem ${pending.length} faturas lidas que falta conferir.`}</p>

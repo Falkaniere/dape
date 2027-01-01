@@ -21,7 +21,7 @@ function patternLines({ perCycle, total, categories, uncategorized, firstWeek, r
     total > 0 ? `Nos primeiros 7 dias de cada fatura: ${shortBrl(firstWeek)} dos ${shortBrl(total)} gastos.` : null,
     recurring.length === 0 ? null
       : `Aparece nas 3 com valor parecido: ${joined([...recurring.slice(0, MOST_REPEATED).map((x) => `${x.description} ${shortBrl(x.amount)}`), ...(more > 0 ? [`mais ${more}`] : [])])}.`,
-  ].filter((x) => x !== null);
+  ].filter((x) => x !== null).map((x) => `• ${x}`);
 }
 
 function cardText({ cardName, statements, perCycle, habits }: CardHabits): string {
