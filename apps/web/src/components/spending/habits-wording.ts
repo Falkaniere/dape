@@ -24,13 +24,13 @@ function patternLines({ perCycle, total, categories, uncategorized, firstWeek, r
   ].filter((x) => x !== null).map((x) => `• ${x}`);
 }
 
-function cardText({ cardName, statements, perCycle, habits }: CardHabits): string {
+function cardText({ cardName, statements, missing, perCycle, habits }: CardHabits): string {
   if (habits !== null) return [`Faturas de ${monthsInWords(habits.months)} (${cardName}):`, ...patternLines(habits)].join('\n');
   if (perCycle === null) return `${cardName}: ainda não há uma fatura fechada completa para estimar seus gastos.`;
   const left = WANTED - statements;
   return [
     `${cardName}: seu gasto típico é ${shortBrl(perCycle)} por fatura, sem contar parcelas, com base em ${statements} ${statements === 1 ? 'fatura' : 'faturas'}.`,
-    `Com mais ${left} ${left === 1 ? 'fatura fechada' : 'faturas fechadas'}, dá para ver o seu padrão.`,
+    missing.length > 0 ? `${missing.length === 1 ? 'Falta a fatura' : 'Faltam as faturas'} de ${monthsInWords(missing)} para ver o seu padrão.` : `Com mais ${left} ${left === 1 ? 'fatura fechada' : 'faturas fechadas'}, dá para ver o seu padrão.`,
   ].join('\n');
 }
 

@@ -45,6 +45,8 @@ export interface BatchesRepository {
 export interface BatchReopenRepository {
   /** The latest batch read from this document that can still be reviewed, if any. */
   reopenableId(tx: Tx, documentId: string): Promise<string | null>;
+  /** The latest batch read from this document with something recorded, if any. */
+  recordedId(tx: Tx, documentId: string): Promise<string | null>;
   /** Discarded proposals become pending again. `false` when the batch is not the user's or cannot be reopened. Idempotent. */
   reopen(tx: Tx, batchId: string): Promise<boolean>;
 }

@@ -56,6 +56,14 @@ export class BatchesRepositorySql implements BatchesRepository, BatchReopenRepos
     return batch?.id ?? null;
   }
 
+  async recordedId(tx: Tx, documentId: string): Promise<string | null> {
+    const [batch] = await sqlOf(tx)<{ id: string }[]>`
+      select b.id from app.batches b where b.document_id = ${documentId}
+        and exists (select 1 from app.proposals p where p.batch_id = b.id and p.status = 'confirmed')
+      order by b.created_at desc limit 1`;
+    return batch?.id ?? null;
+  }
+
   async reopen(tx: Tx, batchId: string): Promise<boolean> {
     const sql = sqlOf(tx);
     const [batch] = await sql<{ documentId: string }[]>`select document_id as "documentId" from app.batches where id = ${batchId}`;

@@ -30,6 +30,7 @@ function differenceDays(a: CivilDate, b: CivilDate): number {
  * Duplicate suspicions. Never merges anything: only points.
  * - mesmo_id_externo: mesma origem + id externo (certa: bloqueia);
  * - likely: same exact amount, same payment method, date ±3 days;
+ *   An installment line is not compared this way with an installment plan: only the number tells them apart;
  * - known_installment: "PARC n/total" equal to an existing installment of the same payment method, with the same amount.
  * The description is not part of the rule, and different amounts never produce `likely`.
  */
@@ -54,7 +55,8 @@ export function detectDuplicates(
       );
       if (knownItem) record({ type: 'known_installment', transactionId: l.id });
     }
-    if (l.totalAmount === c.amount && differenceDays(l.date, c.date) <= WINDOW_IN_DAYS) {
+    const bothInstallments = c.installment !== null && l.nInstallments > 1;
+    if (!bothInstallments && l.totalAmount === c.amount && differenceDays(l.date, c.date) <= WINDOW_IN_DAYS) {
       record({ type: 'likely', transactionId: l.id });
     }
   }

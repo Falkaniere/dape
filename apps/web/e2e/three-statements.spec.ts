@@ -62,10 +62,13 @@ test('reviews 3 statements from the oldest, asks which were paid and shows the p
   await page.screenshot({ path: 'test-results/statements-review.png', fullPage: true });
   await page.getByRole('button', { name: 'Anotar 4 lançamentos' }).click();
   await page.getByRole('button', { name: 'Conferir a fatura de novembro' }).click();
+  // Read in an earlier visit, they do not say which card they are from: it is asked again.
+  await page.getByRole('button', { name: /^Usar Visa/ }).click();
   // The installment is already recorded by the October statement: it starts unchecked.
   await page.getByRole('button', { name: 'Anotar 3 lançamentos' }).click();
   await page.screenshot({ path: 'test-results/statements-next.png', fullPage: true });
   await page.getByRole('button', { name: 'Conferir a fatura de dezembro' }).click();
+  await page.getByRole('button', { name: /^Usar Visa/ }).click();
   await page.getByRole('button', { name: 'Anotar 3 lançamentos' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
 

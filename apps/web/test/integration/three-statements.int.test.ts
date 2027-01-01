@@ -22,6 +22,7 @@ import { pendingStatements } from '@/server/use-cases/documents/pending-batch';
 import { processDocument } from '@/server/use-cases/documents/process-document';
 import type { ProcessingDependencies } from '@/server/use-cases/documents/process-document';
 import { statementsToConfirm } from '@/server/use-cases/documents/statements-to-confirm';
+import { getHabits } from '@/server/use-cases/spending/get-habits';
 import { announceHabits } from '@/server/use-cases/spending/announce-habits';
 
 const A = 'aa999999-9999-4999-8999-999999999999';
@@ -73,6 +74,8 @@ afterAll(async () => {
   await admin.end();
 });
 
+const CONFIRMED = { mode: 'selected', acknowledgedDuplicates: [], registryAnswers: new Map() } as const;
+
 describe('the last 3 card statements at once (integration, fake AI)', () => {
   it('records each installment once, pays without touching the balance of today and tells the patterns', async () => {
     for (const i of [1, 2, 3]) expect((await processDocument(dep, CLAIMS, 'token', { documentId: `da999999-0000-4000-8000-00000000000${i}`, paymentMethodId: null })).type).toBe('batch');
@@ -88,7 +91,7 @@ describe('the last 3 card statements at once (integration, fake AI)', () => {
       const ids = opened.items.filter((i) => i.checkedByDefault).map((i) => i.proposalId);
       checked.push(ids.length);
       await decideBatch({ executor: dep.executor, batches: dep.batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), confirmation, clock }, CLAIMS, s.batchId, {
-        mode: 'selected', ids, acknowledgedDuplicates: [], registryAnswers: new Map(),
+        ...CONFIRMED, ids,
       });
     }
     expect(checked).toEqual([3, 2, 2]);
@@ -113,5 +116,33 @@ describe('the last 3 card statements at once (integration, fake AI)', () => {
     expect(message?.text).toContain('Gasto típico: R$ 440 por fatura, sem contar parcelas.');
     expect(message?.text).toContain('Mercado R$ 1.200');
     expect(message?.text).toContain('NETFLIX R$ 40');
+  });
+
+  it('a photo of a statement counts as read, and older statements sent after a newer one do not double its installments', async () => {
+    const B = 'ab999999-9999-4999-8999-99999999999b';
+    const [account, card] = ['ca999999-0000-4000-8000-00000000000b', 'ca999999-0000-4000-8000-00000000000c'];
+    const claims = { sub: B, role: 'authenticated' as const };
+    await admin`insert into auth.users (id, email) values (${B}, 'aa9b@test.dev')`;
+    await admin`insert into app.accounts (id, user_id, name, type) values (${account}, ${B}, 'Conta B', 'checking')`;
+    await admin`insert into app.cards (id, user_id, name, closing_day, due_day, payment_account_id) values (${card}, ${B}, 'Banco', 3, 10, ${account})`;
+    await admin`update app.preferences set monthly_ai_limit_microusd = 1000000 where user_id = ${B}`;
+    await dep.executor.withUserDbTransaction(claims, (tx) => new AiUsageRepositorySql().acceptConsent(tx, TERMS_VERSION), { write: true });
+    const shared = { executor: dep.executor, batches: dep.batches, snapshot: dep.proposals.snapshot };
+    const confirmation = { proposals: new ProposalsRepositoryDrizzle(), transactions: new TransactionsRepositoryDrizzle(), snapshot: dep.proposals.snapshot, clock, ids: newId };
+    // March first, then January, then February.
+    for (const [i, statementRead] of [STATEMENTS[0], STATEMENTS[2], STATEMENTS[1]].entries()) {
+      const id = `da999999-0000-4000-8000-0000000000b${i}`;
+      await dep.executor.withUserDbTransaction(claims, (tx) => dep.documents.insert(tx, { id, path: `${B}/${id}`, mime: 'image/jpeg', bytes: 20, sha256: String(i + 4).repeat(64), deleteAt: new Date('2099-03-12T12:00:00Z') }), { write: true });
+      const read = await processDocument({ ...dep, ai: { converse: async () => response(statementRead) } }, claims, 'token', { documentId: id, paymentMethodId: null });
+      if (read.type !== 'batch') throw new Error(read.type);
+      const opened = await assignPaymentMethod(shared, claims, read.batchId, card);
+      if (opened.type !== 'batch') throw new Error(opened.type);
+      const ids = opened.items.filter((x) => x.checkedByDefault).map((x) => x.proposalId);
+      expect(await decideBatch({ executor: dep.executor, batches: dep.batches, discrepancies: new DiscrepanciesRepositoryDrizzle(), confirmation, clock }, claims, read.batchId, { ...CONFIRMED, ids })).toMatchObject({ confirmed: i === 2 ? 2 : 3 });
+    }
+    const installments = await admin<{ n: number; m: string }[]>`select number::int as n, to_char(reference_month, 'YYYY-MM') as m from app.installments where user_id = ${B} and total = 10 order by number`;
+    expect(installments.map((x) => `${x.n}:${x.m}`)).toEqual(['3:2099-01', '4:2099-02', '5:2099-03', '6:2099-04', '7:2099-05', '8:2099-06', '9:2099-07', '10:2099-08']);
+    const { snapshot } = await dep.executor.withUserDbTransaction(claims, (tx) => dep.proposals.snapshot.load(tx));
+    expect(getHabits(snapshot, clock.today()).cards).toMatchObject([{ statements: 3, habits: { months: ['2099-01', '2099-02', '2099-03'] } }]);
   });
 });

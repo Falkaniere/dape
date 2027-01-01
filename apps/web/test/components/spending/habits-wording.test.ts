@@ -10,7 +10,7 @@ const habits: SpendingHabits = {
   categories: [['mercado', 1500], ['restaurantes', 800], ['transporte', 400], ['lazer', 200]].map(([category, x]) => ({ category: category as string, amount: reais(x as number) })),
   recurring: [{ description: 'Netflix', amount: reais(39.9) }],
 };
-const card = (over: Partial<CardHabits> = {}): CardHabits => ({ cardName: 'Visa', statements: 3, perCycle: reais(1000), habits, ...over });
+const card = (over: Partial<CardHabits> = {}): CardHabits => ({ cardName: 'Visa', statements: 3, missing: [], perCycle: reais(1000), habits, ...over });
 const monthEnd = { referenceMonth: m('2027-02'), endBalance: reais(-50) };
 
 describe('habitsText', () => {
@@ -39,6 +39,10 @@ describe('habitsText', () => {
     expect(t).toContain(base);
     expect(t).toContain(missing);
     expect(t).not.toContain('Onde mais pesou');
+  });
+  it('with one missing in the middle it says which', () => {
+    expect(habitsText({ cards: [card({ habits: null, missing: [m('2026-12')] })], monthEnd })).toContain('Falta a fatura de dezembro para ver o seu padrão.');
+    expect(habitsText({ cards: [card({ habits: null, missing: [m('2026-10'), m('2026-12')] })], monthEnd })).toContain('Faltam as faturas de outubro e dezembro');
   });
   it('without a complete statement, or without a card, there is no estimate', () => {
     expect(habitsText({ cards: [card({ statements: 0, perCycle: null, habits: null })], monthEnd })).toBe('Visa: ainda não há uma fatura fechada completa para estimar seus gastos.');

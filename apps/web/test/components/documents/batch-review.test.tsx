@@ -53,6 +53,7 @@ describe('BatchReview', () => {
     render(<BatchReview batch={batch({ items: [reviewItem({ description: 'POSTO', category: 'lazer' }), reviewItem({ proposalId: 'p2', description: 'PADARIA', category: 'restaurantes' })] })} send={send} />);
     await user.click(screen.getByRole('button', { name: 'Trocar categoria de POSTO: Lazer' }));
     await user.selectOptions(screen.getByLabelText('Categoria de POSTO'), 'transporte');
+    await user.tab();
     expect(screen.getByRole('button', { name: 'Trocar categoria de POSTO: Transporte' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Anotar 2 lançamentos' }));
     expect(JSON.parse((send.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({ ids: ['p1', 'p2'], categories: [{ proposal_id: 'p1', category: 'transporte' }] });

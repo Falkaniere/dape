@@ -48,6 +48,12 @@ describe('detectDuplicates', () => {
   it('account versus card → nothing', () => {
     expect(detectDuplicates(candidate({ cardId: null, accountId: 'cc' }), [manual], [])).toEqual([]);
   });
+  it('another installment of a plan with the same date and amount is not likely the same', () => {
+    const last = { ...manual, nInstallments: 10 };
+    expect(detectDuplicates(candidate({ installment: { number: 9, total: 10 } }), [last], [])).toEqual([]);
+    expect(detectDuplicates(candidate(), [last], [])).toHaveLength(1);
+  });
+
   it('the description is not part of the rule', () => {
     const other = { ...manual, id: 'outra', description: 'completamente diferente' };
     expect(detectDuplicates(candidate(), [other], [])).toEqual([{ type: 'likely', transactionId: 'outra' }]);

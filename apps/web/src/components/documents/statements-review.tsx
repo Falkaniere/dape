@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CategoryOption } from '@/categories';
 import { requestJson } from '../../client/request-json';
 import type { Statement } from '../../client/statements/read-statement';
@@ -24,12 +24,21 @@ interface Props {
 }
 
 const needsCard = (s: Statement): boolean => s.items.some((i) => i.missing.some((m) => m.field === 'paymentMethod'));
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+/** The due date moves over weekends and holidays. */
+const SAME_DUE_DAY = 4;
+/** Whether both statements say the same about their card. In doubt the card is asked again: a purchase on the wrong card is hard to undo. */
+function sameCard(a: Statement, b: Statement): boolean {
+  if (!a.card || !b.card || fold(a.card.name) !== fold(b.card.name)) return false;
+  return a.card.dueDay !== null && b.card.dueDay !== null && Math.abs(a.card.dueDay - b.card.dueDay) <= SAME_DUE_DAY;
+}
 const monthOf = (s: Statement): string => fullMonth(s.statementMonth).toLowerCase();
 
-/** One review after the other. The card is asked once. Each one is compared with what is recorded only when it opens. */
+/** One review after the other. The card is asked once, unless a statement looks like another card's. Each one is compared with what is recorded only when it opens. */
 export function StatementsReview({ statements, accounts, cards, categories, onDone, send }: Props) {
   const [index, setIndex] = useState(0);
-  const [cardId, setCardId] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ card: NamedRecord; from: Statement } | null>(null);
+  const progress = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState<BatchForReview | null>(null);
   const [recorded, setRecorded] = useState<string[]>([]);
   const [decided, setDecided] = useState(false);
@@ -37,7 +46,9 @@ export function StatementsReview({ statements, accounts, cards, categories, onDo
   const [attempt, setAttempt] = useState(0);
   const current = statements[index] as Statement;
   const next = statements[index + 1];
-  const asksCard = needsCard(current) && cardId === null;
+  const cardId = answer !== null && sameCard(answer.from, current) ? answer.card.id : null;
+  const asksCard = needsCard(current) && cardId === null && open === null;
+  const known = answer === null || cards.some((c) => c.id === answer.card.id) ? cards : [...cards, answer.card];
 
   useEffect(() => {
     if (asksCard || open !== null) return;
@@ -47,7 +58,10 @@ export function StatementsReview({ statements, accounts, cards, categories, onDo
       method: 'POST', ...(body !== null && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     }).then((r) => {
       if (stale) return;
-      if (r.ok && r.body.items) setOpen({ ...current, items: r.body.items });
+      if (r.ok && r.body.items) {
+        setOpen({ ...current, items: r.body.items });
+        if (cardId !== null) setAnswer((a) => a && { card: a.card, from: current });
+      }
       else setError(r.body.error?.message ?? 'Não deu para abrir essa fatura agora.');
     });
     return () => { stale = true; };
@@ -58,18 +72,21 @@ export function StatementsReview({ statements, accounts, cards, categories, onDo
     setIndex(index + 1);
     setOpen(null);
     setDecided(false);
+    progress.current?.focus();
     window.scrollTo?.({ top: 0 });
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {statements.length > 1 && <p className="m-0 text-[15px] text-muted">Fatura {index + 1} de {statements.length}</p>}
+      <p ref={progress} tabIndex={-1} className="m-0 text-[15px] text-muted">
+        Fatura {index + 1} de {statements.length}, de {monthOf(current)}{open !== null && answer?.from === current && `. Cartão: ${answer.card.name}`}
+      </p>
       {asksCard && (
         <StatementCardStep
-          batchId={current.batchId} draft={current.card ?? null} accounts={accounts} cards={cards} send={send}
-          onAssign={(items, id) => {
+          key={current.batchId} batchId={current.batchId} draft={current.card ?? null} accounts={accounts} cards={known} send={send}
+          onAssign={(items, card) => {
             setOpen({ ...current, items });
-            setCardId(id);
+            setAnswer({ card, from: current });
           }}
         />
       )}

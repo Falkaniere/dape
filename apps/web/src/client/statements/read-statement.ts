@@ -24,22 +24,23 @@ export interface ReadStatementOptions {
 }
 
 const NOT_A_STATEMENT = 'não parece uma fatura de cartão.';
+const NO_MONTH = 'não parece uma fatura de cartão, ou não consegui ler quando ela vence.';
 const FAILED = 'não deu para ler agora.';
 const isPdf = (b: Uint8Array): boolean => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 const leftOut = (reason: string): StatementRead => ({ type: 'left_out', reason });
 
-type Sent = { document_id: string; duplicate: boolean; batch_id: string | null; message: string };
+type Sent = { document_id: string; duplicate: boolean; batch_id: string | null; recorded_batch_id: string | null; message: string };
 type Processed = { type: 'batch' | 'failure'; text: string; card: CardOnStatement | null } & BatchView;
 
 function asStatement(view: Partial<BatchView>, card?: CardOnStatement | null): StatementRead {
-  if (!view.statementMonth) return leftOut(card === undefined ? NOT_A_STATEMENT : 'não consegui ler quando ela vence.');
+  if (!view.statementMonth) return leftOut(card === undefined ? NO_MONTH : 'não consegui ler quando ela vence.');
   return { type: 'read', statement: { ...(view as BatchView), statementMonth: view.statementMonth, ...(card !== undefined && { card }) } };
 }
 
 async function openAgain(send: typeof fetch, batchId: string): Promise<StatementRead> {
   const r = await requestJson<BatchView>(send, `/api/batches/${batchId}/reopen`, { method: 'POST' });
   if (!r.ok || !r.body.items) return leftOut(r.body.error?.message ?? FAILED);
-  return r.body.items.length === 0 ? { type: 'recorded', batchId } : asStatement(r.body);
+  return asStatement(r.body);
 }
 
 /** One file → sent → read. The card is not said yet: it is only known, and repeated purchases only found, when each review opens. */
@@ -53,7 +54,8 @@ export async function readStatement(file: File, { send, needsPassword, unlock }:
   const sent = await requestJson<Sent>(send, '/api/documents', { method: 'POST', body });
   if (!sent.ok) return leftOut(sent.body.error?.message ?? 'não deu para enviar agora.');
   if (sent.body.duplicate && sent.body.batch_id) return openAgain(send, sent.body.batch_id);
-  if (!sent.body.document_id) return leftOut(sent.body.message ?? FAILED);
+  if (sent.body.duplicate && sent.body.recorded_batch_id) return { type: 'recorded', batchId: sent.body.recorded_batch_id };
+  if (sent.body.duplicate || !sent.body.document_id) return leftOut(sent.body.message ?? FAILED);
 
   const read = await requestJson<Processed>(send, `/api/documents/${sent.body.document_id}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payment_method_id: null }) });
   if (!read.ok) return leftOut(read.body.error?.message ?? FAILED);

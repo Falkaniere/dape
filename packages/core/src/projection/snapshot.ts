@@ -61,6 +61,8 @@ export interface TransactionSnapshot {
   reversedId: string | null;
   nInstallments: number;
   source: string;
+  /** Read from a photo of a card statement: the source alone does not tell it from a photo of a receipt. */
+  printedOnStatement?: boolean;
   externalId: string | null;
   description: string;
   category: string | null;

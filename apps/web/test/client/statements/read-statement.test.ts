@@ -42,12 +42,11 @@ describe('readStatement', () => {
   });
 
   it('one already reviewed counts as recorded', async () => {
-    const replies = { '/api/documents': json(200, { duplicate: true, batch_id: 'l1' }), '/api/batches/l1/reopen': json(200, { type: 'batch', ...reviewBatch({ items: [], statementMonth: null }) }) };
-    expect(await read(replies).result).toEqual({ type: 'recorded', batchId: 'l1' });
+    expect(await read({ '/api/documents': json(200, { duplicate: true, document_id: 'd1', batch_id: null, recorded_batch_id: 'l1' }) }).result).toEqual({ type: 'recorded', batchId: 'l1' });
   });
 
   it('a duplicate that was never read says so', async () => {
-    expect(await read({ '/api/documents': json(200, { duplicate: true, batch_id: null, message: 'Este arquivo já foi enviado.' }) }).result).toEqual({ type: 'left_out', reason: 'Este arquivo já foi enviado.' });
+    expect(await read({ '/api/documents': json(200, { duplicate: true, document_id: 'd1', batch_id: null, recorded_batch_id: null, message: 'Este arquivo já foi enviado.' }) }).result).toEqual({ type: 'left_out', reason: 'Este arquivo já foi enviado.' });
   });
 
   it('a protected PDF is sent unlocked, or left out without being sent', async () => {

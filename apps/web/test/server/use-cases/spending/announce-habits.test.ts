@@ -13,7 +13,7 @@ function build({ session = true, status = 'confirmed' } = {}) {
     executor: { withUserDbTransaction: async (_c: unknown, fn: (tx: Tx) => Promise<unknown>) => fn({} as Tx) },
     verifier: { verify: async () => { if (!session) throw new Error('x'); return { sub: BATCH, role: 'authenticated' as const }; } },
     batches: { batchProposals: async () => [{ status, data: { paymentMethodType: 'card', paymentMethodId: 'card', statementMonth: '2027-01' } }] },
-    conversations: { currentConversation: async () => 'c1', add: async (_tx: Tx, m: (typeof added)[number]) => void added.push(m) },
+    conversations: { currentConversation: async () => 'c1', add: async (_tx: Tx, m: (typeof added)[number]) => void added.push(m), last: async () => added.slice(-1) },
     snapshot: { load: async () => ({ snapshot: nowSnapshot, dataVersion: 1 }) },
     clock: { today: () => TODAY }, ids: () => 'new',
   } as unknown as AnnounceHabitsDependencies;
@@ -25,6 +25,11 @@ describe('announceHabits', () => {
     const { dep, added } = build();
     expect((await announceHabits(dep, { body: { batch_ids: [BATCH] }, credentials })).status).toBe(200);
     expect(added).toMatchObject([{ role: 'system', conversationId: 'c1', text: expect.stringContaining('Gasto típico: R$ 3.307,50') }]);
+  });
+  it('asked again, it does not repeat the message', async () => {
+    const { dep, added } = build();
+    for (let i = 0; i < 2; i++) expect((await announceHabits(dep, { body: { batch_ids: [BATCH] }, credentials })).status).toBe(200);
+    expect(added).toHaveLength(1);
   });
   it('401 without a session, 422 without ids, 404 when nothing was recorded', async () => {
     expect((await announceHabits(build({ session: false }).dep, { body: { batch_ids: [BATCH] }, credentials })).status).toBe(401);

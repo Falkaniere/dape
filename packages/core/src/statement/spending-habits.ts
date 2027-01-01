@@ -1,4 +1,4 @@
-import { addDays } from '../calendar/dates';
+import { addDays, addMonths } from '../calendar/dates';
 import { medianOfRatios } from '../money/median-of-ratios';
 import type { CardSnapshot, HolidaysByYear, Snapshot } from '../projection/snapshot';
 import { cents } from '../types/brands';
@@ -61,11 +61,22 @@ function recurringCharges(cycles: readonly Charge[][]): SpendingHabits['recurrin
   }).sort((a, b) => b.amount - a.amount);
 }
 
-/** Null while there are not 3 complete statements: fewer are not a pattern. */
+/** Statements missing between the complete ones, oldest first. */
+export function missingStatements(cycles: readonly Pick<CompleteCycle, 'referenceMonth'>[]): ReferenceMonth[] {
+  const months = cycles.map((x) => x.referenceMonth).sort();
+  const [first] = months;
+  const last = months.at(-1);
+  const missing: ReferenceMonth[] = [];
+  if (first === undefined || last === undefined) return missing;
+  for (let month = addMonths(first, 1); month < last; month = addMonths(month, 1)) if (!months.includes(month)) missing.push(month);
+  return missing;
+}
+
+/** Null while there are not 3 complete statements in a row: fewer, or with one missing, are not a pattern. */
 export function spendingHabits(s: Snapshot, card: CardSnapshot, today: CivilDate, holidaysByYear: HolidaysByYear): SpendingHabits | null {
   const cycles = completeCycles(s, card, today, holidaysByYear);
   const perCycle = medianOfRatios(cycles.map((x) => ({ amount: x.amount, days: 1 })), 1);
-  if (cycles.length < STATEMENTS || perCycle === null) return null;
+  if (cycles.length < STATEMENTS || missingStatements(cycles).length > 0 || perCycle === null) return null;
 
   const charges = cycles.map((x) => chargesOf(s, x));
   const lines = cycles.flatMap((x) => x.spending);

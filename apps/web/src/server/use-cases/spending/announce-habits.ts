@@ -16,7 +16,7 @@ export interface AnnounceHabitsDependencies {
   executor: DbTransactionExecutor;
   verifier: SessionVerifier;
   batches: Pick<BatchesRepository, 'batchProposals'>;
-  conversations: Pick<ConversationsRepository, 'currentConversation' | 'add'>;
+  conversations: Pick<ConversationsRepository, 'currentConversation' | 'add' | 'last'>;
   snapshot: ReaderSnapshot;
   clock: Pick<Clock, 'today'>;
   ids: () => string;
@@ -43,7 +43,9 @@ export async function announceHabits(dep: AnnounceHabitsDependencies, req: { bod
     const { snapshot } = await dep.snapshot.load(tx);
     const text = habitsText(getHabits(snapshot, dep.clock.today(), cards));
     const conversationId = await dep.conversations.currentConversation(tx, dep.ids());
-    await dep.conversations.add(tx, { id: dep.ids(), conversationId, role: 'system', text });
+    // The answer may have been lost after the message was stored: trying again must not repeat it.
+    const [latest] = await dep.conversations.last(tx, conversationId, 1);
+    if (latest?.role !== 'system' || latest.text !== text) await dep.conversations.add(tx, { id: dep.ids(), conversationId, role: 'system', text });
     return { status: 200, body: { text } };
   }, { write: true });
 }

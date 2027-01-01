@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Snapshot } from '@dape/core';
 import type { Tx } from '../../ports/db-transaction-executor';
 import type { SnapshotRepository } from '../../ports/snapshot-repository';
@@ -25,6 +25,9 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
     const cards = await db.select().from(t.cards);
     const statements = await db.select().from(t.statements);
     const transactions = await db.select().from(t.transactions).where(isNull(t.transactions.undoneAt));
+    const printed = new Set((await db.select({ id: t.transactions.id }).from(t.transactions)
+      .innerJoin(t.proposals, eq(t.proposals.id, t.transactions.proposalId))
+      .where(and(eq(t.transactions.source, 'photo'), isNull(t.transactions.undoneAt), sql`${t.proposals.data} ->> 'statementMonth' is not null`))).map((r) => r.id));
     const installments = await db
       .select({ p: t.installments })
       .from(t.installments)
@@ -57,6 +60,7 @@ export class SnapshotRepositoryDrizzle implements SnapshotRepository {
         debtId: l.debtId, billId: l.billId, referenceMonth: toReferenceMonthOrNull(l.referenceMonth), incomeId: l.incomeId,
         receivableId: l.receivableId, reversedId: l.reversedId, nInstallments: l.installments, source: l.source, externalId: l.externalId,
         description: l.description, category: l.category, counterpart: counterpartOf.get(l.id) ?? null,
+        ...(printed.has(l.id) && { printedOnStatement: true }),
       })),
       installments: installments.map(({ p }) => ({
         transactionId: p.transactionId, number: p.number, total: p.total, amount: toCents(p.amountCents), statementId: p.statementId,

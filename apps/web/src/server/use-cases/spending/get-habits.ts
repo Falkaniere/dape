@@ -1,5 +1,5 @@
-import { cardPace, completeCycles, nationalBankHolidays, spendingHabits } from '@dape/core';
-import type { Cents, CivilDate, Snapshot, SpendingHabits } from '@dape/core';
+import { cardPace, completeCycles, missingStatements, nationalBankHolidays, spendingHabits } from '@dape/core';
+import type { Cents, CivilDate, ReferenceMonth, Snapshot, SpendingHabits } from '@dape/core';
 import { getNow } from '../get-now';
 import type { NowMonthEnd } from '../get-now';
 
@@ -9,7 +9,9 @@ export interface CardHabits {
   statements: number;
   /** Usual spending of one statement; null without any. */
   perCycle: Cents | null;
-  /** null while there are not 3. */
+  /** Not sent, between the ones found. */
+  missing: ReferenceMonth[];
+  /** null while there are not 3 in a row. */
   habits: SpendingHabits | null;
 }
 
@@ -24,12 +26,16 @@ export function getHabits(s: Snapshot, today: CivilDate, cardIds?: ReadonlySet<s
   const cards = s.cards.filter((c) => !c.archived && (cardIds === undefined || cardIds.has(c.id)));
   const { highlight } = getNow(s, today);
   return {
-    cards: cards.map((card) => ({
-      cardName: card.name,
-      statements: completeCycles(s, card, today, nationalBankHolidays).length,
-      perCycle: cardPace(s, card, today, nationalBankHolidays)?.perCycle ?? null,
-      habits: spendingHabits(s, card, today, nationalBankHolidays),
-    })),
+    cards: cards.map((card) => {
+      const cycles = completeCycles(s, card, today, nationalBankHolidays);
+      return {
+        cardName: card.name,
+        statements: cycles.length,
+        missing: missingStatements(cycles),
+        perCycle: cardPace(s, card, today, nationalBankHolidays)?.perCycle ?? null,
+        habits: spendingHabits(s, card, today, nationalBankHolidays),
+      };
+    }),
     monthEnd: highlight.type === 'statement' && highlight.pace !== null ? { referenceMonth: highlight.referenceMonth, endBalance: highlight.pace.monthEnd } : null,
   };
 }

@@ -5,7 +5,7 @@ import type { CardSnapshot, HolidaysByYear, Snapshot, TransactionSnapshot } from
 import { cents } from '../types/brands';
 import type { Cents, CivilDate, ReferenceMonth } from '../types/brands';
 import { openStatement, statementCycle } from './open-statement';
-import { READ_FROM_DOCUMENT } from './read-from-document';
+import { READ_FROM_DOCUMENT, isReadFromDocument } from './read-from-document';
 import { statementLines } from './statement-lines';
 import type { StatementLine } from './statement-lines';
 
@@ -47,7 +47,7 @@ function paceOf(history: readonly CycleSpending[], daysLeft: number): SpendingPa
 /** Date of the first purchase the user recorded by hand: before it, the app did not see everything. */
 function firstRecord(s: Snapshot): CivilDate | null {
   const dates = s.transactions
-    .filter((t) => t.type === 'expense' && t.billId === null && t.nInstallments === 1 && !READ_FROM_DOCUMENT.has(t.source))
+    .filter((t) => t.type === 'expense' && t.billId === null && t.nInstallments === 1 && !isReadFromDocument(t))
     .map((t) => t.date);
   return dates.length === 0 ? null : dates.reduce((a, b) => (a < b ? a : b));
 }
@@ -90,7 +90,7 @@ export function completeCycles(s: Snapshot, card: CardSnapshot, today: CivilDate
     const ofMonth = lines.filter((l) => l.referenceMonth === month);
     const spending = ofMonth.filter((l) => l.kind === 'spending');
     // The later installments of a purchase read from a document do not mean that the later statements were read too.
-    const read = ofMonth.some((l) => READ_FROM_DOCUMENT.has(transactions.get(l.transactionId)?.source ?? '') && firstMonth.get(l.transactionId) === month);
+    const read = ofMonth.some((l) => isReadFromDocument(transactions.get(l.transactionId)) && firstMonth.get(l.transactionId) === month);
     const { opensAt, endsAt, days } = statementCycle(s, card, month, holidaysByYear);
     const recordedWhole = firstUse !== undefined && month >= firstUse && started !== null && opensAt > started && inUse(s, opensAt, endsAt);
     return days > 0 && (read || recordedWhole) ? [{ referenceMonth: month, opensAt, spending, amount: total(spending.map((l) => l.amount)), days }] : [];
