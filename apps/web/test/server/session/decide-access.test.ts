@@ -8,13 +8,16 @@ describe('decideAccess', () => {
   });
   it('without a session, pages redirect to /sign-in', () => {
     expect(decideAccess('/map', false)).toBe('redirect_sign_in');
-    expect(decideAccess('/', false)).toBe('redirect_sign_in');
+  });
+  it('without a session, the bare address opens the presentation of the app', () => {
+    expect(decideAccess('/', false)).toBe('redirect_onboarding');
   });
   it('without a session, the API answers 401', () => {
     expect(decideAccess('/api/transactions', false)).toBe('deny_401');
     expect(decideAccess('/api/chat', false)).toBe('deny_401');
+    expect(decideAccess('/api/invites', false)).toBe('deny_401');
   });
-  it.each(['/sign-in', '/onboarding', '/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/_next/static/x.js', '/favicon.ico'])(
+  it.each(['/sign-in', '/onboarding', '/privacy', '/api/waitlist', '/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/_next/static/x.js', '/favicon.ico'])(
     '%s é público', (path) => expect(decideAccess(path, false)).toBe('release'));
   it('the scheduled purge authenticates with its own secret, not by session', () => {
     expect(decideAccess('/api/tasks/purge', false)).toBe('release');

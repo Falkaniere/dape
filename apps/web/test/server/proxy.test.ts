@@ -26,6 +26,9 @@ describe('proxy', () => {
     expect(r.headers.get('location')).toBe('http://localhost/sign-in');
     expect(refresh).not.toHaveBeenCalled();
   });
+  it('without a session, the bare address goes to /onboarding', async () => {
+    expect((await build().proxy(req('/'))).headers.get('location')).toBe('http://localhost/onboarding');
+  });
   it('without a session, the API answers 401 with the reason the screens show', async () => {
     const r = await build().proxy(req('/api/transactions'));
     expect(r.status).toBe(401);

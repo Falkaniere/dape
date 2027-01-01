@@ -43,6 +43,13 @@ describe('FormularioEntrar', () => {
     expect(screen.getByLabelText('Seu e-mail')).toHaveValue('pessoa@exemplo.com');
   });
 
+  it('by invitation only, there is no account to create here and the waitlist is one tap away', () => {
+    render(<SignInForm authenticator={fakeAuthenticator()} onSuccess={vi.fn()} inviteOnly />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Entre no dápé' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Criar conta' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ainda não tenho convite' })).toHaveAttribute('href', '/onboarding');
+  });
+
   it('opens in the returning mode when asked to', () => {
     render(<SignInForm authenticator={fakeAuthenticator()} onSuccess={vi.fn()} initialMode="returning" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Que bom te ver de novo' })).toBeInTheDocument();

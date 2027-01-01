@@ -315,9 +315,23 @@ export const events = app.table('events', {
   createdAt: instant('created_at').notNull(),
 });
 
+/** Sign-up by invitation (0010). Read and written only through the database's functions. */
+export const signupSettings = app.table('signup_settings', {
+  single: boolean('single').primaryKey(),
+  inviteOnly: boolean('invite_only').notNull(),
+});
+
+export const waitlist = app.table('waitlist', {
+  email: text('email').primaryKey(),
+  createdAt: instant('created_at').notNull(),
+  invitedAt: instant('invited_at'),
+});
+
+export const admins = app.table('admins', { userId: uuid('user_id').primaryKey() });
+
 /** All tables, for the test that checks the schema against the migrated database. */
 export const allTables = {
   profiles, preferences, category_ceilings: categoryCeilings, consents, accounts, reported_balances: reportedBalances, cards, statements, debts,
   bills, bill_changes: billChanges, incomes, counterparts, transactions, receivables, installments, conversations, messages, documents, batches, discrepancies,
-  proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events,
+  proposals, ai_usage: aiUsage, ai_usage_monthly: monthlyAiUsage, idempotency_keys: idempotencyKeys, events, signup_settings: signupSettings, waitlist, admins,
 } as const;

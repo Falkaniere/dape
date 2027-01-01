@@ -111,6 +111,7 @@ Enums: `account_type` (checking, savings, cash, reserve, investment); `transacti
 - `spending habits` (padrão de gastos): what the last 3 complete statements in a row say (`spendingHabits`): usual spending, largest categories, `first week` (the first 7 days of each cycle) and `recurring` (cobrança que se repete nas 3). `habits` is also the question of `query_numbers`.
 - `complete cycle` (ciclo completo): a closed statement whose purchases are all in the app (`completeCycles`).
 - `statements import` (enviar as últimas faturas): up to 3 card statements at once (`/documents/statements`), reviewed from the oldest. `recorded` is a file reviewed before; `left out` (de fora) one that could not be used; `statements to confirm` the closed ones still leaving the balance; `on due date` records the payment on the due date.
+- `waitlist` (lista de espera): table `waitlist`, e-mails without an account; the row leaves when the account is created. `invite` (convite, "liberar acesso") is its `invited_at`. `invite only` (cadastro por convite): `signup_settings.invite_only`, which closes the sign-up in the database (`guard_signup`) and shows `ComingSoon` ("em breve") in `/onboarding`. `admin` (quem convida): table `admins`. `visitor` is who has no session. Routes: `/api/waitlist`, `/api/invites`, screens `/invites` and `/privacy`.
 - `DAPE_RELOGIO_FIXO` and every other environment variable keep their original names (already registered in Vercel).
 
 ## Deliberately kept in Portuguese

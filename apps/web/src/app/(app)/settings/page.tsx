@@ -7,6 +7,7 @@ import { SignOut } from '@/components/settings/sign-out';
 import { TOUR_HREF } from '@/components/tour/steps';
 import { readContent } from '@/server/content/read-content';
 import { loadAiConsent } from '@/server/session/load-ai-consent';
+import { loadIsAdmin } from '@/server/session/load-invites';
 import { requireSession } from '@/server/session/user-data';
 import { BUTTON_CONTORNO, CARD, TITLE_SECAO } from '@/components/styles';
 
@@ -16,11 +17,18 @@ const SUMMARY = 'flex min-h-11 cursor-pointer items-center py-2 font-bold';
 
 export default async function Page() {
   const claims = await requireSession();
-  const consented = await loadAiConsent();
+  const [consented, isAdmin] = await Promise.all([loadAiConsent(), loadIsAdmin()]);
   return (
     <main className="flex-1 bg-mist pb-[72px] lg:pb-0">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pt-3 pb-8 lg:pt-8">
         <h1 className="m-0 font-heading text-[26px] font-bold">Ajustes</h1>
+        {isAdmin && (
+          <section aria-labelledby="title-invites" className={CARD}>
+            <h2 id="title-invites" className={TITLE_SECAO}>Lista de espera</h2>
+            <p className="m-0 leading-[1.4]">Veja quem quer entrar no dápé e libere o acesso. Só você vê esta parte.</p>
+            <Link href="/invites" className={`${BUTTON_CONTORNO} self-start`}>Abrir a lista</Link>
+          </section>
+        )}
         <section aria-labelledby="title-tour-again" className={CARD}>
           <h2 id="title-tour-again" className={TITLE_SECAO}>Como usar o dápé</h2>
           <p className="m-0 leading-[1.4]">Um passeio rápido pelas telas, em menos de um minuto.</p>

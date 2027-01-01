@@ -20,9 +20,9 @@ test('without a session, an app page redirects to /sign-in', async ({ page }) =>
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test('the bare address opens the app for who is signed in, and /sign-in for who is not', async ({ page, context }) => {
+test('the bare address opens the app for who is signed in, and the presentation for who is not', async ({ page, context }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/onboarding$/);
   await signInAsNewUser(context, 'e2e00000-0000-4000-8000-000000000095');
   await page.goto('/');
   await expect(page).toHaveURL(/\/(now|first-run)$/);
